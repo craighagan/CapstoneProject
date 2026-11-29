@@ -47,7 +47,7 @@ test("a reply that adds a fact leaves the words unchanged", async ({ page }) => 
   await openAsk(page);
   await page.getByRole("button", { name: "Tidy it" }).click();
   await expect(page.locator("#tidy-status")).toHaveText(UNCHANGED);
-  await expect(page.getByText("Rome")).toHaveCount(0);
+  await expect(page.getByText(/\bRome\b/)).toHaveCount(0); // the word, so "Chrome" in Settings does not count
   await expect(page.getByRole("button", { name: "Use this" })).toHaveCount(0);
 });
 
