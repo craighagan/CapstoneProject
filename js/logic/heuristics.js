@@ -56,7 +56,7 @@ export function suggestKind(rawText) {
 const CUE =
   /\b(?:must|should|needs? to|required|requirements?|include|includes|including|at least|at most|no more than|minimum|maximum|cite|citations?|sources?|due|show your work|double[- ]spaced|single[- ]spaced|MLA|APA)\b/i;
 const NUMBER_AND_UNIT =
-  /\b\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:paragraphs?|pages?|words?|sources?|problems?|questions?|sentences?|slides?|minutes?|examples?|quotes?|references?)\b/i;
+  /\b\d+(?:\s*(?:-|–|to)\s*\d+)?[\s-]*(?:paragraphs?|pages?|words?|sources?|problems?|questions?|sentences?|slides?|minutes?|examples?|quotes?|references?)\b/i;
 const LIST_MARKER = /^\s*(?:\d+[.)]|[-*•])\s+(.+?)\s*$/;
 
 // Cuts a line into sentences at ". " "! " "? " when a capital letter, digit, quote or bracket follows.
@@ -73,6 +73,30 @@ function sentencesOf(line) {
   }
   parts.push(line.slice(start));
   return parts;
+}
+
+// The core task: the first sentence of the first line, when it starts with a word that names a piece of work ("Write a
+// 3-page essay..."), copied exactly. Null when the text starts with page furniture or anything else. Shown above the
+// requirement lines so the one sentence a student most needs in view is never missing from them (design/suggestions-batch.md).
+const TASK_WORDS = new Set([
+  "write", "read", "complete", "create", "make", "solve", "answer", "do", "prepare", "study", "build", "research", "explain",
+  "describe", "analyze", "analyse", "compare", "find", "list", "draw", "design", "give", "finish", "submit", "review", "choose",
+  "pick", "summarize", "summarise", "outline", "practice", "memorize", "present", "interview", "calculate", "graph", "label",
+  "identify", "define", "discuss", "revise", "edit", "plan", "watch", "listen", "solve", "translate", "annotate", "respond",
+]);
+
+export function findTaskLine(rawText) {
+  const first = textOf(rawText).split(/\r?\n/).map((line) => line.trim()).find((line) => line !== "");
+  if (first === undefined) {
+    return null;
+  }
+  const marker = LIST_MARKER.exec(first);
+  const sentence = sentencesOf(marker ? marker[1] : first)[0].trim();
+  if (sentence === "" || sentence.length > MAX_LINE) {
+    return null;
+  }
+  const word = (/^[A-Za-z]+/.exec(sentence) ?? [""])[0].toLowerCase();
+  return TASK_WORDS.has(word) ? sentence : null;
 }
 
 // Up to six lines that say what the finished work must have or do, copied exactly from the text.
@@ -129,3 +153,55 @@ export function chunkQuestionSteps(rawText, stepCount = DEFAULT_CHUNKS) {
   }
   return steps;
 }
+
+// --------------------------------------------------------------- due dates in the pasted text
+
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+const DAY_WORD = /\bdue\s+(?:on\s+|by\s+|before\s+)?(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)\b/i;
+const DAY_NUMBER = /\bdue\s+(?:on\s+|by\s+|before\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/i;
+
+function localDay(year, month, day) {
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    return "";
+  }
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+// Up to three things the text says are due, each { title, day }: the words of that part of the sentence ("Rough draft due
+// Monday") and the date they point to, or "" when no day can be told. "due Monday" means the next Monday after today;
+// "due 11/30" the next 11/30. The app only prefills the calendar form with this; the student sees it and picks the date
+// (design/suggestions-batch.md). Titles are copied from the text, cut at 80 characters.
+export function findDueDates(rawText, now = new Date()) {
+  const found = [];
+  for (const rawLine of textOf(rawText).split(/\r?\n/)) {
+    const marker = LIST_MARKER.exec(rawLine);
+    for (const sentence of sentencesOf(marker ? marker[1] : rawLine.trim())) {
+      for (const clause of sentence.split(/\s*[,;]\s*|\s+and\s+(?=[A-Za-z ]{0,30}\bdue\b)/i)) {
+        const part = clause.trim().replace(/[.!?]+$/, "");
+        if (!/\bdue\b/i.test(part) || part.length > 80) continue;
+        let day = "";
+        const word = DAY_WORD.exec(part);
+        const number = DAY_NUMBER.exec(part);
+        if (word) {
+          const target = WEEKDAYS.findIndex((name) => name.startsWith(word[1].toLowerCase().slice(0, 3)));
+          const ahead = ((target - now.getDay() + 6) % 7) + 1; // 1 to 7 days: strictly after today
+          day = localDay(now.getFullYear(), now.getMonth() + 1, now.getDate() + ahead);
+        } else if (number) {
+          const month = Number(number[1]);
+          const date = Number(number[2]);
+          let year = number[3] ? Number(number[3]) : now.getFullYear();
+          if (year < 100) year += 2000;
+          day = localDay(year, month, date);
+          if (day !== "" && !number[3] && new Date(`${day}T12:00`) < new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30)) {
+            day = localDay(year + 1, month, date);
+          }
+        }
+        const title = part.charAt(0).toUpperCase() + part.slice(1);
+        if (!found.some((item) => item.title === title)) found.push({ title, day });
+      }
+    }
+  }
+  return found.slice(0, 3);
+}
+

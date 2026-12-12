@@ -736,3 +736,13 @@ On the deployed site (https), on each kind of device you can:
 8. **Loading a copy keeps this device's own settings.** Turn on Read aloud and the AI on this device in Settings, then load a copy. Both are still on. Your AI helpers are still there.
 9. **Another address.** Open the app at a different address (for example without `www.`, or `http://`). It starts empty. That is expected; the redirect from other addresses to the main one is a server setting for later.
 
+## Small suggestions batch (web, 2026-12-12)
+1. Paste: "Complete the review sheet for chapter 4 about volcanoes." then "You must include a glossary of terms." then "The final draft is due Monday." Pick Essay, Suggest some to start.
+2. Under What your assignment says: "The main thing: Complete the review sheet..." shows. Press **Add as a step** beside the glossary line: it joins the end of the steps and the button turns grey.
+3. Press **Put "The final draft is due Monday" on my calendar**: the calendar's add form opens with that title and next Monday. Nothing is saved until you press save.
+4. Press **Check my steps against the assignment**: open lines have **Add as a step**; pressing one adds it.
+5. Start the work, go Home: the pick-up card says "Essay, now on 1 of N steps" above the next step.
+6. How I like to work: each question says "Question N of 4" and shows one Back to home.
+7. Tab key through the bottom bar: it stops once; Left/Right arrows move between tabs.
+8. Paste "Think about volcanoes." only: no "main thing" line and no calendar buttons.
+

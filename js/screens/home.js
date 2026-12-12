@@ -4,7 +4,7 @@
 // back to the starter steps. Text from the student is only ever put on screen with textContent (DECISIONS T11).
 import { cleanPastedText, limitPaste } from "../logic/clean-text.js";
 import { KINDS, DEFAULT_STEP_COUNT, starterStepsFor, withTwoMinuteStart, showingLine } from "../logic/starter-steps.js";
-import { suggestKind, findRequirements } from "../logic/heuristics.js";
+import { suggestKind, findRequirements, findTaskLine, findDueDates } from "../logic/heuristics.js";
 import { normalizeStepCount, DEFAULT_PICKED_COUNT } from "../logic/step-count.js";
 import { loadWork, loadParked, loadCourses, loadLookbackCardDate, saveLookbackCardDate, takeSkipLookbackClock, loadAbout, loadDeviceAi, loadDevicePicked, saveDevicePicked } from "../storage.js";
 import { courseFor, offerLine, offerButton } from "../logic/courses.js";
@@ -13,7 +13,8 @@ import {
   lookbackCardState, thoughtsToShow, LOOKBACK_CARD_LINE, LOOKBACK_OPEN_LABEL, LOOKBACK_LATER_LABEL, THOUGHTS_HEADING, THOUGHTS_HINT,
   ALL_DONE_LINE, CLOSE_APP_LINE,
 } from "../logic/return-visit.js";
-import { pickupLine } from "../logic/home.js";
+import { pickupLine, pickupProgress } from "../logic/home.js";
+import { openCalendarWith } from "./calendar.js";
 import { currentIndex, allDone } from "../logic/work.js";
 import { inUseHelper, usableServices, pasteStatus, isReady, effortRefusedLine } from "../logic/ai-services.js";
 import { readKey } from "../keystore.js";
@@ -108,11 +109,47 @@ function showRequirements(text) {
   requirementsList.replaceChildren(
     ...lines.map((line) => {
       const item = document.createElement("li");
-      item.textContent = line;
+      item.append(document.createTextNode(line + " "));
+      item.append(addStepButton(line));
       return item;
     }),
   );
-  requirementsBox.hidden = lines.length === 0;
+  const cleaned = cleanPastedText(text);
+  const task = findTaskLine(cleaned);
+  const taskNode = document.getElementById("requirements-task");
+  taskNode.textContent = task && !lines.includes(task) ? `The main thing: ${task}` : "";
+  taskNode.hidden = taskNode.textContent === "";
+  const datesNode = document.getElementById("requirements-dates");
+  datesNode.replaceChildren(
+    ...findDueDates(cleaned).map((due) => {
+      const add = document.createElement("button");
+      add.type = "button";
+      add.className = "quiet";
+      add.textContent = `Put "${due.title}" on my calendar`;
+      add.addEventListener("click", () => openCalendarWith(due));
+      return add;
+    }),
+  );
+  datesNode.hidden = datesNode.childElementCount === 0;
+  requirementsBox.hidden = lines.length === 0 && taskNode.hidden && datesNode.hidden;
+}
+
+// Adds an assignment line to the end of the steps on screen. The student chose it; nothing is written for them.
+function addStepFromLine(line) {
+  allSteps = [...allSteps.slice(0, shownCount), line.slice(0, 200), ...allSteps.slice(shownCount)];
+  renderSteps(shownCount + 1);
+}
+
+function addStepButton(line) {
+  const add = document.createElement("button");
+  add.type = "button";
+  add.className = "quiet";
+  add.textContent = "Add as a step";
+  add.addEventListener("click", () => {
+    addStepFromLine(line);
+    add.disabled = true;
+  });
+  return add;
 }
 
 // The step count the student picked (3, 5 or 8). It is how many steps show first, a guide not a limit.
@@ -262,7 +299,7 @@ initStepsEditor(
 );
 
 checkButton.addEventListener("click", () => {
-  fillCheck(checkHolder, requirementLines, allSteps.slice(0, shownCount));
+  fillCheck(checkHolder, requirementLines, allSteps.slice(0, shownCount), addStepFromLine);
 });
 
 startButton.addEventListener("click", () => {
@@ -598,6 +635,9 @@ export function refreshHome() {
     return;
   }
   document.getElementById("pickup-line").textContent = pickupLine(live.savedOn);
+  const progress = document.getElementById("pickup-progress");
+  progress.textContent = pickupProgress(live.work);
+  progress.hidden = progress.textContent === "";
   document.getElementById("pickup-step").textContent = live.work.steps[currentIndex(live.work)].text;
 }
 

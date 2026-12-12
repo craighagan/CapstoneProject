@@ -417,6 +417,13 @@ function openCalendarScreen() {
   calendarScreen.querySelector("h2").focus();
 }
 
+// Opens the calendar with the add form filled in. The student still picks the details and saves.
+export function openCalendarWith({ title, day }) {
+  calDraft = { ...blankDraft(), title, day };
+  calFormOpen = true;
+  openCalendarScreen();
+}
+
 function backFromCalendar() {
   showScreen("home");
   openCalendar.focus();

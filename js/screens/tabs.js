@@ -19,6 +19,11 @@ function paint(screenName) {
   for (const tab of tabButtons()) {
     tab.setAttribute("aria-selected", tab.dataset.tab === selected ? "true" : "false");
   }
+  // One tab stop: the selected tab (or the first when none is). Arrow keys move between tabs.
+  const stop = tabButtons().find((tab) => tab.dataset.tab === selected) ?? tabButtons()[0];
+  for (const tab of tabButtons()) {
+    tab.tabIndex = tab === stop ? 0 : -1;
+  }
 }
 
 // Leaves the screen the student is on by pressing that screen's own Back button, so its own checks run
