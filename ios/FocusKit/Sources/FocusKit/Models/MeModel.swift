@@ -171,6 +171,14 @@ public final class MeModel {
     change { $0.lengths["all"] = id }
   }
 
+  // MARK: The assignment in Talk (TALK1)
+
+  public var shareAssignment: Bool { settings().shareAssignmentInTalk }
+
+  public func setShareAssignment(_ on: Bool) {
+    change { $0.shareAssignmentInTalk = on }
+  }
+
   // MARK: About how I work (HOW1)
 
   public var aboutWork: String { settings().aboutWork }

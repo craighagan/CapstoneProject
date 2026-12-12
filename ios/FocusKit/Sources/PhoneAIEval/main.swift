@@ -15,6 +15,9 @@ struct CaseFile: Decodable {
     var guide: String?
     /// The student's own words about how they work (HOW1), already as the AI would get them.
     var about: String?
+    /// The saved assignment as Talk would send it (TALK1), and the class.
+    var assignment: String?
+    var className: String?
     var turns: [String]
     var expect: [String]
   }
@@ -139,7 +142,9 @@ for run in 1...runs {
       let context = ChatContext(
         kindLabel: label,
         guide: item.guide ?? "", length: content.chat.defaultLength,
-        about: item.about.map { Guide.clean($0) } ?? "")
+        about: item.about.map { Guide.clean($0) } ?? "",
+        assignment: item.assignment.map { Guide.clean($0) } ?? "",
+        className: item.className.map { Guide.clean($0) } ?? "")
       var events: [ChatEvent] = []
       for await event in engine.reply(to: history, context: context) { events.append(event) }
       let result = shown(for: events)

@@ -649,7 +649,8 @@ public final class PlannerModel {
     }
     let saved = SavedWork(
       work: Work(texts: texts), kindId: draft.kindId, savedOn: clock.now, doneLines: lines,
-      course: draft.course, plannedOn: freshPlanDate(), suggested: draft.suggested)
+      course: draft.course, plannedOn: freshPlanDate(), suggested: draft.suggested,
+      assignment: PastedText.clean(draft.text))
     do {
       try store.save(saved)
     } catch {

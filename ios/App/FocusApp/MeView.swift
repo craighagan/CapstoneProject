@@ -130,6 +130,7 @@ struct MeScreen: View {
         List {
           howTheAITalks
           aboutHowIWork
+          shareAssignmentSection
         }
         .keyboardDoneButton()
         .navigationTitle(Words.meRowAIStyle)
@@ -312,6 +313,21 @@ struct MeScreen: View {
       Text(Words.meHowTheAITalks)
     } footer: {
       Text(Words.meGuideNote)
+    }
+    .listRowBackground(Theme.Palette.card)
+  }
+
+  // MARK: The assignment in Talk (TALK1)
+
+  private var shareAssignmentSection: some View {
+    Section {
+      Toggle(
+        Words.shareAssignmentSwitch,
+        isOn: Binding(get: { me.shareAssignment }, set: { me.setShareAssignment($0) })
+      )
+      .accessibilityIdentifier("share-assignment")
+    } footer: {
+      Text(Words.shareAssignmentNote)
     }
     .listRowBackground(Theme.Palette.card)
   }
@@ -584,6 +600,9 @@ private struct ServiceEditor: View {
   @State private var modelId = ""
   @State private var thinking: ThinkingLevel = ThinkingLevel.standard
   @State private var key = ""
+  /// The service whose key will be copied for this one (KEY1). Never shown, cleared when the
+  /// address stops matching or a key is typed.
+  @State private var reuseKeyFrom: String?
   @State private var problem: String?
   @State private var loaded = false
 
@@ -680,6 +699,26 @@ private struct ServiceEditor: View {
               .font(Theme.Typography.body)
               .accessibilityLabel(Words.ownAIKey)
               .accessibilityIdentifier("own-ai-key")
+            if key.isEmpty, id == nil || !own.hasKey(id ?? ""),
+              let source = own.reusableKeySources(forEndpoint: endpoint, excluding: id).first
+            {
+              Button {
+                reuseKeyFrom = reuseKeyFrom == source.id ? nil : source.id
+              } label: {
+                Text(
+                  Words.ownAIReuseButton(
+                    label: source.label,
+                    host: OwnAIConfig.parse(endpoint)?.host ?? ""))
+              }
+              .buttonStyle(LinkButtonStyle())
+              .accessibilityAddTraits(reuseKeyFrom == source.id ? .isSelected : [])
+              .accessibilityIdentifier("own-ai-reuse-key")
+              if reuseKeyFrom == source.id {
+                Text(Words.ownAIReuseChosen(label: source.label))
+                  .font(Theme.Typography.small).foregroundStyle(Theme.Palette.quiet)
+                  .accessibilityIdentifier("own-ai-reuse-chosen")
+              }
+            }
             if let help = own.keyHelpURL(endpoint: endpoint) {
               Link(own.keyHelpLabel(endpoint: endpoint), destination: help)
                 .font(Theme.Typography.small)
@@ -765,6 +804,14 @@ private struct ServiceEditor: View {
       .onAppear(perform: load)
       .onChange(of: endpoint) {
         own.addressTyped(endpoint)
+        // A copied key is only for the same scheme, host and port, so a new address drops it.
+        if let source = reuseKeyFrom,
+          !own.reusableKeySources(forEndpoint: endpoint, excluding: id).contains(where: {
+            $0.id == source
+          })
+        {
+          reuseKeyFrom = nil
+        }
         // Only a new service gets a starting model; opening a saved one never changes it.
         if id == nil,
           let start = OwnAIConfig.startingChoice(
@@ -804,9 +851,13 @@ private struct ServiceEditor: View {
   }
 
   private func save() {
+    // A typed key always wins over a key to copy.
     let result = own.save(
-      id: id, label: label, endpoint: endpoint, modelId: modelId, key: key, thinking: thinking)
+      id: id, label: label, endpoint: endpoint, modelId: modelId, key: key, thinking: thinking,
+      reuseKeyFrom: key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? reuseKeyFrom : nil
+    )
     key = ""
+    reuseKeyFrom = nil
     if case .saved = result {
       finish()
     } else {

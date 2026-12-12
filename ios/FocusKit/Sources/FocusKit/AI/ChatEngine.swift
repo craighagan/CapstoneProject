@@ -11,16 +11,21 @@ public struct ChatContext: Equatable, Sendable {
   public var step: String?
   /// The student's own words about how they work, already gated by `AboutMe.text`. Empty means none.
   public var about: String
+  /// The saved assignment and class (TALK1), already gated; empty means none.
+  public var assignment: String
+  public var className: String
 
   public init(
     kindLabel: String, guide: String = "", length: String = "short", step: String? = nil,
-    about: String = ""
+    about: String = "", assignment: String = "", className: String = ""
   ) {
     self.kindLabel = kindLabel
     self.guide = guide
     self.length = length
     self.step = step
     self.about = about
+    self.assignment = assignment
+    self.className = className
   }
 }
 
@@ -65,7 +70,8 @@ public struct ChatEngine: Sendable {
   public func instructions(for context: ChatContext) -> String {
     let base = Guide.instructions(
       guide: context.guide, kind: context.kindLabel, length: context.length, search: false,
-      about: context.about, in: content)
+      about: context.about, assignment: context.assignment, className: context.className,
+      in: content)
     guard let step = context.step, !Guide.clean(step).isEmpty else { return base }
     let reminder = content.chat.rulesReminder
     let head = base.hasSuffix(reminder) ? String(base.dropLast(reminder.count)) : base + "\n\n"
@@ -100,10 +106,16 @@ public struct ChatEngine: Sendable {
       continuation.yield(.unavailable(state))
       return
     }
-    let instructions = instructions(for: context)
+    // If the chat does not fit, the second try leaves the assignment out first (TALK1), so a first
+    // message is never refused because of the extra text.
+    var lighter = context
+    lighter.assignment = ""
+    lighter.className = ""
     for attempt in 0..<2 {
-      let fitted = await fit(messages, instructions: instructions, divisor: attempt == 0 ? 1 : 2)
-      let outcome = await consume(fitted, instructions, context, continuation)
+      let used = attempt == 0 ? context : lighter
+      let text = instructions(for: used)
+      let fitted = await fit(messages, instructions: text, divisor: attempt == 0 ? 1 : 2)
+      let outcome = await consume(fitted, text, used, continuation)
       if outcome == .finished { return }
     }
     continuation.yield(.tooLong)

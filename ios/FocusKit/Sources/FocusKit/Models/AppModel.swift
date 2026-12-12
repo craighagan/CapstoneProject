@@ -121,6 +121,14 @@ public final class AppModel {
       guard let self else { return [] }
       return CourseSteps.latest(forClass: course, in: self.learner)
     }
+    self.talk.assignmentContext = { [weak self] in
+      guard let self else { return .none }
+      return AssignmentContext.current(
+        saved: self.saved, settings: self.settings, content: self.content)
+    }
+    self.talk.onShareAssignment = { [weak self] in
+      self?.updateSettings { $0.shareAssignmentInTalk = true }
+    }
     self.talk.currentAIId = { [weak self] in self?.ownAI.chosenId }
     self.talk.ownServiceUsesHttp = { [weak self] in
       self?.ownAI.chosen?.config.needsUnencryptedWarning == true
@@ -290,6 +298,8 @@ public final class AppModel {
     let ask = choice == .done && asksRecall(kindId: saved.kindId)
     // The first step done is remembered with the same save as the step, so it cannot be lost.
     if choice == .done, updated.firstDoneOn == nil { updated.firstDoneOn = now }
+    // The saved assignment goes with the last step, in the same save (TALK1).
+    if choice == .done, after.allDone { updated.assignment = "" }
     let wrote = save(updated)
     // If the last step cannot be saved, the step stays open so the student can tap Done again.
     if !wrote, choice == .done, after.allDone {

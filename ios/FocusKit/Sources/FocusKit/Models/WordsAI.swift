@@ -186,6 +186,31 @@ extension Words {
   public static let aboutNote =
     "Only you write this. It stays on this iPhone. When you chat or ask for steps with an AI service you added, it is sent to that service along with your messages or your assignment. With Apple's AI on this iPhone it doesn't leave the phone. You don't need to say why, or name anything medical. A backup made earlier may still hold older text."
   public static func aboutLeft(_ n: Int) -> String { "\(n) letters left" }
+  // TALK1
+  public static let shareAssignmentSwitch = "Let the AI see my assignment in Talk"
+  public static let shareAssignmentNote =
+    "Off at first. When on, Talk sends the assignment you pasted, and the class if you typed one, along with your messages. With Apple's AI on this iPhone it doesn't leave the phone. The assignment is saved on this iPhone, even with this off, until you finish the steps, start new ones or delete everything. It is in your backup if the backup switch is on, and a backup made earlier may still hold older text."
+  public static func talkingAboutAssignment(_ preview: String) -> String {
+    "Talking about your assignment: \(preview)"
+  }
+  public static let talkStopSharing = "Stop sharing"
+  public static let talkAssignmentOffer =
+    "Your assignment isn't shared with the AI. Share it turns on a setting in Me that you can turn off."
+  public static func talkAssignmentGoesTo(_ label: String) -> String {
+    "Your assignment goes to \(label) along with your messages."
+  }
+  public static let talkAssignmentStays =
+    "Your assignment stays on this iPhone. Apple's AI here does not send it anywhere."
+  public static let talkShareIt = "Share it"
+  // KEY1
+  public static func ownAIReuseButton(label: String, host: String) -> String {
+    "Use the same key as \(label) (\(host))"
+  }
+  public static func ownAIReuseChosen(label: String) -> String {
+    "The key from \(label) will be used. If you change that key later, copy it again."
+  }
+  public static let ownAIReuseUnavailable =
+    "That key can't be used for this address any more. Paste the key instead."
   // HEUR1
   public static func looksLike(_ kind: String) -> String { "Looks like: \(kind)." }
   public static let useThis = "Use this"

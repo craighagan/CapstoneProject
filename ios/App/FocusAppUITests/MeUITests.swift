@@ -260,6 +260,45 @@ final class MeUITests: XCTestCase {
     XCTAssertFalse(app.element("talk-which-ai").exists)
   }
 
+  /// Adding a second service on the same address offers the first one's key; another address does not.
+  func testSecondServiceOnTheSameAddressOffersToReuseTheKey() {
+    let app = launch()
+    app.openMe("me-row-services")
+    let google = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    func addService(label: String, address: String, key: String?) {
+      let add = app.buttons["own-ai-add"]
+      app.scrollTo(add)
+      add.tap()
+      let name = app.textFields["own-ai-label"]
+      XCTAssertTrue(name.waitForExistence(timeout: 5))
+      name.clearAndType(label)
+      app.textFields["own-ai-address"].clearAndType(address)
+      if let key {
+        let field = app.secureTextFields["own-ai-key"]
+        field.tap()
+        field.typeText(key)
+      }
+      app.putKeyboardAway()
+    }
+    addService(label: "Gemma", address: google, key: "test-key-123")
+    app.buttons["own-ai-save"].tap()
+    XCTAssertTrue(app.element("own-ai-row").waitForExistence(timeout: 5))
+    addService(label: "Gemini", address: google, key: nil)
+    let reuse = app.buttons["own-ai-reuse-key"]
+    app.scrollTo(reuse)
+    XCTAssertTrue(reuse.waitForExistence(timeout: 5))
+    XCTAssertTrue(reuse.label.contains("Gemma"))
+    XCTAssertTrue(reuse.label.contains("generativelanguage.googleapis.com"))
+    reuse.tap()
+    XCTAssertTrue(app.staticTexts["own-ai-reuse-chosen"].waitForExistence(timeout: 5))
+    // Another address drops the offer.
+    let address = app.textFields["own-ai-address"]
+    app.scrollTo(address)
+    address.clearAndType("https://api.example.com/v1")
+    XCTAssertFalse(app.buttons["own-ai-reuse-key"].exists)
+    app.buttons["own-ai-cancel"].tap()
+  }
+
   /// About how I work: type in both boxes, turn the switch on, Clear empties the boxes only.
   func testAboutHowIWorkCanBeWrittenSwitchedOnAndCleared() {
     let app = launch()

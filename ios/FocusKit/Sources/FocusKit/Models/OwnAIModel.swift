@@ -29,6 +29,8 @@ public final class OwnAIModel {
     case httpNotUnderstood
     case limitReached
     case keyCouldNotSave
+    /// The key to reuse is gone, moved to another address, or the service already has a key.
+    case reuseKeyUnavailable
   }
 
   /// The disclosure line has been put on the screen. Adding and saving need this.
@@ -105,7 +107,7 @@ public final class OwnAIModel {
   @discardableResult
   public func save(
     id: String?, label: String, endpoint: String, modelId: String, key: String,
-    thinking: ThinkingLevel
+    thinking: ThinkingLevel, reuseKeyFrom sourceId: String? = nil
   ) -> SaveResult {
     guard disclosureShown else { return .disclosureFirst }
     let cleanLabel = Text.cut(Text.trimmed(label), to: OwnAIService.labelLimit)
@@ -124,6 +126,20 @@ public final class OwnAIModel {
     let account = target.keyAccount
     if !typedKey.isEmpty {
       guard keys.save(typedKey, account: account) else {
+        note = Words.ownAIKeyCouldNotSave
+        return .keyCouldNotSave
+      }
+    } else if let sourceId {
+      // KEY1: copy a key from another service, only when it goes to the same scheme, host and port
+      // as the address typed now. Checked again here, read first, nothing changed until it is saved.
+      guard let source = service(id: sourceId), source.id != target.id,
+        Self.sameOrigin(source.endpoint, endpoint), !keys.hasKey(account: account),
+        let copy = keys.read(account: source.keyAccount), !copy.isEmpty
+      else {
+        note = Words.ownAIReuseUnavailable
+        return .reuseKeyUnavailable
+      }
+      guard keys.save(copy, account: account) else {
         note = Words.ownAIKeyCouldNotSave
         return .keyCouldNotSave
       }
@@ -147,7 +163,7 @@ public final class OwnAIModel {
         $0.ownAIServices.append(updated)
       }
     }
-    if !typedKey.isEmpty { note = nil }
+    if !typedKey.isEmpty || sourceId != nil { note = nil }
     checks[updated.id] = .idle
     refreshKeys()
     settleChoice()
@@ -197,6 +213,18 @@ public final class OwnAIModel {
     case .httpNotUnderstood: return Words.ownAIHttpNeedsTick
     case .limitReached: return Words.ownAIFull
     case .keyCouldNotSave: return Words.ownAIKeyCouldNotSave
+    case .reuseKeyUnavailable: return Words.ownAIReuseUnavailable
+    }
+  }
+
+  /// Services that already hold a key and go to exactly the same scheme, host and port as the typed
+  /// address, so their key may be copied to a new or key-less service (KEY1). Never the service
+  /// being edited. Ids and labels only; the key is not read here.
+  public func reusableKeySources(forEndpoint endpoint: String, excluding id: String?)
+    -> [OwnAIService]
+  {
+    services.filter {
+      $0.id != id && keyIds.contains($0.id) && Self.sameOrigin($0.endpoint, endpoint)
     }
   }
 

@@ -62,6 +62,13 @@ public final class ChatModel {
   public var ownServiceLabel: () -> String? = { nil }
   /// The id of the AI in use now: a service id, or nil for the AI on this iPhone. Set by the app.
   public var currentAIId: () -> String? = { nil }
+  /// What Talk may know about the saved assignment (TALK1). Read live at send time.
+  public var assignmentContext: () -> AssignmentContext = { .none }
+  /// Turns the "Let the AI see my assignment in Talk" setting on (the offer in Talk). Set by the app.
+  public var onShareAssignment: () -> Void = {}
+  /// False once the student stops sharing for this chat, and for a chat opened from My chats.
+  /// Memory only. Not cleared when the AI changes, so Stop sticks through a switch.
+  private var assignmentOn = true
   /// Whether that service's address starts with http://. Set by the app.
   public var ownServiceUsesHttp: () -> Bool = { false }
 
@@ -148,8 +155,37 @@ public final class ChatModel {
 
   public func newChat() {
     stopAndKeep()
+    assignmentOn = true
     startFresh(kind: nil, step: nil)
   }
+
+  // MARK: The assignment in Talk (TALK1)
+
+  /// The line "Talking about your assignment" shows: the switch is on, an assignment is saved, and
+  /// this chat has not stopped sharing it.
+  public var assignmentLineVisible: Bool {
+    assignmentOn && !assignmentContext().assignment.isEmpty
+  }
+
+  /// The quiet offer shows: an assignment is saved, the switch is off, and this is not an old chat.
+  public var assignmentOfferVisible: Bool {
+    let context = assignmentContext()
+    return assignmentOn && context.exists && context.assignment.isEmpty
+  }
+
+  /// Where the assignment goes while it is shared: the student's own service, or nowhere.
+  public var assignmentWhereLine: String {
+    ownServiceLabel().map(Words.talkAssignmentGoesTo) ?? Words.talkAssignmentStays
+  }
+
+  /// The first words of the saved assignment, so the student knows which one is meant.
+  public var assignmentPreview: String { assignmentContext().preview }
+
+  /// Stops sharing the assignment in this chat only. Nothing is deleted.
+  public func stopAssignment() { assignmentOn = false }
+
+  /// The one tap on the offer: turns the Me switch on.
+  public func shareAssignment() { onShareAssignment() }
 
   /// True while the chat is about a step from "Talk it through". Opening Talk from the tab bar
   /// starts a fresh chat when this is true, so an old step does not steer a new conversation.
@@ -161,6 +197,7 @@ public final class ChatModel {
   /// "Talk it through" from Stuck: a new chat that knows the step and the kind of work.
   public func begin(stepText: String, kindId: String?) {
     stopAndKeep()
+    assignmentOn = true
     startFresh(kind: kindId, step: stepText)
   }
 
@@ -169,6 +206,8 @@ public final class ChatModel {
     chatId = chat.id
     kindId = chat.kindId
     chatAIId = chat.aiId
+    // An old chat may be about other work, so it never gets the assignment.
+    assignmentOn = false
     step = nil
     turns = chat.messages.map { ChatTurn(role: $0.role, text: $0.text) }
     reopenedTurns = Set(turns.map(\.id))
@@ -229,10 +268,15 @@ public final class ChatModel {
     let mine = run
     let history = turns.dropLast().filter { $0.kind != .trustedAdult }
       .map { ChatMessage(role: $0.role, text: $0.text) }
+    let shared = assignmentOn ? assignmentContext() : .none
+    let ownKind = content.kinds.first { $0.id == kindId }?.label
     let context = ChatContext(
-      kindLabel: content.kinds.first { $0.id == kindId }?.label ?? "Something else",
+      // A general chat has no kind of its own; with the assignment attached, use the assignment's.
+      kindLabel: ownKind ?? (shared.assignment.isEmpty ? nil : shared.kindLabel)
+        ?? "Something else",
       guide: guide(), length: length(), step: step,
-      about: AboutMe.text(settings(), limits: content.limits))
+      about: AboutMe.text(settings(), limits: content.limits),
+      assignment: shared.assignment, className: shared.className)
     let events = engine.reply(to: Array(history), context: context)
     task = Task { [weak self] in
       for await event in events {
@@ -423,6 +467,7 @@ public final class ChatModel {
     stopAndKeep()
     chats = []
     counts = TalkCounts()
+    assignmentOn = true
     startFresh(kind: nil, step: nil)
   }
 }

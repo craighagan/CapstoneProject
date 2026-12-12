@@ -27,12 +27,16 @@ public struct SavedWork: Storable {
   public var plannedOn: Date?
   public var suggested: Bool
   public var firstDoneOn: Date?
+  /// The assignment text the student pasted, cut to `assignmentLimit` when Start is tapped (TALK1).
+  /// Empty when none, or when the work is finished. Only Talk may use it, and only with the switch.
+  public var assignment: String
+  public static let assignmentLimit = 1500
 
   public init(
     work: Work, kindId: String? = nil, savedOn: Date? = nil, doneLines: [String: String] = [:],
     course: String? = nil, stuck: Int = 0, drifted: Int = 0,
     assignmentId: String = UUID().uuidString, plannedOn: Date? = nil, suggested: Bool = false,
-    firstDoneOn: Date? = nil
+    firstDoneOn: Date? = nil, assignment: String = ""
   ) {
     self.work = work
     self.kindId = kindId
@@ -45,11 +49,12 @@ public struct SavedWork: Storable {
     self.plannedOn = plannedOn
     self.suggested = suggested
     self.firstDoneOn = firstDoneOn
+    self.assignment = Text.cut(assignment, to: Self.assignmentLimit)
   }
 
   private enum CodingKeys: String, CodingKey {
     case work, kindId, savedOn, doneLines, course, stuck, drifted, assignmentId, plannedOn
-    case suggested, firstDoneOn
+    case suggested, firstDoneOn, assignment
   }
 
   public init(from decoder: Decoder) throws {
@@ -68,6 +73,10 @@ public struct SavedWork: Storable {
     plannedOn = (try? values.decodeIfPresent(Date.self, forKey: .plannedOn)) ?? nil
     suggested = (try? values.decodeIfPresent(Bool.self, forKey: .suggested)) ?? false
     firstDoneOn = (try? values.decodeIfPresent(Date.self, forKey: .firstDoneOn)) ?? nil
+    // Lenient on purpose: a wrong type here must never set the student's whole steps file aside.
+    assignment = Text.cut(
+      (try? values.decodeIfPresent(String.self, forKey: .assignment)) ?? "",
+      to: Self.assignmentLimit)
   }
 
   /// Drops steps that are blank or have a bad or repeated number, cuts long steps, keeps at most
@@ -84,6 +93,7 @@ public struct SavedWork: Storable {
     let nextId = work.nextId > highest ? work.nextId : highest + 1
     var copy = self
     copy.work = Work(steps: steps, nextId: nextId)
+    copy.assignment = Text.cut(assignment, to: Self.assignmentLimit)
     let ids = Set(steps.map { String($0.id) })
     copy.doneLines = doneLines.filter { ids.contains($0.key) }
       .mapValues { Text.cut($0, to: limits.stepLength) }
@@ -184,6 +194,8 @@ public struct Settings: Storable {
   public var aboutExample: String
   /// Let those words go to the AI for chats and step suggestions. Off until the student turns it on.
   public var useAboutInAI: Bool
+  /// Let Talk's AI see the saved assignment and class (TALK1). Off until the student turns it on.
+  public var shareAssignmentInTalk: Bool
 
   public init(
     readAloud: Bool = false, talk: Bool = false, headphonesOnly: Bool = true,
@@ -192,7 +204,8 @@ public struct Settings: Storable {
     howILikeToWork: [String: String] = [:], includeInBackup: Bool = true,
     ownAIServices: [OwnAIService] = [], chosenServiceId: String? = nil,
     showGoalInLookBack: Bool = true, sendGoalToAI: Bool = false, stepTipsHidden: Bool = false,
-    aboutWork: String = "", aboutExample: String = "", useAboutInAI: Bool = false
+    aboutWork: String = "", aboutExample: String = "", useAboutInAI: Bool = false,
+    shareAssignmentInTalk: Bool = false
   ) {
     self.readAloud = readAloud
     self.talk = talk
@@ -211,13 +224,14 @@ public struct Settings: Storable {
     self.aboutWork = aboutWork
     self.aboutExample = aboutExample
     self.useAboutInAI = useAboutInAI
+    self.shareAssignmentInTalk = shareAssignmentInTalk
   }
 
   private enum CodingKeys: String, CodingKey {
     case readAloud, talk, voiceMode, headphonesOnly, voiceId, speechRate, guides, lengths
     case howILikeToWork, includeInBackup, ownAIServices, chosenServiceId, lastReflectionHandled
     case showGoalInLookBack, sendGoalToAI, stepTipsHidden
-    case aboutWork, aboutExample, useAboutInAI
+    case aboutWork, aboutExample, useAboutInAI, shareAssignmentInTalk
     // Build 5's single service. Read, never written.
     case ownAIOn, ownAIEndpoint, ownAIModelId, ownAIChosen
   }
@@ -249,6 +263,8 @@ public struct Settings: Storable {
     self.aboutWork = (try? c.decodeIfPresent(String.self, forKey: .aboutWork)) ?? ""
     self.aboutExample = (try? c.decodeIfPresent(String.self, forKey: .aboutExample)) ?? ""
     self.useAboutInAI = (try? c.decodeIfPresent(Bool.self, forKey: .useAboutInAI)) ?? false
+    self.shareAssignmentInTalk =
+      (try? c.decodeIfPresent(Bool.self, forKey: .shareAssignmentInTalk)) ?? false
     let listed = try? c.decodeIfPresent([LossyService].self, forKey: .ownAIServices)
     if let listed {
       self.ownAIServices = listed.compactMap(\.service)
@@ -302,6 +318,7 @@ public struct Settings: Storable {
     try c.encode(aboutWork, forKey: .aboutWork)
     try c.encode(aboutExample, forKey: .aboutExample)
     try c.encode(useAboutInAI, forKey: .useAboutInAI)
+    try c.encode(shareAssignmentInTalk, forKey: .shareAssignmentInTalk)
   }
 
   public func limited(by limits: Content.Limits) -> Settings {
