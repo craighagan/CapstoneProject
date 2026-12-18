@@ -5,6 +5,7 @@ Written 2026-11-27. Everything here is a DRAFT for the parent to read, change an
 | File | What it is | Who acts |
 |---|---|---|
 | `APP-STORE-CHECKLIST.md` | Every requirement for acceptance, where the app stands today, who does what | Parent and agent |
+| `TESTFLIGHT-SETUP.md` | How the GitHub workflow builds and uploads to TestFlight, the one-time secrets, and the hosted pages in `site/` | Parent |
 | `PRIVACY-POLICY-DRAFT.md` | A plain-language privacy policy, ready to host once the parent has read it | Parent |
 | `SUBMISSION-TEXT-DRAFT.md` | The words for the store page, the age-rating facts, the App Privacy answers, and the notes for App Review | Parent and Ben approve |
 
