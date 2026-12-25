@@ -139,7 +139,8 @@ import Testing
     #expect(Heuristics.coreTask("Write about Mr. Smith's farm.") == nil)
     #expect(Heuristics.coreTask("Do not copy from the internet.") == nil)
     #expect(
-      Heuristics.coreTask("Do problems 1-10 on page 5. Show work.") == "Do problems 1-10 on page 5.")
+      Heuristics.coreTask("Do problems 1-10 on page 5. Show work.")
+        == "Do problems 1-10 on page 5.")
     #expect(Heuristics.coreTask("Write an essay on war. Due Friday.") == "Write an essay on war.")
   }
 
