@@ -8,11 +8,21 @@ async function openSteps(page, text) {
   await expect(page.locator("#steps li").first()).toBeVisible();
 }
 
-const LIST = "1. Find sources and take notes\n2. study for the test\n3. Write a draft\n4. Check the facts\n5. Hand it in today";
+// Five plain jobs give five steps. The editor tests then type the steps they need, so they do not depend on how the
+// step maker words things.
+const FIVE = "1. Find three sources\n2. Take notes\n3. Write a draft\n4. Check the facts\n5. Print the last page";
+const TYPED = ["Find sources and take notes", "study for the test", "Write a draft", "Check the facts", "Hand it in today"];
+
+async function openEditor(page) {
+  await openSteps(page, FIVE);
+  await page.getByRole("button", { name: "Change my steps" }).click();
+  for (const [i, step] of TYPED.entries()) {
+    await page.getByLabel(`Step ${i + 1}`, { exact: true }).fill(step);
+  }
+}
 
 test("change, split, move, add Get ready and Put it away, then Start runs the edited steps", async ({ page }) => {
-  await openSteps(page, LIST);
-  await page.getByRole("button", { name: "Change my steps" }).click();
+  await openEditor(page);
   await expect(page.getByRole("heading", { name: "Change my steps" })).toBeVisible();
 
   // Questions, never orders.
@@ -52,8 +62,7 @@ test("change, split, move, add Get ready and Put it away, then Start runs the ed
 });
 
 test("keep as one hides the question; join puts two steps together", async ({ page }) => {
-  await openSteps(page, LIST);
-  await page.getByRole("button", { name: "Change my steps" }).click();
+  await openEditor(page);
   await page.getByRole("button", { name: "Keep step 1 as one" }).click();
   await expect(page.getByText("This looks like more than one step. Split it?")).toBeHidden();
   await page.getByRole("button", { name: "Join step 2 with the next" }).click();
@@ -61,7 +70,7 @@ test("keep as one hides the question; join puts two steps together", async ({ pa
 });
 
 test("removing every step asks for one; blank steps are dropped; leaving keeps the old steps", async ({ page }) => {
-  await openSteps(page, LIST);
+  await openSteps(page, FIVE);
   await page.getByRole("button", { name: "Change my steps" }).click();
   for (let i = 0; i < 5; i++) {
     await page.getByRole("button", { name: "Remove step 1" }).click();
@@ -91,7 +100,7 @@ test("a step cannot be split when it is too short, and a refresh mid-edit goes b
 });
 
 test("pressing Suggest some to start again closes the editor", async ({ page }) => {
-  await openSteps(page, LIST);
+  await openSteps(page, FIVE);
   await page.getByRole("button", { name: "Change my steps" }).click();
   await page.getByRole("button", { name: "Suggest some to start" }).click();
   await expect(page.locator("#steps-editor")).toBeHidden();
@@ -102,17 +111,17 @@ test("pressing Suggest some to start again closes the editor", async ({ page }) 
 // added built-in steps the student had not kept.
 test("after Done changing the list is the student's own: no Showing line and no Show more steps", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Assignment text").fill("Read chapter 3 of the book and write a plan for your essay on courage.");
+  await page.getByLabel("Assignment text").fill("Read chapter 3.");
   await page.getByRole("button", { name: "Essay" }).click();
   await page.getByRole("button", { name: "Suggest some to start" }).click();
-  await expect(page.locator("#showing-note")).toContainText("Show more steps adds the rest."); // 5 of 7 to start with
+  await expect(page.locator("#showing-note")).toContainText("Show more steps adds the rest."); // 2 of 9 to start with
   await page.getByRole("button", { name: "Change my steps" }).click();
   await page.getByLabel("Step 2", { exact: true }).fill("Write one line about courage");
   await page.getByRole("button", { name: "Done changing" }).click();
-  await expect(page.locator("#steps li")).toHaveCount(5);
+  await expect(page.locator("#steps li")).toHaveCount(2);
   await expect(page.getByRole("button", { name: "Show more steps" })).toBeHidden();
   await expect(page.locator("#showing-note")).not.toContainText("Show more steps");
   await expect(page.locator("#steps li").nth(1)).toHaveText("Write one line about courage");
   await page.getByRole("button", { name: "Start", exact: true }).click();
-  await expect(page.getByText("Step 1 of 5")).toBeVisible();
+  await expect(page.getByText("Step 1 of 2")).toBeVisible();
 });

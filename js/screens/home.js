@@ -5,6 +5,8 @@
 import { cleanPastedText, limitPaste } from "../logic/clean-text.js";
 import { KINDS, DEFAULT_STEP_COUNT, starterStepsFor, withTwoMinuteStart, showingLine } from "../logic/starter-steps.js";
 import { suggestKind, findRequirements } from "../logic/heuristics.js";
+import { makeSteps } from "../logic/step-maker.js";
+import { CHOICE_LINE, MADE_LINE } from "../logic/step-words.js";
 import { normalizeStepCount, DEFAULT_PICKED_COUNT } from "../logic/step-count.js";
 import { loadWork, loadParked, loadCourses, loadLookbackCardDate, saveLookbackCardDate, takeSkipLookbackClock, loadAbout, loadDeviceAi, loadDevicePicked, saveDevicePicked } from "../storage.js";
 import { courseFor, offerLine, offerButton } from "../logic/courses.js";
@@ -125,6 +127,7 @@ function pickedCount() {
 
 // How many steps are on screen. Start runs exactly these.
 let shownCount = DEFAULT_STEP_COUNT;
+let madeFromText = false; // the steps on screen came from the student's assignment, not the starter list
 
 function renderSteps(count) {
   closeEditor();
@@ -173,16 +176,63 @@ showButton.addEventListener("click", async () => {
     return;
   }
 
-  allSteps = starterStepsFor(chosenKind, cleanPastedText(text));
+  message.textContent = "";
+  showOwnSuggestions(text, truncated ? "That's a long one. The first 6,000 characters are kept." : "");
+});
+
+// Steps made from the assignment with no AI (design/step-maker.md). When the assignment offers two kinds of work the
+// app asks which one first; when it finds nothing it is sure of, the starter steps show as before.
+// note: words for the message line, shown with the steps. pick: the choice the student tapped, or null.
+const workChoice = document.getElementById("work-choice");
+const workChoiceLine = document.getElementById("work-choice-line");
+const workChoiceButtons = document.getElementById("work-choice-buttons");
+
+function hideWorkChoice() {
+  workChoice.hidden = true;
+  workChoiceButtons.replaceChildren();
+}
+
+function askWhichWork(text, note, labels) {
+  workChoiceLine.textContent = CHOICE_LINE;
+  workChoiceButtons.replaceChildren(
+    ...labels.map((label) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.addEventListener("click", () => showOwnSuggestions(text, note, label));
+      return button;
+    }),
+  );
+  workChoice.hidden = false;
+  workChoiceLine.focus();
+}
+
+// A short assignment gives fewer steps than the student picked. The starter steps for the kind then wait under
+// "Show more steps", so the student can have them without being given filler.
+function withStarterSteps(made, text) {
+  if (made === null) {
+    return starterStepsFor(chosenKind, cleanPastedText(text));
+  }
+  return made.steps.length >= pickedCount() ? made.steps : [...made.steps, ...starterStepsFor(chosenKind).filter((step) => !made.steps.includes(step))];
+}
+
+function showOwnSuggestions(text, note, pick = null) {
+  const made = makeSteps(cleanPastedText(text), { kind: chosenKind, count: pickedCount(), pick });
+  hideWorkChoice();
+  if (made !== null && made.choice) {
+    askWhichWork(text, note, made.choice);
+    return;
+  }
+  madeFromText = made !== null;
+  allSteps = withStarterSteps(made, text);
   stepsHeading.textContent = STARTER_STEPS_HEADING;
   ready.textContent = "";
-  renderSteps(pickedCount());
+  renderSteps(made === null ? pickedCount() : made.show); // the rest are under Show more steps
   showRequirements(text);
-  message.textContent = truncated
-    ? "That's a long one. The first 6,000 characters are kept."
-    : "";
+  message.textContent = [note, made === null ? "" : MADE_LINE].filter((line) => line !== "").join(" ");
   openStepsPreview();
-});
+}
+textBox.addEventListener("input", hideWorkChoice); // a question about old text goes away
 
 // "I'll write my steps": the main path. The assignment text and the kind are optional; the student types
 // the steps in the editor, starting from one empty box (design/own-steps-w10.md).
@@ -238,7 +288,7 @@ export function openStepsFromChat(steps, kind) {
 
 document.getElementById("two-minute").addEventListener("click", () => {
   allSteps = withTwoMinuteStart(allSteps);
-  renderSteps(pickedCount());
+  renderSteps(madeFromText ? shownCount + 1 : pickedCount()); // no step made from the assignment drops out of sight
   stepsList.focus();
 });
 
@@ -449,11 +499,17 @@ function showSuggestResult(result, text, fromLine) {
     return;
   }
   const fromAi = Boolean(result.steps);
+  madeFromText = false;
+  let showFirst = pickedCount();
   if (fromAi) {
     allSteps = result.steps;
+    showFirst = allSteps.length; // every AI step shows: it may be a few more than the pick
     message.textContent = fromLine;
   } else {
-    allSteps = starterStepsFor(chosenKind, cleanPastedText(text));
+    const made = makeSteps(cleanPastedText(text), { kind: chosenKind, count: pickedCount() });
+    showFirst = made?.show ?? showFirst; // a choice between two kinds of work is not asked here: the starter steps show
+    madeFromText = Boolean(made?.steps);
+    allSteps = withStarterSteps(madeFromText ? made : null, text);
     setTextWithSaid(message, `${result.error} Here are the starter steps instead.`, result);
     if (result.rejected) {
       message.append(rejectedNode(result.rejected)); // information only: never offered as steps (rule 1)
@@ -461,7 +517,7 @@ function showSuggestResult(result, text, fromLine) {
   }
   stepsHeading.textContent = STARTER_STEPS_HEADING;
   ready.textContent = "";
-  renderSteps(fromAi ? allSteps.length : pickedCount()); // every AI step shows: it may be a few more than the pick
+  renderSteps(showFirst);
   showRequirements(text);
   openStepsPreview();
 }

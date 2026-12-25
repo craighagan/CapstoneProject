@@ -737,3 +737,11 @@ On the deployed site (https), on each kind of device you can:
 8. **Loading a copy keeps this device's own settings.** Turn on Read aloud and the AI on this device in Settings, then load a copy. Both are still on. Your AI helpers are still there.
 9. **Another address.** Open the app at a different address (for example without `www.`, or `http://`). It starts empty. That is expected; the redirect from other addresses to the main one is a server setting for later.
 
+## Steps made from the assignment (web, experiment, 2026-12-24)
+Only on the branch `try-step-maker`.
+1. Paste `HW 4.2: p. 211 #3-27 odd, skip 15. Quiz on 4.1-4.2 this Thursday!`, tap Problem set, press Suggest some to start. The steps name page 211 and odd numbers only, 15 is missing, and there are steps for the quiz. A line says the steps use words from your assignment.
+2. Paste `Make a poster or a 2-minute video about the water cycle.`, tap Project, press Suggest some to start. The app asks which one. Tap one: the steps are only about that one.
+3. Paste `Our class is about volcanoes this week.` and tap Reading. The five starter steps show, as before.
+4. Turn off Wi-Fi after the page has loaded and do check 1 again. It still works.
+5. **On a school Chromebook and an iPhone 12:** do check 1 and count how long the steps take to show. Send the time if it is more than a second.
+6. Paste three of your own assignments. Send any step that is wrong or odd, with the line it came from.

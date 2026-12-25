@@ -49,7 +49,7 @@ test("a reply that is not made of steps falls back to the starter steps with one
   await paste(page, { kind: "Essay", className: "" });
   await page.getByRole("button", { name: "Suggest some to start" }).click();
   await expect(page.locator("#message")).toContainText("The AI's suggestions weren't steps you can do, so I left them out. Here are the starter steps instead.");
-  await expect(page.locator("#steps li").first()).toHaveText("Read the instructions again and write down what the question asks");
+  await expect(page.locator("#steps li").first()).toHaveText("Read chapter 3");
   await expect(page.locator("#message")).not.toContainText("Suggested by an AI");
 });
 

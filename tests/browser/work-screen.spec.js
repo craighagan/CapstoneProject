@@ -110,15 +110,15 @@ test("Drifted gets a check and the same kind of encouragement as Done", async ({
   await expect(page.locator("p.reward")).toContainText("That counts too.");
 });
 
-// Start runs exactly the steps on screen (5 of 10 shown), and the page says so.
-test("Start after seeing 5 of 10 steps gives Step 1 of 5", async ({ page }) => {
+// Start runs exactly the steps on screen (3 of 10 shown), and the page says so.
+test("Start after seeing 3 of 10 steps gives Step 1 of 3", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Assignment text").fill("1. Find three sources\n2. Take notes\n3. Write a draft");
   await page.getByRole("button", { name: "Essay" }).click();
   await page.getByRole("button", { name: "Suggest some to start" }).click();
-  await expect(page.locator("#showing-note")).toHaveText("Showing 5 of 10. Show more steps adds the rest.");
+  await expect(page.locator("#showing-note")).toHaveText("Showing 3 of 10. Show more steps adds the rest.");
   await page.getByRole("button", { name: "Start", exact: true }).click();
-  await expect(page.getByText("Step 1 of 5")).toBeVisible();
+  await expect(page.getByText("Step 1 of 3")).toBeVisible();
 });
 
 test("Start after Show more steps gives the full count and no Showing line", async ({ page }) => {

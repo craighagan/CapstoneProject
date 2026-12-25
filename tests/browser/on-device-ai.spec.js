@@ -94,7 +94,7 @@ test("Chrome's AI: off until turned on, then Suggest uses it, with the small-mod
   // Unticked: the built-in steps, and the AI is not asked.
   await page.locator("#ai-use").uncheck();
   await suggest(page);
-  await expect(page.locator("#steps li").first()).toHaveText("Read the instructions again and write down what the question asks");
+  await expect(page.locator("#steps li").first()).toHaveText("Read chapter 3");
   expect(await page.evaluate(() => globalThis.__prompts.length)).toBe(0);
 });
 
@@ -103,7 +103,7 @@ test("a looping reply is left out: starter steps, the repeat line, and 'What the
   await turnOn(page);
   await suggest(page);
   await expect(page.locator("#message")).toContainText("The AI's suggestions repeated themselves, so I left them out. Here are the starter steps instead.");
-  await expect(page.locator("#steps li").first()).toHaveText("Read the instructions again and write down what the question asks");
+  await expect(page.locator("#steps li").first()).toHaveText("Read chapter 3");
   await expect(page.locator("#message details.rejected-steps")).toHaveCount(1);
 });
 

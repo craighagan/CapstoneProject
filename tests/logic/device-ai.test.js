@@ -92,6 +92,14 @@ test("the engine: Chrome's AI first, then Gemma with WebGPU, else none", () => {
   assert.equal(chooseEngine({ chromeState: "something new", webGpu: undefined }), null);
 });
 
+test("the 860 MB model is not offered on an iPhone or iPad, or with less than 8 GB of memory", () => {
+  assert.equal(chooseEngine({ chromeState: null, webGpu: true, ios: true }), null);
+  assert.equal(chooseEngine({ chromeState: null, webGpu: true, ios: false, memoryGb: 4 }), null);
+  assert.equal(chooseEngine({ chromeState: null, webGpu: true, ios: false, memoryGb: 8 }), "gemma");
+  assert.equal(chooseEngine({ chromeState: null, webGpu: true, ios: false, memoryGb: undefined }), "gemma"); // the browser does not say
+  assert.equal(chooseEngine({ chromeState: "available", webGpu: true, ios: false, memoryGb: 4 }), "chrome"); // Chrome's own is its own choice
+});
+
 test("each engine has a plain line", () => {
   assert.match(engineLine("chrome"), /Chrome's built-in AI/);
   assert.match(engineLine("gemma"), /860 MB/);
