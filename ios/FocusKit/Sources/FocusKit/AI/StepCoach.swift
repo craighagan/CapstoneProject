@@ -158,6 +158,12 @@ public struct StepCoach: Sendable {
     for step in steps where !ProcessStep.isProcess(step, limit: limit) {
       return .failure(.notProcess)
     }
+    // A step the reply repeats (same words, ignoring case and punctuation) means the list is a
+    // loop, not a plan, so none of it is used.
+    var seen = Set<String>()
+    for step in steps where !seen.insert(StepReview.normalized(step)).inserted {
+      return .failure(.notProcess)
+    }
     return .success(steps)
   }
 
@@ -224,8 +230,16 @@ public enum ProcessStep {
     "keep", "stop", "go", "turn", "join", "fix", "finish", "remind", "pause", "spend", "give",
     "send", "share", "ask", "build", "create", "name", "mention", "record", "sit", "move",
     "locate", "explore", "research", "investigate", "weigh", "rehearse", "organize", "organise",
-    "answer",
+    "answer", "develop", "determine", "analyze", "analyse", "compose", "examine", "prepare",
+    "submit", "doublecheck", "evaluate", "design", "revisit", "refine",
   ])
+
+  /// Verbs that can start a claim ("Develop the thesis that courage is ...", "Determine that ..."),
+  /// so a step starting with one may not say "that". "Determine whether ..." is fine.
+  static let claimVerbs: Set<String> = [
+    "develop", "determine", "evaluate", "compose", "examine", "analyze", "analyse", "prepare",
+    "refine", "revisit", "submit",
+  ]
 
   /// The most words one step may have.
   static let maxWords = 20
@@ -248,6 +262,16 @@ public enum ProcessStep {
     if AnswerGuard.looksFinished(text, length: "short") { return false }
     // A long quotation or a colon followed by a sentence is content, not a step.
     if CoachText.hasLongQuote(text) || CoachText.hasColonSentence(text) { return false }
+    // Any colon, other than the one in a time such as 3:30, and any double-quoted words, are
+    // content, not a step: "Compose: courage is bravery", `Compose the sentence "Courage is..."`.
+    if text.replacing(/\d:\d/, with: "").contains(":") { return false }
+    if text.firstMatch(of: /["“”][^"“”]+["“”]/) != nil { return false }
+    // A claim-taking verb followed by "that" is a claim, not a task.
+    if claimVerbs.contains(word),
+      text.lowercased().split(whereSeparator: { !$0.isLetter && $0 != "'" }).contains("that")
+    {
+      return false
+    }
     if hasWorkedResult(text) { return false }
     return true
   }

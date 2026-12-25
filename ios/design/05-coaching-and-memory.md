@@ -41,7 +41,7 @@ Three promises, each a rule from `AGENTS.md` section 0 made concrete:
 | `comebackSlice` | Today, after a day or more away | the smallest first piece of the unfinished step | only after a gap; must pass the process-step check and add no new nouns | first half of the step |
 | `settingFollowUp` | After "did that help?" | a question suggesting one small change | only on Shorter/Longer | fixed question |
 | `tidyQuestion` | Ask a person | the student's three lines as one question | must keep the student's words | the three lines joined |
-| `weeklyReflection` | Plan, weekly | restate one thing the student said, then one question | first sentence may contain no new nouns | "Noted. Same two questions next week." |
+| `weeklyReflection` | Plan, weekly | restate one thing the student said, then one question | first sentence may contain no new nouns | "Noted. Same questions next week." |
 | `checkHunch` | Me, at most once a week | a yes/no question about a pattern seen 3 times | only when a pattern exists | none (no hunch, no question) |
 
 Step suggestions ("Suggest some to start", "Give me an idea") stay as they are, but gain facts from the selector: the kept steps from the last assignment in the same course.

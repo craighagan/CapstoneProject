@@ -66,7 +66,7 @@ final class ReflectionUITests: XCTestCase {
     app.putKeyboardAway()
     app.buttons["reflection-done"].tap()
     XCTAssertEqual(
-      app.element("reflection-reply").label, "Noted. Same two questions next week.")
+      app.element("reflection-reply").label, "Noted. Same questions next week.")
     XCTAssertFalse(app.buttons["reflection-feedback-helped"].exists)
   }
 

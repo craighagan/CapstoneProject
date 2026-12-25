@@ -22,6 +22,12 @@ struct NextStepView: View {
           .font(Theme.Typography.body)
           .foregroundStyle(Theme.Palette.quiet)
           .accessibilityIdentifier("welcome-line")
+        if let place = model.pickupWhere {
+          Text(verbatim: place)
+            .font(Theme.Typography.small)
+            .foregroundStyle(Theme.Palette.quiet)
+            .accessibilityIdentifier("pickup-where")
+        }
         Text(step.text)
           .font(Theme.Typography.step)
           .foregroundStyle(Theme.Palette.ink)
@@ -125,6 +131,12 @@ struct PlanListView: View {
                 .accessibilityValue(step.done ? Words.stepDoneMark : "")
                 .listRowBackground(Theme.Palette.card)
               }
+            }
+            if let step = model.currentStep {
+              Section {
+                CalendarRow(step: step.text, minutes: model.me.startingCountdownMinutes ?? 25)
+              }
+              .listRowBackground(Color.clear)
             }
           }
           if hasThoughts {

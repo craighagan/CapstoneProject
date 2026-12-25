@@ -32,7 +32,7 @@ test("the move's rules, ask, start words and fixed line are the iPhone's", () =>
   assert.deepEqual(move.starts, ["would", "could", "what", "how", "which", "want", "will", "do"]);
   assert.equal(move.maxWords, 40);
   assert.equal(move.minWord, 3);
-  assert.equal(fallbackLine("weeklyReflection"), "Noted. Same two questions next week.");
+  assert.equal(fallbackLine("weeklyReflection"), "Noted. Same questions next week.");
   assert.equal(REFLECT_FIXED_REPLY, fallbackLine("weeklyReflection"));
 });
 

@@ -418,6 +418,17 @@ function openCalendarScreen() {
   calendarScreen.querySelector("h2").focus();
 }
 
+// Opens the calendar with the add form filled in. The student checks it and saves it. Something they were already
+// typing there is kept instead.
+export function openCalendarWith({ title, day }) {
+  openCalendarScreen();
+  const typed = readCalendarDraft() ?? calDraft;
+  const busy = typed.title.trim() !== "" && typed.title !== title;
+  if (!busy) calDraft = { ...blankDraft(), title, day };
+  calFormOpen = true;
+  renderCalendar(busy ? "You were already adding something here. Finish or clear it, then try again." : "", { resetDraft: true, focus: "#cal-title" });
+}
+
 function backFromCalendar() {
   showScreen("home");
   openCalendar.focus();

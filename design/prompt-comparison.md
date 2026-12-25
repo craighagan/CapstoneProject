@@ -82,7 +82,7 @@ Each is a short, fixed-shape AI line with a shape check and a fixed fallback (`C
 | Split nudge | C2 | One question under 15 words when a typed step may hold two jobs. Fallback: "This looks like two steps. Split it?" | Hook in the steps editor, shape check |
 | Tidy my question | C6 | Rewrites three lines into one question for a teacher, keeping the student's words, adding nothing. Fallback: "Your words are unchanged." | Screen for the three lines, strict word-source and number check |
 | Setting follow-up | C4 | After "too long / too short", one question suggesting the new block length. Fallback: "Want to try {n} minutes next time?" | Hook after the block-length answer |
-| Weekly reflection | C5 | Two sentences from two answers about the week. Fallback: "Noted. Same two questions next week." | Look-back screen change |
+| Weekly reflection | C5 | Two sentences from two answers about the week. Fallback: "Noted. Same questions next week." | Look-back screen change |
 | Give me an idea | (StepCoach.idea) | One next step, never the list | Button in the steps editor |
 | Class facts for steps | C9 | Sends one line from the student's earlier steps for the same class | Needs the web's course memory read into the prompt; separate T8 row |
 | Learner record, rule selector, feedback thumbs | M0 to M4, R5 | Which lines the moves may see | A whole new stored area; later |

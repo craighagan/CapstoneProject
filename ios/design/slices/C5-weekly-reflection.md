@@ -4,7 +4,7 @@ Status: done 2026-11-25
 ## What the student sees and does
 1. On the Plan tab, once seven days have passed since the student last did a reflection (or on the first visit after seven days of use), a card offers **A quick look back at your week**. It never nags: it is one card, not a pop-up, and it goes away when the student does it or taps Not now (it returns after seven more days).
 2. The screen asks two things: "What helped this week?" and "One thing to try next week?" Each has a box. Both are optional; the student can answer one or both.
-3. **Done** saves the answers and shows a two-sentence reply: the first restates one thing they said in their own words, the second is a question about next week. Under it are the three feedback buttons (M3). With no AI, or if the AI's reply fails a check, the fixed line shows instead: "Noted. Same two questions next week."
+3. **Done** saves the answers and shows a two-sentence reply: the first restates one thing they said in their own words, the second is a question about next week. Under it are the three feedback buttons (M3). With no AI, or if the AI's reply fails a check, the fixed line shows instead: "Noted. Same questions next week."
 4. The answers are kept as lines in What the app remembers about me, under Reflections, each deletable.
 
 ## Research link

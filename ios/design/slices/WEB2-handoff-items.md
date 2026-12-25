@@ -1,5 +1,5 @@
 # WEB2 Items from the web session's hand-off (2026-12-12)
-Status: designed 2026-11-29; build in progress. Source: `/Users/hagan/Documents/ben-project/HANDOFF-ios-from-web-2026-12-12.md` (outside `ios/`; the web session did not read `ios/`). Its research claims were not verified and are not used here. Each item below was checked against the iPhone code first.
+Status: built 2026-11-29; gate 2 FIX FIRST (2 must-fix, 4 should-fix) applied (`WEB2-gate2-review.md`). Full check result in `TASKS-coaching.md`. Source: `/Users/hagan/Documents/ben-project/HANDOFF-ios-from-web-2026-12-12.md` (outside `ios/`; the web session did not read `ios/`). Its research claims were not verified and are not used here. Each item below was checked against the iPhone code first.
 
 ## Built here
 | Item | What the student sees | iPhone code |
@@ -20,7 +20,7 @@ Status: designed 2026-11-29; build in progress. Source: `/Users/hagan/Documents/
 - **Q10 intake counts:** the iPhone has pickers on one screen, no "Question N of 4".
 
 ## Held or declined
-- **Q3 due dates to the calendar:** waits for CAL1 (the Apple calendar sheet is not built).
+- **Q3 due dates to the calendar:** built with CAL1 on 2026-12-25 (not run).
 - **Q4 make Done the main button:** declined. It breaks rule 6 (reward honesty equally).
 - **Section B (Q5, B2, B3, B7, Q7, Q9 timing, B4, B5, Q11):** waits for Ben. B4 (worked example in Stuck hints) carries a rule 1 risk.
 
@@ -32,3 +32,14 @@ Logic: add-as-step (limit, cut, guards, double tap, not outside the editor); cor
 
 ## Unverified
 Not heard on VoiceOver; wording awaits the parent before classmates.
+
+## Gate 2 changes (2026-11-29)
+- **The step filter was widened safely.** The new first words are develop, determine, analyze, analyse, compose, examine, prepare, submit, double-check, evaluate, design, revisit, refine (confirm, verify and consider were left out). A claim-taking verb may not be followed by the word "that" ("Develop the thesis that courage is ..."); any colon other than the one in a time such as 3:30, and any double-quoted words, now refuse a step ("Compose: courage is bravery"); a colon followed by four or more words also refuses it in the coaching moves. Known residue, recorded: a plain sentence behind an allowed verb ("Compose a topic sentence saying courage is fear plus action") can still pass; the same gap already existed for "write" and "list". The five answer-giving checks and the answer guard remain the real safeguards.
+- **"Added" is worked out from the draft,** so deleting or replacing the step shows "Add as a step" again.
+- **The main thing** skips a first sentence cut at an abbreviation ("Read ch. 4"), and "Do not ..." rules.
+- **A repeated step** makes the AI list unusable even for a plan that legitimately repeats "Take a break"; the starter steps show instead. Accepted.
+- **Docs:** the old "Same two questions" wording is gone from the notes and `checks/device-checks.md`.
+- The main-thing line has no Add button; the hand-off said each line, and the main thing is usually also the plan.
+
+## 2026-12-25
+Combined with `main` on the branch `assignment-lines`, with the website half. The main thing is now hidden when it is the whole assignment, the task words are one list in both apps, and "i need to ..." on its own is not a requirement line. Not compiled or run since combining.

@@ -8,6 +8,8 @@
 // - Notes about a step are questions or offers, never "this is wrong" (AGENTS.md rule 2).
 // - No regex lookbehind: older phones cannot parse it, and one bad pattern stops the whole app loading.
 
+import { KINDS, TWO_MINUTE_STEP, starterStepsFor } from "./starter-steps.js";
+
 export const MAX_STEPS = 30;
 export const MAX_STEP_LENGTH = 200;
 export const LONG_STEP_WORDS = 20;
@@ -202,9 +204,12 @@ export function isVague(text) {
 export const VAGUE_QUESTION = "What is the first small thing you would do for this step?";
 export const SPLIT_QUESTION = "This looks like more than one step. Split it?";
 
+// The app's own starter steps are never questioned, only what the student writes or changes (as on the iPhone).
+const OWN_STEPS = new Set([...KINDS.flatMap((kind) => starterStepsFor(kind.id)), TWO_MINUTE_STEP]);
+
 // One note for a step, or null. { kind: "vague" | "split", text }. Questions only.
 export function noteFor(text) {
-  if (typeof text !== "string" || text.trim() === "") {
+  if (typeof text !== "string" || text.trim() === "" || OWN_STEPS.has(text.trim())) {
     return null;
   }
   if (isVague(text)) {

@@ -1,0 +1,114 @@
+{
+  "function": "isProcessStep(step)",
+  "note": "What may be used as a step from an AI. false: it reads like content for the work, not something the student does.",
+  "cases": [
+    {
+      "step": "Develop a list of questions",
+      "isStep": true
+    },
+    {
+      "step": "Determine whether the question asks for a list",
+      "isStep": true
+    },
+    {
+      "step": "Analyze the graph",
+      "isStep": true
+    },
+    {
+      "step": "Analyse the graph",
+      "isStep": true
+    },
+    {
+      "step": "Compose the opening line",
+      "isStep": true
+    },
+    {
+      "step": "Examine the example",
+      "isStep": true
+    },
+    {
+      "step": "Prepare your notes",
+      "isStep": true
+    },
+    {
+      "step": "Submit the draft",
+      "isStep": true
+    },
+    {
+      "step": "Double-check the title",
+      "isStep": true
+    },
+    {
+      "step": "Check that your answer does what the question asks",
+      "isStep": true
+    },
+    {
+      "step": "Spend 10 minutes at 3:30 pm on the first step",
+      "isStep": true
+    },
+    {
+      "step": "Read the prompt",
+      "isStep": true
+    },
+    {
+      "step": "The answer is 42",
+      "isStep": false
+    },
+    {
+      "step": "Because courage matters",
+      "isStep": false
+    },
+    {
+      "step": "In conclusion, courage wins",
+      "isStep": false
+    },
+    {
+      "step": "Courage is the strength to act",
+      "isStep": false
+    },
+    {
+      "step": "Develop 3x = 15",
+      "isStep": false
+    },
+    {
+      "step": "Develop the thesis that courage is acting despite fear",
+      "isStep": false
+    },
+    {
+      "step": "Determine that courage is the key theme",
+      "isStep": false
+    },
+    {
+      "step": "Evaluate the claim that courage requires fear",
+      "isStep": false
+    },
+    {
+      "step": "Compose: courage is bravery",
+      "isStep": false
+    },
+    {
+      "step": "Prepare a thesis: courage defines heroes",
+      "isStep": false
+    },
+    {
+      "step": "Compose the sentence \"Courage is acting\"",
+      "isStep": false
+    },
+    {
+      "step": "Compose: 'Courage is key'",
+      "isStep": false
+    },
+    {
+      "step": "Write “courage is acting despite fear” as your thesis",
+      "isStep": false
+    },
+    {
+      "step": "Write: courage means acting",
+      "isStep": false
+    },
+    {
+      "step": "",
+      "isStep": false
+    }
+  ]
+}

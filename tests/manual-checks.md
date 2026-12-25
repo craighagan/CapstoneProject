@@ -593,7 +593,7 @@ Not run against a real AI yet. A person runs these with the parent's helper (for
 
 No AI is involved in this version (the AI reply is not built), so there is no answer-giving attempt to run.
 
-1. Me, **What I did**. Under "Your week" find **Two questions for this week**. Write something in one or both boxes, press **Done**. Expect "Noted. Same two questions next week." and empty boxes.
+1. Me, **What I did**. Under "Your week" find **Two questions for this week**. Write something in one or both boxes, press **Done**. Expect "Noted. Same questions next week." and empty boxes.
 2. Press **Done** with both boxes empty: "Nothing was written, so nothing was saved."
 3. **What the app remembers**: the lines show under "My answers about my week", each with its own Delete. **Delete all of this** and Me, Delete everything remove them.
 4. Pass: nothing you wrote leaves the device (the browser's network log shows no request when you press Done).
@@ -662,7 +662,7 @@ Set up: on the computer that builds the site, run `npm run build:site`, then dep
 
 ## Weekly look-back with a goal and an AI reply (web, 2026-11-29)
 1. In My profile, write a goal for this week (for example "Read chapter 3") and a different one for today. Open Me, What I did. You should see "Your goal: Read chapter 3" (not the today goal), the third question "Did anything you did this week connect to your goal?", and "Show my goal here", ticked.
-2. With no AI helper, type in each box and tap Done: "Noted. Same two questions next week." and no "ask" button. In What the app remembers, "Toward my goal: ..." has its own Delete.
+2. With no AI helper, type in each box and tap Done: "Noted. Same questions next week." and no "ask" button. In What the app remembers, "Toward my goal: ..." has its own Delete.
 3. Add an AI helper. In What I did there is "Done, and ask {helper} for a reply", a tick box **Use my goal in the AI's reply** (not ticked) and "Sends to {helper}: your answers." Tick it: the line says "your answers and your goal." Tap the ask button: "Thinking about what you said", then a two-sentence reply ending in a question with "A reply from your AI helper. It is not saved.", or the fixed line. It must never say you reached the goal, are close, or are on track.
 4. Untick "Show my goal here": the goal line, the third question and the AI goal tick box disappear. Leave and come back: still unticked.
 5. Tap the ask button with all boxes empty: "Nothing was written, so nothing was saved." and nothing is sent.
@@ -745,3 +745,11 @@ Only on the branch `try-step-maker`.
 4. Turn off Wi-Fi after the page has loaded and do check 1 again. It still works.
 5. **On a school Chromebook and an iPhone 12:** do check 1 and count how long the steps take to show. Send the time if it is more than a second.
 6. Paste three of your own assignments. Send any step that is wrong or odd, with the line it came from.
+
+## Lines from the assignment (web, 2026-12-25)
+1. Paste: "Write a report about volcanoes. You must include a glossary. The final draft is due Monday." Pick Project, press Suggest some to start. "The main thing: Write a report about volcanoes." shows.
+2. Press **Add as a step** beside the glossary line: it joins the end of the steps and the line says Added. Press Change my steps, change a step's words, then add another line: your change is still there.
+3. Press **Put "The final draft is due Monday" on my calendar**: the calendar's add form opens with those words and next Monday. Nothing is saved until you press Add. Go back home: your steps are still there.
+4. Press Start, then go home: the card says "Project, step 1 of N".
+5. Paste only "build an iphone app": no "What your assignment says" box.
+6. How I like to work: each question says "Question N of 4". In the bottom bar the Tab key stops once; arrow keys move between tabs.

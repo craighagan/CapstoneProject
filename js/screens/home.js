@@ -4,7 +4,7 @@
 // back to the starter steps. Text from the student is only ever put on screen with textContent (DECISIONS T11).
 import { cleanPastedText, limitPaste } from "../logic/clean-text.js";
 import { KINDS, DEFAULT_STEP_COUNT, starterStepsFor, withTwoMinuteStart, showingLine } from "../logic/starter-steps.js";
-import { suggestKind, findRequirements } from "../logic/heuristics.js";
+import { suggestKind, findRequirements, coreTask, findDueDates } from "../logic/heuristics.js";
 import { makeSteps } from "../logic/step-maker.js";
 import { BY_AI, CHOICE_LINE, MADE_LINE, SOME_AI, VAGUE_LINE, WITHOUT_AI } from "../logic/step-words.js";
 import { normalizeStepCount, DEFAULT_PICKED_COUNT } from "../logic/step-count.js";
@@ -16,7 +16,7 @@ import {
   lookbackCardState, thoughtsToShow, LOOKBACK_CARD_LINE, LOOKBACK_OPEN_LABEL, LOOKBACK_LATER_LABEL, THOUGHTS_HEADING, THOUGHTS_HINT,
   ALL_DONE_LINE, CLOSE_APP_LINE,
 } from "../logic/return-visit.js";
-import { pickupLine } from "../logic/home.js";
+import { pickupLine, pickupWhere } from "../logic/home.js";
 import { currentIndex, allDone } from "../logic/work.js";
 import { inUseHelper, usableServices, pasteStatus, isReady, effortRefusedLine, STEPS_WITH_AI, STEPS_WITHOUT_AI } from "../logic/ai-services.js";
 import { readKey } from "../keystore.js";
@@ -31,9 +31,11 @@ import { showScreen, currentScreenName, openStepsPreview, stepsPreviewIsOpen, pl
 import { where } from "../ui/helpers.js";
 import { onOtherTabSaved } from "../other-tabs.js";
 import { openWorkScreen, stepListNode } from "./work.js";
-import { initStepsEditor, closeEditor, openFreshEditor, freshEditorOpen, editorDraft } from "./steps-editor.js";
+import { initStepsEditor, closeEditor, openFreshEditor, freshEditorOpen, editorDraft, addLineToEditor } from "./steps-editor.js";
+import { openCalendarWith } from "./calendar.js";
+import { MAX_STEPS, MAX_STEP_LENGTH } from "../logic/step-editor.js";
 import { ownStart, OWN_STEPS_HEADING, STARTER_STEPS_HEADING } from "../logic/own-steps.js";
-import { fillCheck } from "./step-check.js";
+import { ADD_AS_STEP, fillCheck } from "./step-check.js";
 
 const textBox = document.getElementById("assignment-text");
 const kindButtons = document.getElementById("kind-buttons");
@@ -207,19 +209,82 @@ let requirementLines = [];
 const checkButton = document.getElementById("check-steps");
 const checkHolder = document.getElementById("steps-check");
 
+const mainThing = document.getElementById("requirements-main");
+const dueDates = document.getElementById("requirements-dates");
+
 function showRequirements(text) {
-  const lines = findRequirements(cleanPastedText(text));
+  const cleaned = cleanPastedText(text);
+  const lines = findRequirements(cleaned);
   requirementLines = lines;
   checkButton.hidden = lines.length === 0;
   checkHolder.replaceChildren();
+  refreshLines();
+  const main = coreTask(cleaned);
+  mainThing.textContent = main !== null && !lines.includes(main) ? `The main thing: ${main}` : "";
+  mainThing.hidden = mainThing.textContent === "";
+  dueDates.replaceChildren(
+    ...findDueDates(cleaned).map((due) => {
+      const add = document.createElement("button");
+      add.type = "button";
+      add.className = "quiet";
+      add.textContent = `Put "${due.title}" on my calendar`;
+      add.addEventListener("click", () => openCalendarWith(due));
+      return add;
+    }),
+  );
+  dueDates.hidden = dueDates.childElementCount === 0;
+  requirementsBox.hidden = lines.length === 0 && mainThing.hidden && dueDates.hidden;
+}
+
+// "Add as a step" beside each line, or "Added" while that line is one of the steps on screen.
+function refreshLines() {
+  const steps = editorDraft()?.steps ?? allSteps.slice(0, shownCount);
+  const have = new Set(steps.map((step) => step.trim()));
   requirementsList.replaceChildren(
-    ...lines.map((line) => {
+    ...requirementLines.map((line) => {
       const item = document.createElement("li");
-      item.textContent = line;
+      item.append(line, " ");
+      if (have.has(line.slice(0, MAX_STEP_LENGTH).trim())) {
+        const added = document.createElement("span");
+        added.className = "hint";
+        added.tabIndex = -1;
+        added.textContent = "Added";
+        item.append(added);
+      } else if (steps.length < MAX_STEPS) {
+        const add = document.createElement("button");
+        add.type = "button";
+        add.className = "small";
+        add.textContent = ADD_AS_STEP;
+        add.setAttribute("aria-label", `${ADD_AS_STEP}: ${line}`);
+        add.addEventListener("click", () => {
+          addLineAsStep(line);
+          // The button is gone, so the keyboard stays on this line. In the editor it is already on the new step.
+          if (editorDraft() === null) requirementsList.children[requirementLines.indexOf(line)]?.querySelector("span")?.focus();
+        });
+        item.append(add);
+      }
       return item;
     }),
   );
-  requirementsBox.hidden = lines.length === 0;
+}
+
+// The student chose one of the assignment's own lines: it goes after the steps on screen, word for word.
+function addLineAsStep(line) {
+  if (editorDraft() !== null) {
+    addLineToEditor(line);
+    return;
+  }
+  allSteps = [...allSteps.slice(0, shownCount), line.slice(0, MAX_STEP_LENGTH), ...allSteps.slice(shownCount)];
+  mine = true;
+  renderSteps(shownCount + 1);
+}
+
+function checkMySteps() {
+  fillCheck(checkHolder, requirementLines, allSteps.slice(0, shownCount), (line) => {
+    addLineAsStep(line);
+    checkMySteps();
+    checkHolder.focus();
+  });
 }
 
 // The step count the student picked (3, 5 or 8). It is how many steps show first, a guide not a limit.
@@ -247,6 +312,7 @@ function renderSteps(count) {
   }
   showMore.hidden = count >= allSteps.length;
   showingNote.textContent = showingLine(Math.min(count, allSteps.length), allSteps.length);
+  refreshLines();
   touchDraft();
 }
 
@@ -465,13 +531,12 @@ initStepsEditor(
   () => {
     dropSuggestion(); // the student is changing steps now
     replaceAsked = false;
+    refreshLines();
     touchDraft();
   },
 );
 
-checkButton.addEventListener("click", () => {
-  fillCheck(checkHolder, requirementLines, allSteps.slice(0, shownCount));
-});
+checkButton.addEventListener("click", checkMySteps);
 
 startButton.addEventListener("click", () => {
   dropSuggestion();
@@ -861,6 +926,9 @@ export function refreshHome() {
     return;
   }
   document.getElementById("pickup-line").textContent = pickupLine(live.savedOn);
+  const place = document.getElementById("pickup-where");
+  place.textContent = pickupWhere(live.work);
+  place.hidden = place.textContent === "";
   document.getElementById("pickup-step").textContent = live.work.steps[currentIndex(live.work)].text;
 }
 
