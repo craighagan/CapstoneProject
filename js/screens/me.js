@@ -7,6 +7,7 @@ import { deleteAllKeys } from "../keystore.js";
 import { openRemembers } from "./looking.js";
 import { el, button, announce } from "../ui/dom.js";
 import { showScreen } from "../ui/screens.js";
+import { VERSION } from "../version.js";
 import { device, canPromptInstall, promptInstall, keepState, askToKeep, onInstallChange } from "../keep-data.js";
 import { keepLine, installAdvice, SAVE_COPY_LINE, ASK_BUTTON, INSTALL_BUTTON, KEEP_HEADING } from "../logic/keep-data.js";
 
@@ -161,6 +162,7 @@ function render() {
   renderSave();
   renderLoad();
   renderDelete();
+  body.append(el("p", `Version ${VERSION}`, { class: "hint", id: "app-version" }));
 }
 
 function saveCopy() {

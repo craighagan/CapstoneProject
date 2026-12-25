@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for any AI agent working in this folder. **This folder is complete on its own.** Everything an agent needs is here: the rules, the decisions, the research, the design, the task list, and the starting content. Treat this folder as the project root; every path below is relative to it. Nothing outside it is required, and nothing outside it may be changed, with one exception: `../PARITY.md` (section 0.1).
+Instructions for any AI agent working in this folder. **This folder is complete on its own.** Everything an agent needs is here: the rules, the decisions, the research, the design, the task list, and the starting content. Treat this folder as the project root; every path below is relative to it. Nothing outside it is required, and nothing outside it may be changed, with one exception: `../PARITY.md` (section 0.1), and one command to run last after any app change: `node ../scripts/set-version.mjs`, which gives both apps the same new version tag.
 
 ## 0. What this is, and the rules that always apply
 

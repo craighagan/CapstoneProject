@@ -334,8 +334,9 @@ extension Words {
 
 extension Words {
   /// Shown at the foot of About, so a tester can say which build they have.
+  /// The tag is the same as the website's; the other two are Apple's version and build.
   public static func appVersion(_ version: String, build: String) -> String {
-    "Version \(version) (build \(build))"
+    "Version \(AppTag.value) (\(version), build \(build))"
   }
 }
 

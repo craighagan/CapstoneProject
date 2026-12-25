@@ -166,3 +166,4 @@ Use keys you own. Steps 62 to 78 replace the single-service steps of build 5.
 108. **The microphone (2026-12-25).** With Talk by voice on, tap the microphone once, then change tab: the orange dot goes out. Type something on the assignment screen, go to Talk, dictate a few words, go back to Today: the assignment is unchanged. In Talk, tap the microphone, say a few words, tap Send: the words do not come back into the box.
 109. **The timer ring (2026-12-25).** Start a 5 minute timer, wait 3 minutes, tap Still working: the ring stays about 40% full.
 110. **What is sent (2026-12-25).** With your own AI service chosen, open the weekly look-back: a line above Done says your answers go to that service.
+111. **The version (2026-12-25).** Me, then About, at the bottom: it reads `Version 2026-12-25.1 (0.1, build 29)` or newer, and the first part matches `js/version.js` in the folder you built from.
