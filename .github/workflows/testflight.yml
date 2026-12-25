@@ -1,6 +1,7 @@
 # Builds the iPhone app (ios/App) and uploads it to TestFlight.
-# Runs only when you push a tag that starts with "tf-" (for example: git tag tf-2026-12-18 && git push origin tf-2026-12-18)
-# or when you press "Run workflow" in the Actions tab. It does NOT run on ordinary pushes (macOS minutes cost money).
+# Builds only what is on the release branch, "testflight". Work reaches it by merging main into it.
+# Runs only when you press "Run workflow" in the Actions tab with the testflight branch picked, or push a tag that starts
+# with "tf-" from that branch. It does NOT run on ordinary pushes, to main or to testflight.
 # One-time setup, secrets and limits: ios/release/TESTFLIGHT-SETUP.md
 name: TestFlight
 
@@ -36,6 +37,15 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check this is on the release branch
+        run: |
+          git fetch -q origin testflight || { echo "::error::There is no testflight branch. See ios/release/TESTFLIGHT-SETUP.md"; exit 1; }
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "::error::$GITHUB_REF_NAME is not on the testflight branch, so nothing was built. Merge main into testflight first."; exit 1
+          fi
 
       - name: Check the secrets are set
         env:
@@ -49,6 +59,11 @@ jobs:
         run: |
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Logic tests
+        # Testers never get a build whose own tests fail.
+        working-directory: ios/FocusKit
+        run: swift test --quiet
 
       - name: Pick a build number
         # Local builds reached 29 (MARKETING_VERSION 0.1). Adding 100 keeps CI builds above them and always rising.
