@@ -3,7 +3,7 @@ import js from "@eslint/js";
 import globals from "globals";
 
 export default [
-  { ignores: ["node_modules/", "web-app/", "playwright-report/", "test-results/", "site/", "js/vendor/", "lab/"] },
+  { ignores: ["node_modules/", "web-app/", "playwright-report/", "test-results/", "site/", "js/vendor/", "lab/", "ios/Shared/step-maker.js"] },
   js.configs.recommended,
   {
     files: ["js/**/*.js"],

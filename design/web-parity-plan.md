@@ -2,6 +2,8 @@
 
 Written 2026-11-27 at the parent's request. Status: plan approved by the parent ("go do it all"). Each slice below still gets its own design note, tests and commit.
 
+> **Changed 2026-12-25 (parent):** the apps must stay equal for the student, and `PARITY.md` is now the rule and the list of differences. W-D4 below is replaced where it conflicts: the web app may make files for `ios/` with `scripts/build-ios-steps.mjs`, and one web test checks they are current. Wording for the same feature should match.
+
 ## Why
 
 Classmates cannot all use TestFlight: some phones are restricted, some are Android, some are old and cannot run iOS 26. A web page opens on all of them with no store and no install rights. The iPhone app stays the richer version for Ben, the parent and recent iPhones.

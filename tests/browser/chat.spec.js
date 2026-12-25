@@ -125,6 +125,7 @@ test("after the adult line the flagged message is not sent again", async ({ page
   await expect(page.getByText("talk to an adult you trust")).toBeVisible();
   await say(page, "ok back to homework");
   await expect(page.locator(".chat-you")).toHaveCount(2);
+  await expect.poll(() => seen.chat.length).toBe(2); // the second message is on its way, not only on screen
   const sent = JSON.parse(seen.chat.at(-1).body).messages.map((m) => m.content);
   expect(sent.join(" ")).not.toContain("something serious");
 });

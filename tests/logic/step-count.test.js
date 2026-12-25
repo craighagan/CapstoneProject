@@ -9,7 +9,7 @@ import {
   STEP_TIPS_LINES,
 } from "../../js/logic/step-count.js";
 import { starterStepsFor, KINDS, showingLine } from "../../js/logic/starter-steps.js";
-import { loadStepTipsHidden, saveStepTipsHidden, saveWork, loadWork, saveProfile, loadProfileState, STORAGE_KEY } from "../../js/storage.js";
+import { loadUseAiForSteps, saveUseAiForSteps, loadStepTipsHidden, saveStepTipsHidden, saveWork, loadWork, saveProfile, loadProfileState, STORAGE_KEY } from "../../js/storage.js";
 import { emptyProfile, setGoals } from "../../js/logic/profile.js";
 
 function fakeStorage(initial = {}) {
@@ -96,4 +96,16 @@ test("saving the tips setting keeps the other sections and they keep it", () => 
   assert.equal(loadWork(storage).work.nextId, 2);
   saveProfile(setGoals(emptyProfile(), { today: "Write" }), storage);
   assert.equal(loadStepTipsHidden(storage), true);
+});
+
+test("the AI box for steps is on at first, stays off once turned off, and damaged values load as on", () => {
+  const storage = fakeStorage();
+  assert.equal(loadUseAiForSteps(storage), true);
+  assert.equal(saveUseAiForSteps(false, storage), true);
+  assert.equal(loadUseAiForSteps(storage), false);
+  assert.equal(saveUseAiForSteps(true, storage), true);
+  assert.equal(loadUseAiForSteps(storage), true);
+  for (const bad of ["yes", 1, null, [], { off: "true" }]) {
+    assert.equal(loadUseAiForSteps(fakeStorage({ [STORAGE_KEY]: JSON.stringify({ schemaVersion: 1, useAiForSteps: bad }) })), true);
+  }
 });

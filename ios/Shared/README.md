@@ -21,6 +21,10 @@ The app's words and rules, and the cases its logic must pass. Written once on 20
 | `pickup` | The two welcome lines. Neither mentions how long the student was away |
 | `howILikeToWork` | The four one-tap questions and their answers |
 
+## step-maker.js
+
+The step maker: it turns a pasted assignment into steps with no AI. **Made by a script from the web app's tested code, so both apps give the same steps. Do not edit it here.** `Logic/Apple/ScriptStepMaker.swift` runs it in JavaScriptCore. All its wording and its tests are in the web app; `design/slices/STEPS1-step-maker.md` says how it fits in.
+
 ## cases/
 
 Each file names the rule it covers in its `function` line, then lists inputs with the expected output. The Swift tests load these files and must match every case.
@@ -33,6 +37,7 @@ Each file names the rule it covers in its `function` line, then lists inputs wit
 | `trim-history.json` | Keeping the newest messages that fit; never starting on an AI message |
 | `guide.json` | Cleaning the student's guide so it cannot imitate the rules, and the full instructions built from it |
 | `sources.json` | Keeping only safe, distinct source links, at most five |
+| `step-maker.json` | The step maker's own answers, which the phone must give too. Made by the same script |
 | `clean-text.json` | Cleaning and cutting pasted text |
 | `pickup.json` | Which welcome line to show. Times are local |
 

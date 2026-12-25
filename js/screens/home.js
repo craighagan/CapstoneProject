@@ -5,9 +5,12 @@
 import { cleanPastedText, limitPaste } from "../logic/clean-text.js";
 import { KINDS, DEFAULT_STEP_COUNT, starterStepsFor, withTwoMinuteStart, showingLine } from "../logic/starter-steps.js";
 import { suggestKind, findRequirements } from "../logic/heuristics.js";
+import { makeSteps } from "../logic/step-maker.js";
+import { BY_AI, CHOICE_LINE, MADE_LINE, SOME_AI, VAGUE_LINE, WITHOUT_AI } from "../logic/step-words.js";
 import { normalizeStepCount, DEFAULT_PICKED_COUNT } from "../logic/step-count.js";
-import { loadWork, loadParked, loadCourses, loadLookbackCardDate, saveLookbackCardDate, takeSkipLookbackClock, loadAbout, loadDeviceAi, loadDevicePicked, saveDevicePicked } from "../storage.js";
+import { loadWork, loadParked, loadCourses, loadLookbackCardDate, saveLookbackCardDate, takeSkipLookbackClock, loadAbout, loadDeviceAi, loadDevicePicked, saveDevicePicked, loadUseAiForSteps, saveUseAiForSteps, loadDraft, saveDraft } from "../storage.js";
 import { courseFor, offerLine, offerButton } from "../logic/courses.js";
+import { aboutIsSent } from "../logic/about-me.js";
 import { normalizeClassLabel, classLine, CLASS_LABEL_TITLE, CLASS_LABEL_HINT } from "../logic/class-label.js";
 import {
   lookbackCardState, thoughtsToShow, LOOKBACK_CARD_LINE, LOOKBACK_OPEN_LABEL, LOOKBACK_LATER_LABEL, THOUGHTS_HEADING, THOUGHTS_HINT,
@@ -24,10 +27,11 @@ import { rejectedNode, clearRejected } from "../ui/rejected-steps.js";
 import { hasOtherReady } from "../logic/service-failure.js";
 import { coachHelper } from "../coach-ai.js";
 import { initSettings, getAiSettings, onAiChange, setChosenHelper } from "../settings.js";
-import { showScreen, currentScreenName, openStepsPreview, setStepsPreviewOpen, registerOnLeaveHome } from "../ui/screens.js";
+import { showScreen, currentScreenName, openStepsPreview, stepsPreviewIsOpen, placeStepsPreview, registerOnLeaveHome } from "../ui/screens.js";
 import { where } from "../ui/helpers.js";
+import { onOtherTabSaved } from "../other-tabs.js";
 import { openWorkScreen, stepListNode } from "./work.js";
-import { initStepsEditor, closeEditor, openFreshEditor, freshEditorOpen } from "./steps-editor.js";
+import { initStepsEditor, closeEditor, openFreshEditor, freshEditorOpen, editorDraft } from "./steps-editor.js";
 import { ownStart, OWN_STEPS_HEADING, STARTER_STEPS_HEADING } from "../logic/own-steps.js";
 import { fillCheck } from "./step-check.js";
 
@@ -47,6 +51,102 @@ let chosenKind = null;
 let allSteps = [];
 let effortLineShown = false; // the thinking-setting line is shown once per visit to this screen
 let suggestAbort = null; // cancels the AI request started from the home screen
+let suggestRun = 0; // changes when the student moves on, so a late reply is not used
+let mine = false; // the student wrote or changed the steps on screen
+let replaceAsked = false; // "this replaces your steps" was shown; the next press goes ahead
+
+// ---------- half-finished work (design/keep-data-safe.md) ----------
+// What is typed and picked here, and steps not started yet, are kept in this browser until Start. Written shortly after
+// each change and when the page is hidden.
+let draftTimer = null;
+let draftDirty = false;
+let draftHeld = false; // after the trusted-adult line: those words are not kept (as on the iPhone)
+let draftSteps = null; // steps from the last visit, waiting to be put back
+let sourceLine = "";
+
+function touchDraft() {
+  draftDirty = true;
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(writeDraft, 300);
+}
+
+function writeDraft() {
+  clearTimeout(draftTimer);
+  if (!draftDirty || draftHeld) return;
+  draftDirty = false;
+  const open = editorDraft();
+  const steps = draftSteps ?? {
+    steps: open ? open.steps : stepsPreviewIsOpen() ? allSteps : [],
+    shown: open ? open.steps.length : shownCount,
+    writing: open?.writing === true,
+    mine: mine || open !== null,
+    source: sourceAfter(sourceLine, open?.withIdea === true),
+  };
+  saveDraft({ text: textBox.value, className: classInput.value, kind: chosenKind, count: pickedCount(), ...steps });
+}
+
+// After Start the text belongs to the steps being worked on, so this form is empty again.
+function clearDraft() {
+  clearTimeout(draftTimer);
+  draftDirty = false;
+  draftHeld = false;
+  draftSteps = null;
+  saveDraft(null);
+}
+
+globalThis.addEventListener("pagehide", writeDraft);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) writeDraft();
+});
+
+function restoreDraft() {
+  const saved = loadDraft();
+  if (saved === null) return;
+  textBox.value = saved.text;
+  classInput.value = saved.className;
+  for (const radio of countRadios) radio.checked = Number(radio.value) === saved.count;
+  if (saved.kind !== null) chooseKind(saved.kind);
+  else refreshKindSuggestion();
+  refreshCourseOffer();
+  if (saved.steps) draftSteps = { steps: saved.steps, shown: saved.shown, writing: saved.writing, mine: saved.mine, source: saved.source };
+  clearTimeout(draftTimer);
+  draftDirty = false; // nothing changed: it is already saved
+}
+
+// Puts unstarted steps back once the paste form is showing, without moving the page or the keyboard.
+function restoreDraftSteps() {
+  if (draftSteps === null) return;
+  const back = draftSteps;
+  draftSteps = null;
+  if (back.writing) {
+    openOwnEditor(back.steps, back.source, true);
+  } else {
+    allSteps = back.steps;
+    mine = back.mine;
+    madeFromText = !back.mine;
+    showSource(back.source);
+    stepsHeading.textContent = back.source === "" ? OWN_STEPS_HEADING : STARTER_STEPS_HEADING;
+    renderSteps(back.shown);
+    showRequirements(textBox.value);
+    placeStepsPreview(true);
+  }
+}
+
+// The student has steps of their own on screen that a new list would replace.
+function hasOwnSteps() {
+  const open = editorDraft();
+  if (open?.writing) return open.steps.some((step) => step.trim() !== "");
+  if (open) return mine || JSON.stringify(open.steps) !== JSON.stringify(allSteps.slice(0, shownCount));
+  return mine && stepsPreviewIsOpen() && allSteps.length > 0;
+}
+
+// The student moved on while an AI was still thinking: its steps are not used, so nothing they did is replaced.
+function dropSuggestion(line = "") {
+  if (!suggesting) return;
+  suggestRun += 1;
+  suggestAbort?.abort();
+  message.textContent = line;
+}
 
 for (const kind of KINDS) {
   const button = document.createElement("button");
@@ -66,6 +166,7 @@ function chooseKind(id) {
   }
   message.textContent = "";
   refreshKindSuggestion();
+  touchDraft();
 }
 
 // A suggested kind, worked out from the pasted words. The student must tap it; nothing is picked for them.
@@ -84,6 +185,12 @@ function refreshKindSuggestion() {
 }
 
 textBox.addEventListener("input", refreshKindSuggestion);
+textBox.addEventListener("input", () => {
+  if (textBox.value.trim() === "") draftHeld = false;
+  replaceAsked = false;
+  dropSuggestion("You changed the assignment, so I stopped. Press Suggest some to start when you're ready.");
+  touchDraft();
+});
 kindSuggestionUse.addEventListener("click", () => {
   const id = suggestedKind;
   if (id !== null) {
@@ -117,6 +224,7 @@ function showRequirements(text) {
 
 // The step count the student picked (3, 5 or 8). It is how many steps show first, a guide not a limit.
 const countRadios = document.querySelectorAll('input[name="step-count"]');
+for (const radio of countRadios) radio.addEventListener("change", touchDraft);
 
 function pickedCount() {
   const chosen = Array.from(countRadios).find((radio) => radio.checked);
@@ -125,6 +233,7 @@ function pickedCount() {
 
 // How many steps are on screen. Start runs exactly these.
 let shownCount = DEFAULT_STEP_COUNT;
+let madeFromText = false; // the steps on screen came from the student's assignment, not the starter list
 
 function renderSteps(count) {
   closeEditor();
@@ -138,6 +247,7 @@ function renderSteps(count) {
   }
   showMore.hidden = count >= allSteps.length;
   showingNote.textContent = showingLine(Math.min(count, allSteps.length), allSteps.length);
+  touchDraft();
 }
 
 showButton.addEventListener("click", async () => {
@@ -154,6 +264,12 @@ showButton.addEventListener("click", async () => {
   if (suggesting) {
     return;
   }
+  if (hasOwnSteps() && !replaceAsked) {
+    replaceAsked = true;
+    message.textContent = "This replaces the steps you wrote. Press Suggest some to start again to go ahead.";
+    return;
+  }
+  replaceAsked = false;
   if (aiHelperToUse()) {
     suggesting = true;
     try {
@@ -173,16 +289,84 @@ showButton.addEventListener("click", async () => {
     return;
   }
 
-  allSteps = starterStepsFor(chosenKind, cleanPastedText(text));
+  message.textContent = "";
+  showOwnSuggestions(text, truncated ? "That's a long one. The first 6,000 characters are kept." : "");
+});
+
+// Steps made from the assignment with no AI (design/step-maker.md). When the assignment offers two kinds of work the
+// app asks which one first; when it finds nothing it is sure of, the starter steps show as before.
+// note: words for the message line, shown with the steps. pick: the choice the student tapped, or null.
+const workChoice = document.getElementById("work-choice");
+const workChoiceLine = document.getElementById("work-choice-line");
+const workChoiceButtons = document.getElementById("work-choice-buttons");
+
+function hideWorkChoice() {
+  workChoice.hidden = true;
+  workChoiceButtons.replaceChildren();
+}
+
+function askWhichWork(text, note, labels) {
+  workChoiceLine.textContent = CHOICE_LINE;
+  workChoiceButtons.replaceChildren(
+    ...labels.map((label) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.addEventListener("click", () => showOwnSuggestions(text, note, label));
+      return button;
+    }),
+  );
+  // Older steps would still have a Start button under the question.
+  placeStepsPreview(false);
+  closeEditor();
+  allSteps = [];
+  mine = false;
+  touchDraft();
+  workChoice.hidden = false;
+  workChoiceLine.focus();
+}
+
+// Says plainly whether an AI made the steps on screen. "" when the student wrote them.
+function showSource(line) {
+  const node = document.getElementById("steps-source");
+  sourceLine = line;
+  node.textContent = line;
+  node.hidden = line === "";
+}
+
+// Where a list came from once an AI's idea was added to it.
+function sourceAfter(line, withIdea) {
+  return withIdea && line !== BY_AI ? SOME_AI : line;
+}
+
+// A short assignment gives fewer steps than the student picked. The starter steps for the kind then wait under
+// "Show more steps", so the student can have them without being given filler.
+function withStarterSteps(made, text) {
+  if (made === null) {
+    return starterStepsFor(chosenKind, cleanPastedText(text));
+  }
+  return made.steps.length >= pickedCount() ? made.steps : [...made.steps, ...starterStepsFor(chosenKind).filter((step) => !made.steps.includes(step))];
+}
+
+function showOwnSuggestions(text, note, pick = null) {
+  const made = makeSteps(cleanPastedText(text), { kind: chosenKind, count: pickedCount(), pick });
+  hideWorkChoice();
+  if (made !== null && made.choice) {
+    askWhichWork(text, note, made.choice);
+    return;
+  }
+  madeFromText = made !== null;
+  mine = false;
+  showSource(WITHOUT_AI);
+  allSteps = withStarterSteps(made, text);
   stepsHeading.textContent = STARTER_STEPS_HEADING;
   ready.textContent = "";
-  renderSteps(pickedCount());
+  renderSteps(made === null ? pickedCount() : made.show); // the rest are under Show more steps
   showRequirements(text);
-  message.textContent = truncated
-    ? "That's a long one. The first 6,000 characters are kept."
-    : "";
+  message.textContent = [note, made === null ? "" : made.vague ? VAGUE_LINE : MADE_LINE].filter((line) => line !== "").join(" ");
   openStepsPreview();
-});
+}
+textBox.addEventListener("input", hideWorkChoice); // a question about old text goes away
 
 // "I'll write my steps": the main path. The assignment text and the kind are optional; the student types
 // the steps in the editor, starting from one empty box (design/own-steps-w10.md).
@@ -191,12 +375,18 @@ writeButton.addEventListener("click", () => {
     document.getElementById("editor-heading").focus(); // already writing: keep what was typed
     return;
   }
-  openOwnEditor([""]);
+  // Steps the student already wrote open again instead of an empty box.
+  openOwnEditor(hasOwnSteps() ? (editorDraft()?.steps ?? allSteps) : [""], hasOwnSteps() ? sourceLine : "");
 });
 
 // Opens the editor on the paste screen with startDraft in its boxes. Nothing is saved until Start.
-function openOwnEditor(startDraft) {
+// source: where startDraft came from ("" when the student writes them). quiet: put back as the page opens.
+function openOwnEditor(startDraft, source = "", quiet = false) {
   const start = ownStart(textBox.value);
+  dropSuggestion();
+  replaceAsked = false;
+  mine = false;
+  showSource(source);
   allSteps = [];
   shownCount = 0;
   ready.textContent = "";
@@ -204,41 +394,52 @@ function openOwnEditor(startDraft) {
   renderSteps(0);
   showRequirements(start.text);
   message.textContent = start.truncated ? "That's a long one. The first 6,000 characters are kept." : "";
-  openStepsPreview();
+  if (quiet) placeStepsPreview(true);
+  else openStepsPreview();
   openFreshEditor(
     start.text,
     startDraft,
-    (edited) => {
-      allSteps = edited;
-      renderSteps(edited.length);
-      stepsList.focus();
-    },
+    editedSteps,
     () => {
       allSteps = [];
-      setStepsPreviewOpen(false);
-      document.getElementById("steps-screen").hidden = true;
+      mine = false;
+      placeStepsPreview(false);
+      touchDraft();
       writeButton.focus();
     },
+    quiet,
   );
+}
+
+// The student pressed Done in the editor. withIdea: an AI's idea is in the list.
+function editedSteps(edited, withIdea) {
+  allSteps = edited;
+  mine = true;
+  showSource(sourceAfter(sourceLine, withIdea));
+  renderSteps(edited.length);
+  stepsList.focus();
 }
 
 // "Use these as my steps" from the chat (design/talk-about-step-w14.md): the lines open in the editor for the
 // student to change. Returns false, changing nothing, when the student is already writing steps.
 export function openStepsFromChat(steps, kind) {
-  if (freshEditorOpen() || !Array.isArray(steps) || steps.length === 0) {
+  if (hasOwnSteps() || freshEditorOpen() || !Array.isArray(steps) || steps.length === 0) {
     return false;
   }
   if (chosenKind === null && kind) {
     chooseKind(kind);
   }
   showScreen("home");
-  openOwnEditor(steps);
+  openOwnEditor(steps, BY_AI);
   return true;
 }
 
 document.getElementById("two-minute").addEventListener("click", () => {
+  const before = allSteps.length;
   allSteps = withTwoMinuteStart(allSteps);
-  renderSteps(pickedCount());
+  // The general starter steps keep the picked count (design/step-count-w2.md). Any other list keeps every step showing.
+  const general = sourceLine === WITHOUT_AI && !madeFromText && !mine;
+  renderSteps(general ? shownCount : shownCount + allSteps.length - before);
   stepsList.focus();
 });
 
@@ -253,12 +454,13 @@ showMore.addEventListener("click", () => {
 initStepsEditor(
   () => allSteps.slice(0, shownCount),
   () => requirementLines,
-  (edited) => {
-    allSteps = edited;
-    renderSteps(edited.length);
-    stepsList.focus();
-  },
+  editedSteps,
   () => ({ assignment: textBox.value, kind: chosenKind, className: classInput.value }),
+  () => {
+    dropSuggestion(); // the student is changing steps now
+    replaceAsked = false;
+    touchDraft();
+  },
 );
 
 checkButton.addEventListener("click", () => {
@@ -266,8 +468,16 @@ checkButton.addEventListener("click", () => {
 });
 
 startButton.addEventListener("click", () => {
+  dropSuggestion();
   openWorkScreen(allSteps.slice(0, shownCount));
-  classInput.value = ""; // the class name belongs to the assignment just started, not the next one
+  // The text and class belong to the assignment just started (they are saved with its steps), not the next one.
+  textBox.value = "";
+  classInput.value = "";
+  allSteps = [];
+  mine = false;
+  message.textContent = "";
+  clearDraft();
+  refreshKindSuggestion();
   refreshCourseOffer();
 });
 const aiBox = document.getElementById("ai-box");
@@ -282,7 +492,11 @@ function refreshPasteHint() {
 }
 
 const aiUse = document.getElementById("ai-use");
-aiUse.addEventListener("change", refreshPasteHint);
+aiUse.checked = loadUseAiForSteps();
+aiUse.addEventListener("change", () => {
+  saveUseAiForSteps(aiUse.checked);
+  refreshPasteHint();
+});
 const aiUseLabel = document.getElementById("ai-use-label");
 
 // The AI button shows only when the chosen helper is ready (it has a key and an AI picked).
@@ -302,6 +516,14 @@ aiChoice.addEventListener("change", () => {
     setChosenHelper(aiChoice.value);
   }
 });
+
+// Everything that goes along with Suggest some to start, in the order the student meets it.
+function sentWords() {
+  const parts = ["this text", "the kind of work"];
+  if (classInput.value.trim() !== "") parts.push("the class");
+  if (aboutIsSent(loadAbout())) parts.push("what you wrote in About how I work");
+  return `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+}
 
 function refreshAiStatus() {
   const { services, chosenId } = getAiSettings();
@@ -345,7 +567,7 @@ function refreshAiStatus() {
     aiPrivacy.textContent = "It runs inside this browser. Your text stays on this device.";
   } else if (helperReady) {
     aiUseLabel.textContent = `Use ${current.label} to suggest steps`;
-    aiPrivacy.textContent = `If this is ticked, pressing Suggest some to start sends this text to the AI service ${where(current)} to suggest steps. Don't paste your name or anything private.`;
+    aiPrivacy.textContent = `If this is ticked, pressing Suggest some to start sends ${sentWords()} to the AI service ${where(current)} to suggest steps. Don't paste your name or anything private.`;
     if (lastTimeSteps().length > 0) {
       aiPrivacy.textContent += ` The steps you used last time for ${courseFor(loadCourses(), classInput.value).label} are sent too.`;
     }
@@ -355,14 +577,19 @@ function refreshAiStatus() {
 // The AI on this device (design/on-device-ai.md): used when it is on, this device can run it, the tick box is on, and
 // either it is picked in the Which AI helper? menu or no AI helper is ready. Found once per page load.
 let deviceEngine = null;
+let deviceChecking = false; // the check is still running: until it ends, text picked to stay on this device is not sent out
 
 // Checks the device only once the student has turned the AI on, so no one else pays for the check.
 function refreshDeviceEngine() {
   if (!loadDeviceAi().on || deviceEngine !== null) return;
-  detectEngine().then((engine) => {
+  if (deviceChecking) return;
+  deviceChecking = true;
+  const done = (engine) => {
+    deviceChecking = false;
     deviceEngine = engine;
     refreshAiStatus();
-  });
+  };
+  detectEngine().then(done, () => done(null));
 }
 
 function deviceToUse() {
@@ -371,15 +598,19 @@ function deviceToUse() {
 
 async function suggestOnDevice(text) {
   const engine = deviceToUse();
+  const run = (suggestRun += 1);
   showButton.disabled = true;
   message.textContent = "Asking the AI on this device\u2026";
   let result;
   try {
     result = await askDevice(engine, { text, kind: chosenKind, className: classInput.value, count: pickedCount() }, (percent) => {
-      message.textContent = `Getting the AI on this device ready\u2026 ${percent}%`;
+      if (run === suggestRun) message.textContent = `Getting the AI on this device ready\u2026 ${percent}%`;
     });
   } finally {
     showButton.disabled = false;
+  }
+  if (run !== suggestRun) {
+    return; // the student moved on: their steps stay
   }
   if (currentScreenName() !== "home") {
     message.textContent = ""; // the student left; show nothing
@@ -395,16 +626,21 @@ let suggesting = false;
 function aiHelperToUse() {
   const { services, chosenId } = getAiSettings();
   const helper = inUseHelper(services, chosenId);
+  if (deviceChecking && loadDevicePicked()) return null;
   // Not when the AI on this device is the one picked for suggestions.
   return helper && isReady(helper) && aiUse.checked && aiBox.dataset.mode !== "device" ? helper : null;
 }
 
 async function suggestWithChosenService(text) {
+  const run = (suggestRun += 1);
   const { services, chosenId } = getAiSettings();
   const service = inUseHelper(services, chosenId);
   const key = service && isReady(service) ? await readKey(service.id) : null;
   if (currentScreenName() !== "home") {
     return; // the student left while the key was being read: send nothing
+  }
+  if (run !== suggestRun) {
+    return; // the student moved on while the key was being read
   }
   if (!service || !key) {
     message.textContent = "No AI helper is ready. Finish one in Settings first.";
@@ -415,7 +651,7 @@ async function suggestWithChosenService(text) {
   message.textContent = `Asking the AI service ${service.label}...`;
   // Slower services can take a few minutes; say so, so it does not look stuck.
   const slowNote = setTimeout(() => {
-    message.textContent = `Still waiting for ${service.label}. Slower AIs can take a few minutes.`;
+    if (run === suggestRun) message.textContent = `Still waiting for ${service.label}. Slower AIs can take a few minutes.`;
   }, 10000);
   const abort = new AbortController();
   suggestAbort = abort;
@@ -428,6 +664,9 @@ async function suggestWithChosenService(text) {
     if (suggestAbort === abort) {
       suggestAbort = null;
     }
+  }
+  if (run !== suggestRun) {
+    return; // the student moved on: their steps stay
   }
   if (abort.signal.aborted) {
     message.textContent = ""; // the student left; show nothing
@@ -446,14 +685,24 @@ async function suggestWithChosenService(text) {
 function showSuggestResult(result, text, fromLine) {
   if (result.trustedAdult) {
     message.textContent = "If something serious is going on, please talk to an adult you trust.";
+    clearDraft(); // these words are not kept
+    draftHeld = true;
     return;
   }
   const fromAi = Boolean(result.steps);
+  showSource(fromAi ? BY_AI : WITHOUT_AI);
+  madeFromText = false;
+  mine = false;
+  let showFirst = pickedCount();
   if (fromAi) {
     allSteps = result.steps;
+    showFirst = allSteps.length; // every AI step shows: it may be a few more than the pick
     message.textContent = fromLine;
   } else {
-    allSteps = starterStepsFor(chosenKind, cleanPastedText(text));
+    const made = makeSteps(cleanPastedText(text), { kind: chosenKind, count: pickedCount() });
+    showFirst = made?.show ?? showFirst; // a choice between two kinds of work is not asked here: the starter steps show
+    madeFromText = Boolean(made?.steps);
+    allSteps = withStarterSteps(madeFromText ? made : null, text);
     setTextWithSaid(message, `${result.error} Here are the starter steps instead.`, result);
     if (result.rejected) {
       message.append(rejectedNode(result.rejected)); // information only: never offered as steps (rule 1)
@@ -461,7 +710,7 @@ function showSuggestResult(result, text, fromLine) {
   }
   stepsHeading.textContent = STARTER_STEPS_HEADING;
   ready.textContent = "";
-  renderSteps(fromAi ? allSteps.length : pickedCount()); // every AI step shows: it may be a few more than the pick
+  renderSteps(showFirst);
   showRequirements(text);
   openStepsPreview();
 }
@@ -502,12 +751,18 @@ function lastTimeSteps() {
 
 classInput.addEventListener("input", refreshCourseOffer);
 classInput.addEventListener("input", refreshAiStatus);
+classInput.addEventListener("input", touchDraft);
 courseOfferUse.addEventListener("click", () => {
   if (offeredSteps === null) {
     return;
   }
   if (freshEditorOpen()) {
     document.getElementById("editor-heading").focus(); // already writing: keep what was typed
+    return;
+  }
+  if (hasOwnSteps() && !replaceAsked) {
+    replaceAsked = true;
+    message.textContent = "This replaces the steps you wrote. Press it again to go ahead.";
     return;
   }
   openOwnEditor(offeredSteps);
@@ -595,6 +850,7 @@ export function refreshHome() {
   pickupClass.textContent = live ? classLine(live.work.classLabel) : "";
   pickupClass.hidden = pickupClass.textContent === "";
   if (!live) {
+    restoreDraftSteps();
     return;
   }
   document.getElementById("pickup-line").textContent = pickupLine(live.savedOn);
@@ -602,8 +858,12 @@ export function refreshHome() {
 }
 
 pickupStart.addEventListener("click", () => {
-  if (pickupWork) {
-    openWorkScreen(null, pickupWork);
+  // Read again now: another tab, or a chat opened from a step, may have moved these on since the card was drawn.
+  const { work } = loadWork();
+  if (work && !allDone(work)) {
+    openWorkScreen(null, work);
+  } else {
+    refreshHome();
   }
 });
 
@@ -618,6 +878,7 @@ pickupShow.addEventListener("click", () => {
 document.getElementById("new-assignment").addEventListener("click", () => {
   justFinished = false;
   pasteForm.hidden = false;
+  restoreDraftSteps();
   textBox.focus();
 });
 
@@ -636,6 +897,7 @@ export function afterWorkClosed(finished = false) {
 // Settings: the AI helpers screens live in js/settings.js. The paste screen follows them.
 export function initHome() {
   registerOnLeaveHome(() => {
+    writeDraft(); // nothing is left waiting to be saved, so Delete everything on another screen stays deleted
     suggestAbort?.abort();
     clearRejected(message);
   });
@@ -644,4 +906,11 @@ export function initHome() {
   refreshAiStatus();
   refreshDeviceEngine();
   onAiChange(refreshDeviceEngine);
+  restoreDraft();
+  onOtherTabSaved(() => {
+    aiUse.checked = loadUseAiForSteps();
+    refreshAiStatus();
+    // Not while something is typed or being chosen here: showing other steps would hide it.
+    if (currentScreenName() === "home" && textBox.value.trim() === "" && !freshEditorOpen()) refreshHome();
+  });
 }

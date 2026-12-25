@@ -167,7 +167,7 @@ test("Awkward: a file that is too big is refused", async ({ page }) => {
   await seed(page);
   await openMe(page);
   const before = await stored(page);
-  await page.locator("#me-file").setInputFiles({ name: "huge.json", mimeType: "application/json", buffer: Buffer.alloc(2100000, 32) });
+  await page.locator("#me-file").setInputFiles({ name: "huge.json", mimeType: "application/json", buffer: Buffer.alloc(20000100, 32) });
   await expect(page.locator("#me-file-problem")).toContainText("too big");
   expect(await stored(page)).toBe(before);
 });

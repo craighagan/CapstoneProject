@@ -273,7 +273,7 @@ private let addressB = "https://other.example.org/v1/chat/completions"
   @Test func theDisclosureNamesWhatIsSentAndWhereTo() {
     let line = app().ownAI.disclosure
     #expect(line.contains("chat messages"))
-    #expect(line.contains("step and assignment text"))
+    #expect(line.contains("assignment, class, kind of work and steps"))
     #expect(line.contains("rules"))
     #expect(line.contains("privacy rules"))
     #expect(line.contains("nothing is sent"))

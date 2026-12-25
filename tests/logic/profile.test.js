@@ -73,3 +73,15 @@ test("notes store the day only, not the time", () => {
   assert.equal(profile.gotInTheWay[0].savedOn, "2026-11-16");
   assert.equal("savedAt" in profile.gotInTheWay[0], false);
 });
+
+test("joinProfiles keeps what each tab changed", async () => {
+  const { joinProfiles } = await import("../../js/logic/profile.js");
+  const goals = { today: "", week: "", month: "", year: "" };
+  const note = (id) => ({ id, text: id, date: "2026-12-25" });
+  const base = { goals, gotInTheWay: [note("a"), note("b")] };
+  const mine = { goals: { ...goals, week: "mine" }, gotInTheWay: [note("b"), note("c")] };
+  const saved = { goals: { ...goals, today: "theirs", week: "theirs" }, gotInTheWay: [note("a"), note("b"), note("d")] };
+  const joined = joinProfiles(base, mine, saved);
+  assert.deepEqual(joined.goals, { ...goals, today: "theirs", week: "mine" });
+  assert.deepEqual(joined.gotInTheWay.map((n) => n.id), ["b", "d", "c"]);
+});

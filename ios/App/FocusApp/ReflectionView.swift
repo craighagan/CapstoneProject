@@ -57,6 +57,15 @@ struct ReflectionView: View {
       )
       .accessibilityIdentifier("reflection-show-goal")
     }
+    if let service = model.planner.ownServiceLabel() {
+      Text(
+        verbatim: Words.reflectionSent(
+          to: service, goal: model.me.lookBackGoal != nil && model.me.sendGoalToAI)
+      )
+      .font(Theme.Typography.small)
+      .foregroundStyle(Theme.Palette.quiet)
+      .accessibilityIdentifier("reflection-sent-to")
+    }
     Button(Words.reflectionDone) {
       submitted = true
       Task { await model.submitReflection(helped: helped, next: next, toward: toward) }

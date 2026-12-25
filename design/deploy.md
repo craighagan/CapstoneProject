@@ -25,6 +25,10 @@ The server user and path above are the example from today; use your own if they 
 Everything not in `site/`. Right now that is these 7 files, which should not be public:
 `.gitignore`, `dev-server.mjs`, `eslint.config.js`, `package.json`, `package-lock.json`, `playwright.config.js`, `server/suggest.js` (the `server/` folder goes too).
 
+## Which version is live
+
+The build prints its version, such as `2026-12-25.1`. After copying, open `version.txt` in the site's folder: it shows the version on the server. The bottom of **Me** shows the version the browser is running. If the two differ, reload the page. On the iPhone, About shows the same kind of tag; an app built from the same commit shows the same one.
+
 ## Check afterwards
 
 On 2026-11-27 `https://www.cih.com/ben/CapstoneProject/.git/config` was public (W-D6 in `design/web-parity-plan.md`). Open it now. It must say "404 Not Found". Also open the app and click through once.

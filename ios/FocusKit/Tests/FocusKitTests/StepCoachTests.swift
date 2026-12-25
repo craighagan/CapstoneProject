@@ -181,6 +181,21 @@ import Testing
     #expect(model.planner.start())
   }
 
+  @Test func withTheSwitchOffTheAIIsNotAsked() async {
+    self.model.enqueue(.init(["Read the question\nWrite one line"]))
+    let model = app(Services(languageModel: self.model))
+    model.planner.setText("Some work")
+    #expect(model.planner.hasAI)
+    #expect(model.me.useAIForSteps)
+    model.me.setUseAIForSteps(false)
+    await model.planner.suggest()
+    #expect(model.planner.draft.stage == .editor)
+    #expect(!model.planner.draft.fromAI)
+    #expect(model.planner.aiNote == nil)
+    await model.planner.giveIdea()
+    #expect(model.planner.idea?.fromAI != true)
+  }
+
   @Test func theLabelStaysEvenAfterTheStudentChangesAStep() async {
     self.model.enqueue(.init(["Read the question\nWrite one line"]))
     let model = app(Services(languageModel: self.model))

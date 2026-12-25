@@ -262,3 +262,10 @@ test("a copy with damaged block-length answers keeps only the good ones; a non-l
   assert.deepEqual(parsed.sections.blocks, [good]);
   assert.equal(parseBackup(file("nope")).ok, false);
 });
+
+test("a long school link and more than 500 items survive a saved copy", () => {
+  const items = Array.from({ length: 600 }, (_, i) => ({ id: `i${i}`, title: "t", kind: "task", due: "2026-11-25T15:30", links: i === 0 ? [`https://school.example/${"a".repeat(700)}`] : [] }));
+  const result = parseBackup(JSON.stringify({ app: FILE_APP, fileVersion: 1, data: { calendar: { items } } }));
+  assert.equal(result.sections.calendar.items.length, 600);
+  assert.equal(result.sections.calendar.items[0].links.length, 1);
+});

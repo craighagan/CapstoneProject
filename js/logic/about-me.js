@@ -21,6 +21,11 @@ export function emptyAbout() {
   return { how: "", example: "", on: false };
 }
 
+// True when these words go along with a request to an AI service, so the line on screen can say so.
+export function aboutIsSent(about) {
+  return about.on === true && `${about.how}${about.example}`.trim() !== "";
+}
+
 function box(value, limit) {
   return typeof value === "string" ? value.slice(0, limit) : "";
 }

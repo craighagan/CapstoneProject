@@ -27,3 +27,4 @@ js/vendor/
 
 # Prompt eval results (replies only, never a key): scripts/prompt-eval.mjs
 eval-results/
+scripts/line-sorter/features.json

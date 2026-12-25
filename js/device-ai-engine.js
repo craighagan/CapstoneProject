@@ -2,6 +2,7 @@
 // Nothing here sends student text anywhere. The library is loaded from our own server (js/vendor/), only when
 // the student has turned the feature on, and the Gemma model files come from Hugging Face once.
 import { chooseEngine, buildDeviceMessages, readDeviceReply, buildDeviceChatMessages, readDeviceChatReply, GEMMA_MODEL, GEMMA_DTYPE, MAX_NEW_TOKENS, DEVICE_CHAT_MAX_TOKENS, REPEATS_LINE } from "./logic/device-ai.js";
+import { describeDevice } from "./logic/keep-data.js";
 import { NOT_PROCESS_LINE, shownReply, explainRejection } from "./logic/step-coach.js";
 
 const CHROME_OPTIONS = { expectedInputs: [{ type: "text", languages: ["en"] }], expectedOutputs: [{ type: "text", languages: ["en"] }] };
@@ -38,7 +39,8 @@ async function hasWebGpu() {
 // Which AI this device can run, checked once per page load.
 export function detectEngine() {
   if (detected === null) {
-    detected = (async () => chooseEngine({ chromeState: await chromeState(), webGpu: await hasWebGpu() }))();
+    const { ios } = describeDevice({ userAgent: navigator.userAgent, touchPoints: navigator.maxTouchPoints });
+    detected = (async () => chooseEngine({ chromeState: await chromeState(), webGpu: await hasWebGpu(), ios, memoryGb: navigator.deviceMemory }))();
   }
   return detected;
 }

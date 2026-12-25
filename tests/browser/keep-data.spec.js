@@ -157,3 +157,9 @@ test("when the browser's answer arrives late, only that section changes: the oth
   await expect(page.locator("#me-keep-line")).toHaveText("Your browser has agreed to keep your steps and answers on this device.");
   expect(await profileButton.evaluate((node) => node.isConnected)).toBe(true);
 });
+
+test("Me shows the version at the bottom", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => globalThis.document.getElementById("open-me").click());
+  await expect(page.locator("#app-version")).toHaveText(/^Version \d{4}-\d{2}-\d{2}\.\d+$/);
+});

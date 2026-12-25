@@ -21,6 +21,9 @@ enum AppBoot {
   /// The weekly look-back card is due now (the last one was eight days ago).
   static let reflectionDueArgument = "-focus-reflection-due"
 
+  /// UI tests keep the plain starter steps unless they ask for the step maker.
+  static let stepMakerArgument = "-focus-step-maker"
+
   static func make() -> AppModel? {
     guard let model = build() else { return nil }
     if CommandLine.arguments.contains(reflectionDueArgument) {
@@ -38,21 +41,24 @@ enum AppBoot {
     let keys: any KeyStore = fresh ? FakeKeyStore() : KeychainKeyStore()
     let transport: any HTTPTransport = fresh ? FakeHTTPTransport() : LiveHTTPTransport()
     let backup = FolderBackupFlag(folder: folder)
+    let stepMaker = makeStepMaker(fresh: fresh)
     if var fake = fakeServices() {
       fake.keys = keys
       fake.transport = transport
       fake.backup = backup
+      fake.stepMaker = stepMaker
       return AppModel(content: content, store: store, services: fake)
     }
     if CommandLine.arguments.contains(noAIArgument) {
-      let none = Services(keys: keys, transport: transport, backup: backup)
+      let none = Services(
+        keys: keys, transport: transport, backup: backup, stepMaker: stepMaker)
       return AppModel(content: content, store: store, services: none)
     }
     if #available(iOS 26.0, *) {
       let services = Services(
         speechInput: AppleSpeechInput(), speechOutput: AppleSpeechOutput(),
         headphones: AppleHeadphones(), languageModel: AppleLanguageModel(), keys: keys,
-        transport: transport, backup: backup)
+        transport: transport, backup: backup, stepMaker: stepMaker)
       return AppModel(content: content, store: store, services: services)
     }
     // iOS 18 to 25: Apple's on-device model and dictation do not exist. The app runs with no AI
@@ -61,8 +67,15 @@ enum AppBoot {
     let older = Services(
       speechOutput: AppleSpeechOutput(), headphones: AppleHeadphones(),
       languageModel: UnavailableLanguageModel(reason: .deviceNotEligible), keys: keys,
-      transport: transport, backup: backup)
+      transport: transport, backup: backup, stepMaker: stepMaker)
     return AppModel(content: content, store: store, services: older)
+  }
+
+  /// The step maker the web app uses too. Without it the app has the plain starter steps.
+  private static func makeStepMaker(fresh: Bool) -> any StepMaking {
+    if fresh, !CommandLine.arguments.contains(stepMakerArgument) { return NoStepMaker() }
+    if let maker = ScriptStepMaker() { return maker }
+    return NoStepMaker()
   }
 
   /// Used only by the UI tests: a scripted AI, so the chat can be driven without Apple's model.

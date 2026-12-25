@@ -104,6 +104,13 @@ public final class MeModel {
 
   public var stepTipsHidden: Bool { settings().stepTipsHidden }
 
+  /// "Use AI to suggest steps", shown on the assignment screen.
+  public var useAIForSteps: Bool { settings().useAIForSteps }
+
+  public func setUseAIForSteps(_ on: Bool) {
+    change { $0.useAIForSteps = on }
+  }
+
   public func setStepTipsHidden(_ hidden: Bool) {
     change { $0.stepTipsHidden = hidden }
   }

@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { copyVendor } from "./copy-vendor.mjs";
+import { VERSION } from "../js/version.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FILES = ["index.html", "manifest.webmanifest"]; // copied when present
@@ -71,6 +72,9 @@ export function buildSite(outDir = path.join(ROOT, "site")) {
   }
   writeFileSync(path.join(out, "index.html"), versionHtml(readFileSync(path.join(out, "index.html"), "utf8"), id));
 
+  // Says which version is on the server, readable without opening the app.
+  writeFileSync(path.join(out, "version.txt"), `Version ${VERSION}\nBuild ${id}\n`);
+
   const problems = [];
   for (const file of walk(out).filter((f) => /\.(js|html)$/.test(f) && !f.startsWith(vendor))) {
     for (const ref of relativeRefs(file)) {
@@ -88,7 +92,7 @@ export function buildSite(outDir = path.join(ROOT, "site")) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     const files = buildSite(process.argv[2]);
-    console.log(`Built site/ with ${files.length} files.`);
+    console.log(`Built site/ with ${files.length} files. Version ${VERSION}.`);
   } catch (e) {
     console.error(e.message);
     process.exit(1);

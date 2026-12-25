@@ -16,6 +16,8 @@ struct WorkView: View {
   @State private var timerEnds: Date?
   /// The block length of the countdown running now, so the end can ask about it.
   @State private var timerMinutes: Int?
+  @State private var parkFailed = false
+  @State private var recallFailed = false
   /// Set when a countdown just ended: the length to ask "Was N minutes about right?" about.
   @State private var askMinutes: Int?
 
@@ -78,6 +80,10 @@ struct WorkView: View {
             .font(Theme.Typography.body)
             .foregroundStyle(Theme.Palette.quiet)
             .accessibilityIdentifier("work-message")
+        }
+        if let note = model.saveNote {
+          Text(note).font(Theme.Typography.small).foregroundStyle(Theme.Palette.quiet)
+            .accessibilityIdentifier("work-save-note")
         }
         parkBox
       } else if recallStepId != nil {
@@ -207,7 +213,7 @@ struct WorkView: View {
       }
       Spacer(minLength: 0)
       if let end = timerEnds {
-        CountdownRing(end: end) {
+        CountdownRing(end: end, total: Double(timerMinutes ?? 0) * Self.secondsPerMinute) {
           // Only a fresh end, with the app in front, raises the question.
           if let minutes = timerMinutes, BlockLength.shouldAsk(end: end, now: Date()) {
             askMinutes = minutes
@@ -302,6 +308,10 @@ struct WorkView: View {
           if model.park(parkText) {
             parkText = ""
             parkedNote = true
+            parkFailed = false
+          } else {
+            parkedNote = false
+            parkFailed = !isBlank(parkText)
           }
         }
         .accessibilityIdentifier("park-save")
@@ -309,6 +319,7 @@ struct WorkView: View {
       if parkedNote {
         Text(Words.parkSaved).font(Theme.Typography.small).foregroundStyle(Theme.Palette.quiet)
       }
+      if parkFailed { notSaved }
     }
     .font(Theme.Typography.body)
     .foregroundStyle(Theme.Palette.ink)
@@ -324,18 +335,32 @@ struct WorkView: View {
         .cardStyle()
         .accessibilityIdentifier("recall-text")
       Button(Words.recallSave) {
-        model.saveRecall(recallText, stepId: recallStepId)
-        finishRecall()
+        if model.saveRecall(recallText, stepId: recallStepId) || isBlank(recallText) {
+          finishRecall()
+        } else {
+          recallFailed = true
+        }
       }
       .buttonStyle(QuietButtonStyle())
       .accessibilityIdentifier("recall-save")
+      if recallFailed { notSaved }
       Button(Words.recallSkip) { finishRecall() }
         .buttonStyle(LinkButtonStyle())
         .accessibilityIdentifier("recall-skip")
     }
   }
 
+  private func isBlank(_ words: String) -> Bool {
+    words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+  }
+
+  private var notSaved: some View {
+    Text(Words.couldNotSaveWords).font(Theme.Typography.small).foregroundStyle(Theme.Palette.quiet)
+      .accessibilityIdentifier("words-not-saved")
+  }
+
   private func finishRecall() {
+    recallFailed = false
     recallText = ""
     recallStepId = nil
     if model.currentStep == nil { model.leaveStep() }
@@ -379,9 +404,10 @@ struct CountdownRing: View {
   private let total: TimeInterval
   let onEnd: () -> Void
 
-  init(end: Date, onEnd: @escaping () -> Void = {}) {
+  /// `total` is the length picked, so the ring keeps its size when the screen is drawn again.
+  init(end: Date, total: TimeInterval, onEnd: @escaping () -> Void = {}) {
     self.end = end
-    self.total = max(end.timeIntervalSinceNow, 0.1)
+    self.total = max(total, 0.1)
     self.onEnd = onEnd
   }
 
@@ -391,7 +417,7 @@ struct CountdownRing: View {
       ZStack {
         Circle().stroke(Theme.Palette.line, lineWidth: Theme.Space.ring)
         Circle()
-          .trim(from: 0, to: left / total)
+          .trim(from: 0, to: min(left / total, 1))
           .stroke(
             Theme.Palette.moss, style: StrokeStyle(lineWidth: Theme.Space.ring, lineCap: .round)
           )

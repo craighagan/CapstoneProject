@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { WITHOUT_AI, CHOICE_LINE, MADE_LINE, VAGUE_LINE } from "../../js/logic/step-words.js";
 
 const ASSIGNMENT = [
   "Your task:",
@@ -9,7 +10,8 @@ const ASSIGNMENT = [
 ].join("\n");
 
 // Main path: paste, pick a kind, see the steps, ask for more, press Start.
-test("paste, pick a kind, see starter steps, show more, and press Start", async ({ page }) => {
+// The steps come from the assignment (design/step-maker.md); the kind's starter steps wait under Show more steps.
+test("paste, pick a kind, see steps from the assignment, show more, and press Start", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Assignment text").fill(ASSIGNMENT);
   await page.getByRole("button", { name: "Essay" }).click();
@@ -17,10 +19,9 @@ test("paste, pick a kind, see starter steps, show more, and press Start", async 
   await page.getByRole("button", { name: "Suggest some to start" }).click();
 
   const steps = page.locator("#steps li");
-  await expect(steps).toHaveCount(5);
-  await expect(steps.nth(0)).toHaveText("Find three sources");
-  await expect(steps.nth(1)).toHaveText("Take notes on each one");
-  await expect(steps.nth(2)).toHaveText("Write a draft");
+  await expect(steps).toHaveText(["Find three sources", "Take notes on each one", "Write a draft"]);
+  await expect(page.locator("#message")).toHaveText(MADE_LINE);
+  await expect(page.locator("#steps-source")).toHaveText(WITHOUT_AI);
 
   await page.getByRole("button", { name: "Show more steps" }).click();
   // Three items from the paste plus seven essay starter steps.
@@ -57,7 +58,8 @@ test("pasted HTML is shown as text and does not run", async ({ page }) => {
   await page.getByLabel("Assignment text").fill('- <img src=x onerror="window.hacked = true"> <b>bold</b>');
   await page.getByRole("button", { name: "Reading" }).click();
   await page.getByRole("button", { name: "Suggest some to start" }).click();
-  await expect(page.locator("#steps li").first()).toHaveText('<img src=x onerror="window.hacked = true"> <b>bold</b>');
+  await expect(page.locator("#steps li").first()).toContainText("<img src=x onerror=");
+  await expect(page.locator("#steps img, #steps b")).toHaveCount(0);
   expect(await page.evaluate(() => globalThis.hacked)).toBeUndefined();
 });
 
@@ -68,7 +70,7 @@ test("a paste over 6,000 characters is cut and the student is told", async ({ pa
   await page.getByRole("button", { name: "Problem set" }).click();
   await page.getByRole("button", { name: "Suggest some to start" }).click();
   await expect(page.getByText("The first 6,000 characters are kept.")).toBeVisible();
-  await expect(page.locator("#steps li")).toHaveCount(5);
+  await expect(page.locator("#steps li")).toHaveText(["Read this"]); // said 600 times, one step
 });
 
 // The two-minute start puts a short first step at the top, and Start begins with it.
@@ -81,4 +83,65 @@ test("the two-minute start goes first and the work screen begins with it", async
   await expect(page.locator("#steps li").first()).toContainText("Set a timer for 2 minutes");
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await expect(page.locator(".current-step")).toContainText("Set a timer for 2 minutes");
+});
+
+// No job in the text: the starter steps for the kind, and no line saying they came from the assignment.
+test("text with nothing to do in it gives the starter steps", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Assignment text").fill("Our class is about volcanoes this week.");
+  await page.getByRole("button", { name: "Reading" }).click();
+  await page.getByRole("button", { name: "Suggest some to start" }).click();
+  await expect(page.locator("#steps li")).toHaveCount(5);
+  await expect(page.locator("#steps li").first()).toHaveText("Skim the headings and the first and last paragraphs");
+  await expect(page.locator("#message")).toBeEmpty();
+});
+
+// Two kinds of finished work: the app asks which, and no steps show until the student picks.
+test("a poster or a video: the app asks which one, then gives the steps for that one", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Assignment text").fill("Make a poster or a 2-minute video about the water cycle. Use at least 3 sources.");
+  await page.getByRole("button", { name: "Project" }).click();
+  await page.getByRole("button", { name: "Suggest some to start" }).click();
+  await expect(page.getByText(CHOICE_LINE)).toBeVisible();
+  await expect(page.getByText(CHOICE_LINE)).toBeFocused();
+  await expect(page.locator("#steps-screen")).toBeHidden();
+  await page.getByRole("button", { name: "2-minute video" }).click();
+  await expect(page.getByText(CHOICE_LINE)).toBeHidden();
+  await expect(page.locator("#steps")).toContainText("Record the rest");
+  await expect(page.locator("#steps")).not.toContainText("poster");
+});
+
+// The question is about the text on screen, so it goes away when the text changes.
+test("changing the text takes the which-one question away", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Assignment text").fill("Make a poster or a short video about the water cycle.");
+  await page.getByRole("button", { name: "Project" }).click();
+  await page.getByRole("button", { name: "Suggest some to start" }).click();
+  await expect(page.getByText(CHOICE_LINE)).toBeVisible();
+  await page.getByLabel("Assignment text").fill("Read chapter 4.");
+  await expect(page.getByText(CHOICE_LINE)).toBeHidden();
+});
+
+// A vague ask: small first steps, only as many as picked, and a line that asks for more details.
+test("a vague ask gets a small start and a line that asks for more details", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Assignment text").fill("write an essay about the color blue");
+  await page.getByRole("button", { name: "Essay" }).click();
+  await page.getByLabel("3 steps").check();
+  await page.getByRole("button", { name: "Suggest some to start" }).click();
+  await expect(page.locator("#steps li")).toHaveCount(3);
+  await expect(page.locator("#steps li").first()).toHaveText("List 3 things you know or wonder about the color blue");
+  await expect(page.locator("#message")).toHaveText(VAGUE_LINE);
+  await page.getByRole("button", { name: "Show more steps" }).click();
+  await expect(page.locator("#steps")).toContainText("Write the rest");
+});
+
+// Turned off once, the AI box stays off after the page is opened again.
+test("the AI box remembers that it was turned off", async ({ page }) => {
+  await page.goto("/");
+  const box = page.locator("#ai-use");
+  await expect(box).toBeChecked();
+  await box.evaluate((node) => node.click()); // hidden here, because no AI is set up in this test
+  await page.reload();
+  await expect(box).not.toBeChecked();
 });

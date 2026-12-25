@@ -5,7 +5,7 @@ import { openScreen } from "./helpers/nav.js";
 // What the app remembers with Delete.
 // These tests were written but NOT run when the slice was built (Chrome could not start in that sandbox).
 
-const STEPS = "1. Find three sources\n2. Take notes\n3. Write a draft";
+const STEPS = "1. Find three sources\n2. Take notes\n3. Write a draft\n4. Check the facts\n5. Print the last page";
 const GUARD = 450; // the work screen ignores a second tap within 400 ms
 
 async function startKind(page, kindName = "Essay", text = STEPS) {
@@ -57,7 +57,7 @@ test("Did that help: Not now saves nothing, and ignoring the card costs nothing"
   await pressDone(page);
   await expect(page.getByText("Did that way of working help?")).toBeVisible();
   await expect(page.locator(".current-step")).toHaveText("Write a draft");
-  // The step count choice (W2) shows five steps: the three pasted ones, then two starter steps.
+  // Five jobs in the assignment, five steps.
   await pressDone(page);
   await expect(page.getByRole("heading", { name: "Step 4 of 5", level: 3 })).toBeVisible();
   await pressDone(page);

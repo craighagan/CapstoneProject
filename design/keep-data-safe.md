@@ -12,8 +12,20 @@ All of a student's data is in one browser's storage, under one web address. It i
 4. **Add to Home Screen help**: in Me, the browser's own **Add to my home screen** button when Chrome or Edge offers one; the Share steps for Safari on iPhone and iPad, which also say why; a pointer to Safari for other iOS browsers. A quiet note on **Today** shows only in Safari on iOS, from the second visit (after the welcome note is gone, so there is one thing at a time), with **More about this** (opens Me) and **Hide this note** (remembered in this browser only, not in a copy).
 5. **Save a copy is complete**: it now carries the steps used for each class (course memory) and the short lines the app kept about how the student works (including ratings). `FILE_VERSION` stays 1 (the new parts are optional, and an older copy still loads). What a copy still leaves out, on purpose: AI keys and AI helpers, the voice settings, the AI on this device and which AI is picked, the two goal switches, and the hidden-note flag. **Loading a copy now keeps those as they are on this device** (before, only the AI helpers were kept), so loading a copy never switches off voice or the on-device AI, and never turns on sending a goal to an AI.
 
+## Two tabs (2026-12-25)
+Each tab loaded the AI helpers, goals and calendar once, then saved the whole list from its own memory. So an older tab could wipe a helper or goal added in a newer one (reproduced in a real Chrome profile). Now `js/other-tabs.js` tells every screen when another tab saves, and it takes in the change. Words typed but not saved in a tab are kept. If the same goal was changed in both tabs, the last save wins.
+
+Steps: before this tab writes the steps it checks whether the saved ones changed since it last read them (`workStamp` in `js/storage.js`, `catchUp` in `js/screens/work.js`). The same steps moved on: it takes them in and says so. Replaced by another assignment, or deleted: it writes nothing and shows home. A chat deleted in another tab is not sent or saved again.
+
+## Half-finished work (2026-12-25, the parent asked for it)
+The typed assignment, class, kind, number of steps picked, and steps not started yet are kept in the `draft` section of the same saved data (`js/logic/draft.js`), as on the iPhone. This replaces "a refresh goes back to 5" in `design/step-count-w2.md`. It is written shortly after each change, when the page is hidden, and when the student leaves home. It is gone after Start, and after Delete everything. Words that bring up the trusted-adult line are not kept. It is not part of a saved copy, and loading a copy leaves it alone.
+
+An AI reply that arrives after the student moved on (wrote steps, opened the editor, changed the text, pressed Start) is not used. Suggest some to start asks before it replaces steps the student wrote.
+
+Tests: `tests/browser/two-tabs.spec.js`, `tests/browser/keeps-work.spec.js`, `tests/logic/draft.test.js`.
+
 ## What it stores
-`installHint: { hidden: true }` (only when hidden; this browser only). Nothing else new. Nothing leaves the device: every call only asks this browser about this browser.
+`installHint: { hidden: true }` (only when hidden; this browser only). Since 2026-12-25 also `draft` (above). Nothing leaves the device: every call only asks this browser about this browser.
 
 ## Not built (the parent's server, or later)
 One address for the site and the redirect from the others; `Cache-Control` rules; a server-set "seen before" cookie that would let the app say "it looks like your saved data was cleared" (Safari does not delete server-set cookies; needs an Apache line and the app side). Offline use, which needs a service worker.

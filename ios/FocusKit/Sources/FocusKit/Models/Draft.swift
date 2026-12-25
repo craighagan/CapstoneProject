@@ -36,6 +36,10 @@ public struct Draft: Storable {
   public var truncated: Bool
   /// The steps came from the AI on the phone. They always carry a label saying so.
   public var fromAI: Bool
+  /// The student wrote the list and took AI ideas into it. `fromAI` is true too.
+  public var mixedAI: Bool
+  /// The line saying where steps made with no AI came from. Nil for steps made another way.
+  public var madeLine: String?
   /// The class label, if the student typed one (cut to 40; nil when blank).
   public var course: String?
   /// The class whose kept steps the AI started from, when it used them. Shown in the editor label.
@@ -53,7 +57,8 @@ public struct Draft: Storable {
     stage: DraftStage = .assignment, text: String = "", kindId: String = "other",
     stepCount: Int = 5, steps: [DraftStep] = [], nextId: Int = 0, nudgeDismissed: [Int] = [],
     truncated: Bool = false, fromAI: Bool = false, course: String? = nil, aiClass: String? = nil,
-    plannedOn: Date? = nil, suggested: Bool = false, reusedFromClass: String? = nil
+    plannedOn: Date? = nil, suggested: Bool = false, reusedFromClass: String? = nil,
+    mixedAI: Bool = false, madeLine: String? = nil
   ) {
     self.stage = stage
     self.text = text
@@ -69,11 +74,13 @@ public struct Draft: Storable {
     self.plannedOn = plannedOn
     self.suggested = suggested
     self.reusedFromClass = reusedFromClass
+    self.mixedAI = mixedAI
+    self.madeLine = madeLine
   }
 
   private enum CodingKeys: String, CodingKey {
     case stage, text, kindId, stepCount, steps, nextId, nudgeDismissed, truncated, fromAI, course,
-      aiClass, plannedOn, suggested, reusedFromClass
+      aiClass, plannedOn, suggested, reusedFromClass, mixedAI, madeLine
   }
 
   public init(from decoder: Decoder) throws {
@@ -93,6 +100,8 @@ public struct Draft: Storable {
     plannedOn = (try? values.decodeIfPresent(Date.self, forKey: .plannedOn)) ?? nil
     suggested = (try? values.decodeIfPresent(Bool.self, forKey: .suggested)) ?? false
     reusedFromClass = (try? values.decodeIfPresent(String.self, forKey: .reusedFromClass)) ?? nil
+    mixedAI = (try? values.decodeIfPresent(Bool.self, forKey: .mixedAI)) ?? false
+    madeLine = (try? values.decodeIfPresent(String.self, forKey: .madeLine)) ?? nil
   }
 
   public static let empty = Draft()

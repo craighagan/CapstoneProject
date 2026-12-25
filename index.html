@@ -106,6 +106,10 @@
         <p id="ai-status" class="hint" aria-live="polite"></p>
         <p id="ai-choice-row" hidden><label for="ai-choice">Which AI helper?</label> <select id="ai-choice"></select></p>
         <p id="message" class="message" role="status" aria-live="polite"></p>
+        <div id="work-choice" role="group" aria-labelledby="work-choice-line" hidden>
+          <p id="work-choice-line" tabindex="-1"></p>
+          <div id="work-choice-buttons" class="kind-buttons"></div>
+        </div>
         </div>
 
         <p><button type="button" id="open-lookup" hidden>Look it up</button></p>
@@ -163,6 +167,7 @@
 
       <section id="steps-screen" hidden aria-labelledby="steps-heading">
         <h2 id="steps-heading" tabindex="-1">Here's a start</h2>
+        <p id="steps-source" hidden></p>
         <div id="requirements" class="requirements" hidden>
           <h3 id="requirements-heading">What your assignment says</h3>
           <p class="hint">Copied from what you pasted. Does each one have a step?</p>

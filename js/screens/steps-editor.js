@@ -35,6 +35,7 @@ import { el, button } from "../ui/dom.js";
 import { fillCheck } from "./step-check.js";
 import { TRUSTED_ADULT_LINE } from "../logic/chat.js";
 import { checkSteps } from "../logic/step-check.js";
+import { aboutIsSent } from "../logic/about-me.js";
 
 const view = document.getElementById("steps-view");
 const editor = document.getElementById("steps-editor");
@@ -43,6 +44,8 @@ const openButton = document.getElementById("change-steps");
 let draft = [];
 let dismissed = new Set(); // step words whose "split it?" question the student said no to
 let onDone = null;
+let onChange = () => {}; // told whenever the words or the list change, or the editor opens
+let usedIdea = false; // an AI's idea was taken into this list
 let getSteps = null;
 let getRequirements = () => [];
 let checkHolder = null; // the live "does each line have a step" box, redrawn as the steps change
@@ -172,6 +175,7 @@ function rowFor(index) {
     draft = setStepText(draft, index, input.value);
     fillNote(noteHolder, index);
     refreshCheck();
+    onChange();
   });
   const actions = el("div", undefined, { class: "editor-actions" });
   const act = (label, name, change) =>
@@ -321,6 +325,7 @@ function render() {
     focusTarget = null;
     target.focus();
   }
+  onChange();
 }
 
 function resetIdea() {
@@ -366,8 +371,13 @@ async function giveIdea() {
   } else {
     ideaNote = IDEA_CALM_LINE;
   }
-  focusTarget = "#idea-status";
+  // A step being typed keeps the keyboard and the cursor; the idea is read out from its status line.
+  const box = document.activeElement;
+  const typing = editor.contains(box) && box.tagName === "INPUT" && box.type === "text";
+  const at = typing ? [box.selectionStart, box.selectionEnd] : null;
+  focusTarget = typing ? `[data-name="${box.dataset.name}"]` : "#idea-status";
   render();
+  if (typing && document.activeElement?.type === "text") document.activeElement.setSelectionRange(...at);
 }
 
 function useIdea() {
@@ -378,6 +388,7 @@ function useIdea() {
     focusTarget = "#idea-status";
   } else {
     draft = placed.draft;
+    usedIdea = true;
     ideaText = "";
     ideaNote = "";
     focusTarget = `[data-name="text-${placed.index + 1}"]`;
@@ -394,7 +405,7 @@ function ideaSection() {
     ask.id = "idea-ask";
     wrap.append(ask);
     if (helper) {
-      wrap.append(el("p", `The assignment, the kind of work, the class and your steps so far are sent to ${helper.label}.`, { class: "hint" }));
+      wrap.append(el("p", `The assignment, the kind of work, the class and your steps so far${aboutIsSent(loadAbout()) ? ", and what you wrote in About how I work," : ""} are sent to ${helper.label}.`, { class: "hint" }));
     }
   }
   const status = el("p", undefined, { class: "gentle", id: "idea-status", tabindex: "-1", role: "status" });
@@ -423,8 +434,9 @@ function finishEditing() {
     return;
   }
   const done = fresh ? freshDone : onDone;
+  const withIdea = usedIdea;
   closeEditor();
-  done(steps);
+  done(steps, withIdea);
 }
 
 // "Leave" in the normal editor keeps the steps; when writing from nothing it goes back to the paste box.
@@ -446,6 +458,7 @@ export function closeEditor() {
   checkHolder = null;
   view.hidden = false;
   draft = [];
+  usedIdea = false;
   fresh = false;
   pastedText = "";
   if (wasOpen) {
@@ -457,6 +470,7 @@ function openEditor() {
   resetIdea();
   resetNudge();
   draft = getSteps().slice();
+  usedIdea = false;
   dismissed = new Set();
   tipsOpen = false;
   tipsHidden = loadStepTipsHidden();
@@ -472,11 +486,18 @@ export function freshEditorOpen() {
   return fresh && !editor.hidden;
 }
 
+// What is in the open editor, or null: { steps, writing (from nothing), withIdea }.
+export function editorDraft() {
+  return editor.hidden ? null : { steps: draft.slice(), writing: fresh, withIdea: usedIdea };
+}
+
 // Opens the editor with one empty box, to write steps from nothing. text is the assignment (may be empty).
-export function openFreshEditor(text, startDraft, done, cancel) {
+// quiet: put back when the page opens, so the keyboard is left alone.
+export function openFreshEditor(text, startDraft, done, cancel, quiet = false) {
   resetIdea();
   resetNudge();
   draft = startDraft.slice();
+  usedIdea = false;
   dismissed = new Set();
   tipsOpen = false;
   tipsHidden = loadStepTipsHidden();
@@ -485,14 +506,17 @@ export function openFreshEditor(text, startDraft, done, cancel) {
   pastedText = text;
   freshDone = done;
   freshCancel = cancel;
-  focusTarget = '[data-name="text-1"]';
+  focusTarget = quiet ? null : '[data-name="text-1"]';
   view.hidden = true;
   editor.hidden = false;
   render();
 }
 
 // getStepList returns the steps now on screen; getRequirementLines the assignment's lines; done receives the cleaned edited list.
-export function initStepsEditor(getStepList, getRequirementLines, done, getContext) {
+export function initStepsEditor(getStepList, getRequirementLines, done, getContext, changed) {
+  if (changed) {
+    onChange = changed;
+  }
   if (getContext) {
     getIdeaContext = getContext;
   }

@@ -11,18 +11,19 @@ import {
 import { listLabel } from "../logic/home.js";
 import { addMoment, addHelp } from "../logic/looking-back.js";
 import { normalizeAssignment } from "../logic/assignment.js";
-import { saveWork, loadBlockAnswers, saveBlockAnswers, loadIntake, loadParked, saveParked, loadRecall, saveRecall, loadMoments, saveMoments, loadHelps, saveHelps, loadCourses, saveCourses, loadLearner } from "../storage.js";
+import { saveWork, loadWork, workStamp, loadBlockAnswers, saveBlockAnswers, loadIntake, loadParked, saveParked, loadRecall, saveRecall, loadMoments, saveMoments, loadHelps, saveHelps, loadCourses, saveCourses, loadLearner } from "../storage.js";
 import { recordCourse } from "../logic/courses.js";
 import { selectLines, withRecordLines, RECORD_SENT_HINT } from "../logic/learner-selector.js";
 import { confetti } from "../confetti.js";
 import { el, button, announce } from "../ui/dom.js";
-import { showScreen, setStepsPreviewOpen } from "../ui/screens.js";
+import { showScreen, currentScreenName, setStepsPreviewOpen } from "../ui/screens.js";
 import { LOOKUP_ENABLED } from "../lookup-config.js";
 import { openLookup } from "./lookup.js";
 import { coachHelper, runCoachMove } from "../coach-ai.js";
 import { canAskQuestion, stuckFacts, fallbackLine, followUpFor, FOLLOW_UP_THINKING, FOLLOW_UP_DONE, canTidy, tidyFacts, tidyUnchangedLine, TIDY_BUTTON, TIDY_THINKING, TIDY_USE, TIDY_USING, TIDY_OFFER } from "../logic/coach-move.js";
 import { TRUSTED_ADULT_LINE } from "../logic/chat.js";
 import { rate, stuckFixedFirst } from "../learner.js";
+import { onOtherTabSaved } from "../other-tabs.js";
 import { feedbackRow } from "../ui/feedback-row.js";
 import { TOLD_TITLE } from "../logic/learner-selector.js";
 import { openChatAboutStep, chatReady } from "./chat.js";
@@ -40,6 +41,7 @@ const workHeading = document.getElementById("work-heading");
 const TIMER_CHOICES = LENGTHS;
 const ADVANCE_GUARD_MS = 400;
 let work = null;
+let seenWork = ""; // what was saved when this tab last read or wrote it, to notice another tab's change
 let mode = "steps"; // "steps", "stuck", "drifting", "recall", "done"
 // Work screen extras (design/work-extras-w4.md). The Ask a person boxes live in memory only.
 let askOn = null; // null until the Stuck sheet opens, then the step text the student may edit
@@ -69,6 +71,7 @@ let tidyBusy = false;
 let tidyAbort = null;
 let tidyRun = 0;
 let parked = [];
+let saveFailed = false; // the last thought could not be saved, so the list here is the only copy
 let recalls = [];
 let parkOpen = false;
 let parkText = "";
@@ -184,6 +187,7 @@ let workListOpen = false;
 // The line on screen says "saved" only when the browser confirmed it.
 function persistWork() {
   const saved = saveWork(work);
+  seenWork = workStamp();
   workSavedLine.textContent = saved
     ? "Your steps are saved on this device."
     : "Your steps could not be saved here, so they will be lost if you close this page.";
@@ -206,6 +210,7 @@ export function openWorkScreen(texts, existing = null) {
   workClass.hidden = workClass.textContent === "";
   persistWork();
   parked = loadParked();
+  saveFailed = false;
   recalls = loadRecall();
   parkOpen = false;
   parkText = "";
@@ -419,8 +424,22 @@ async function askCoachQuestion(step, force = false) {
     coachFixed = true;
   }
   if (mode === "stuck") {
-    renderWork();
-    workBody.querySelector("#coach-status")?.focus();
+    redrawAround("#coach-status");
+  }
+}
+
+// Redraws after a late reply. A box the student is typing in keeps the keyboard and the cursor; otherwise target gets it.
+function redrawAround(target) {
+  const box = document.activeElement;
+  const typing = workBody.contains(box) && box.id !== "" && (box.tagName === "TEXTAREA" || (box.tagName === "INPUT" && box.type === "text"));
+  const at = typing ? [box.selectionStart, box.selectionEnd] : null;
+  renderWork(false);
+  if (typing) {
+    const again = workBody.querySelector(`#${box.id}`);
+    again?.focus();
+    again?.setSelectionRange(...at);
+  } else {
+    workBody.querySelector(target)?.focus();
   }
 }
 
@@ -475,20 +494,40 @@ function resetAsk() {
   askDontGet = "";
 }
 
-function closeWork() {
+// Stops everything on this screen. Returns true when every step was done, and then nothing is left to pick up.
+function endWork() {
   stopTimer();
   resetCoach();
   resetFollowUp();
   helpCard = null;
   helpNote = "";
-  const finished = Boolean(work && allDone(work));
+  // Another tab may have started a different assignment since: that one is never cleared from here.
+  const finished = Boolean(work) && catchUp() !== "gone" && allDone(work);
   if (finished) {
-    saveWork(null); // finished: nothing left to pick up
+    saveWork(null);
   }
   work = null;
   workBody.replaceChildren();
+  return finished;
+}
+
+function closeWork() {
+  const finished = endWork();
   showScreen("home");
   onClose(finished);
+}
+
+// Takes in what another tab saved, before this tab writes anything. "same": nothing changed. "joined": the same steps
+// moved on, and work now holds them. "gone": they were deleted or replaced, so this tab must not write its old copy.
+function catchUp() {
+  const stamp = workStamp();
+  if (stamp === seenWork) return "same";
+  const now = loadWork().work;
+  const same = now !== null && (now.assignment ?? "") === (work.assignment ?? "") && now.steps.some((step) => work.steps.some((mine) => mine.id === step.id && mine.text === step.text));
+  if (!same) return "gone";
+  seenWork = stamp;
+  work = now;
+  return "joined";
 }
 
 function currentStepId() {
@@ -502,6 +541,22 @@ function choose(choice, splitText = "") {
     return; // a quick second tap must not skip a step
   }
   const beforeId = currentStepId();
+  const news = catchUp();
+  if (news === "gone") {
+    closeWork(); // home shows what is saved now
+    return;
+  }
+  if (news === "joined" && currentStepId() !== beforeId) {
+    // The step this tap was about is finished already. Show where things are now instead.
+    hintsShown = 0;
+    driftNote = "";
+    doneWhenOpen = false;
+    resetAsk();
+    lastAdvance = now;
+    workNote = "These steps changed in another tab. This is where you are now.";
+    showNewest(true);
+    return;
+  }
   const next = applyChoice(work, choice, splitText);
   mode = "steps";
   hintsShown = 0;
@@ -565,6 +620,7 @@ function choose(choice, splitText = "") {
 
 function finishRecall(save) {
   if (save) {
+    recalls = loadRecall();
     const next = addRecall(recalls, recallText, recallStepId, new Date().toISOString());
     if (next === recalls) {
       recallNote = "Write a few words, or tap Skip.";
@@ -664,13 +720,15 @@ function parkSection() {
   input.value = parkText;
   input.addEventListener("input", () => { parkText = input.value; });
   const save = () => {
+    parked = saveFailed ? parked : loadParked(); // another tab may have saved a thought
     const next = addParked(parked, parkText, new Date().toISOString());
     if (next === parked) {
       parkNote = "Write a few words first.";
     } else {
       parked = next;
       parkText = "";
-      parkNote = saveParked(parked) ? "Saved for later." : "That could not be saved here, so it will be lost if you close this page.";
+      saveFailed = !saveParked(parked);
+      parkNote = !saveFailed ? "Saved for later." : "That could not be saved here, so it will be lost if you close this page.";
     }
     renderWork(false);
     workBody.querySelector("#park-text")?.focus();
@@ -691,8 +749,8 @@ function parkSection() {
     parked.slice(0, 5).forEach((item, i) => {
       const li = el("li", item.text);
       const remove = button("Remove", () => {
-        parked = removeItem(parked, item.id);
-        saveParked(parked);
+        parked = removeItem(saveFailed ? parked : loadParked(), item.id);
+        saveFailed = !saveParked(parked);
         parkNote = "";
         renderWork(false);
         workBody.querySelector("#park-text")?.focus();
@@ -766,6 +824,7 @@ function answerBlock(answer) {
   const minutes = askBlock;
   askBlock = null;
   if (minutes !== null && answer !== null) {
+    blockAnswers = loadBlockAnswers();
     const next = addBlockAnswer(blockAnswers, minutes, answer, new Date().toISOString());
     if (next !== blockAnswers && !saveBlockAnswers(next)) {
       blockNote = BLOCK_SAVE_FAILED;
@@ -818,6 +877,10 @@ function doneWhenSection(step) {
   const wrap = el("div", undefined, { class: "done-when-box" });
   const stepId = step.id;
   const save = (text) => {
+    if (catchUp() === "gone") {
+      closeWork();
+      return;
+    }
     work = setDoneWhen(work, stepId, text);
     persistWork();
     doneWhenOpen = false;
@@ -918,7 +981,7 @@ function renderWork(focusStep = true) {
     }
     workBody.append(coachSection(step));
     if (chatReady()) {
-      const talkButton = button(TALK_ABOUT_BUTTON, () => openChatAboutStep(step.text, work.kind ?? getChosenKind(), () => workBody.querySelector("#stuck-talk")?.focus()));
+      const talkButton = button(TALK_ABOUT_BUTTON, () => openChatAboutStep(step.text, work.kind ?? getChosenKind(), () => workBody.querySelector("#stuck-talk")?.focus(), { close: closeWork, end: endWork }));
       talkButton.id = "stuck-talk";
       workBody.append(talkButton);
     }
@@ -1047,4 +1110,22 @@ export function initWork({ onClose: onCloseFn, getChosenKind: getter, getClassLa
   getChosenKind = getter;
   getClassLabel = labelGetter;
   getAssignmentText = textGetter;
+  onOtherTabSaved(followOtherTab);
+}
+
+// The same steps are open in two tabs: a step finished in the other one is finished here too. Nothing changes while a box
+// is open here (Stuck, Drifted, a recall question); the next tap catches up first.
+function followOtherTab() {
+  if (currentScreenName() !== "work" || !work || mode !== "steps") return;
+  const before = JSON.stringify(work.steps);
+  if (catchUp() === "joined" && JSON.stringify(work.steps) !== before) showNewest(false);
+}
+
+function showNewest(focusStep) {
+  mode = "steps";
+  if (allDone(work)) {
+    stopTimer();
+    mode = "done";
+  }
+  renderWork(focusStep);
 }

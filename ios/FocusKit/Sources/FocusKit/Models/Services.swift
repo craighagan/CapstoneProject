@@ -14,6 +14,8 @@ public struct Services {
   public var transport: any HTTPTransport
   /// Includes or excludes the app's data folder from the phone's backup.
   public var backup: any BackupFlag
+  /// Makes steps from the assignment's own words, with no AI.
+  public var stepMaker: any StepMaking
 
   public init(
     speechInput: any SpeechInput = UnavailableSpeechInput(),
@@ -22,7 +24,8 @@ public struct Services {
     languageModel: any LanguageModel = UnavailableLanguageModel(),
     keys: any KeyStore = FakeKeyStore(),
     transport: any HTTPTransport = FakeHTTPTransport(),
-    backup: any BackupFlag = NoBackupFlag()
+    backup: any BackupFlag = NoBackupFlag(),
+    stepMaker: any StepMaking = NoStepMaker()
   ) {
     self.speechInput = speechInput
     self.speechOutput = speechOutput
@@ -31,6 +34,7 @@ public struct Services {
     self.keys = keys
     self.transport = transport
     self.backup = backup
+    self.stepMaker = stepMaker
   }
 
   public static var none: Services { Services() }

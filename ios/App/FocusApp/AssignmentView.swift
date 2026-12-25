@@ -18,7 +18,25 @@ struct AssignmentView: View {
           .font(Theme.Typography.big)
           .foregroundStyle(Theme.Palette.ink)
           .accessibilityAddTraits(.isHeader)
-        if model.ownAI.showsPicker {
+        VStack(alignment: .leading, spacing: Theme.Space.tiny) {
+          Toggle(
+            Words.useAIForSteps,
+            isOn: Binding(
+              get: { model.me.useAIForSteps }, set: { model.me.setUseAIForSteps($0) })
+          )
+          .font(Theme.Typography.body)
+          .foregroundStyle(Theme.Palette.ink)
+          .disabled(planner.thinking)
+          .accessibilityIdentifier("use-ai-switch")
+          Text(
+            !model.me.useAIForSteps
+              ? Words.stepsWithoutAI : (planner.hasAI ? Words.stepsWithAI : Words.stepsNoAIReady)
+          )
+          .font(Theme.Typography.small)
+          .foregroundStyle(Theme.Palette.quiet)
+          .accessibilityIdentifier("use-ai-note")
+        }
+        if model.ownAI.showsPicker, model.me.useAIForSteps {
           VStack(alignment: .leading, spacing: Theme.Space.tiny) {
             Text(Words.stepsFrom)
               .font(Theme.Typography.small)
@@ -142,6 +160,21 @@ struct AssignmentView: View {
             .font(Theme.Typography.body)
             .foregroundStyle(Theme.Palette.ink)
             .accessibilityIdentifier("ai-note")
+        }
+
+        if let choice = planner.workChoice {
+          VStack(alignment: .leading, spacing: Theme.Space.small) {
+            Text(verbatim: choice.line)
+              .font(Theme.Typography.body)
+              .foregroundStyle(Theme.Palette.ink)
+            ForEach(choice.options, id: \.self) { option in
+              Button(option) { planner.chooseWork(option) }
+                .buttonStyle(QuietButtonStyle())
+                .accessibilityIdentifier("work-choice-\(option)")
+            }
+          }
+          .accessibilityElement(children: .contain)
+          .accessibilityIdentifier("work-choice")
         }
 
         if planner.wouldReplaceSteps {

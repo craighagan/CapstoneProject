@@ -8,10 +8,13 @@ async function paste(page, text, kind = "Reading") {
   await page.getByRole("button", { name: kind }).click();
 }
 
+// No job in it, so the starter steps show and the count is exactly the pick.
+const NO_JOB = "Our class is about volcanoes this week.";
+const LONG = Array.from({ length: 13 }, (_, i) => `- Label part ${i + 1} of the map`).join("\n");
 const LIST = "1. Find sources and take notes\n2. study for the test\n3. Write a draft\n4. Check the facts\n5. Hand it in today";
 
 test("nothing picked gives five steps; 3 steps shows three and Show more steps adds the rest", async ({ page }) => {
-  await paste(page, "Read chapter 2 and answer the questions.");
+  await paste(page, NO_JOB);
   await expect(page.getByLabel("5 steps")).toBeChecked();
   await page.getByRole("button", { name: "Suggest some to start" }).click();
   await expect(page.locator("#steps li")).toHaveCount(5);
@@ -26,18 +29,29 @@ test("nothing picked gives five steps; 3 steps shows three and Show more steps a
   await expect(page.getByText("Step 1 of 7")).toBeVisible();
 });
 
-test("8 steps shows eight of a longer list, and Start runs exactly the eight", async ({ page }) => {
-  await paste(page, LIST);
+test("8 steps shows up to 11 of a longer assignment, and Start runs exactly those", async ({ page }) => {
+  await paste(page, LONG);
   await page.getByLabel("8 steps").check();
   await page.getByRole("button", { name: "Suggest some to start" }).click();
-  await expect(page.locator("#steps li")).toHaveCount(8);
-  await expect(page.locator("#showing-note")).toHaveText("Showing 8 of 12. Show more steps adds the rest.");
+  await expect(page.locator("#steps li")).toHaveCount(11);
+  await expect(page.locator("#showing-note")).toHaveText("Showing 11 of 13. Show more steps adds the rest.");
   await page.getByRole("button", { name: "Start", exact: true }).click();
-  await expect(page.getByText("Step 1 of 8")).toBeVisible();
+  await expect(page.getByText("Step 1 of 11")).toBeVisible();
+});
+
+test("a short assignment shows only its own steps; the starter steps wait under Show more steps", async ({ page }) => {
+  await paste(page, "Read chapter 2 and answer the questions.");
+  await page.getByRole("button", { name: "Suggest some to start" }).click();
+  await expect(page.locator("#steps li")).toHaveText(["Read chapter 2", "Say what it was about in one sentence", "Answer the questions"]);
+  await expect(page.locator("#showing-note")).toHaveText("Showing 3 of 10. Show more steps adds the rest.");
+  // The two-minute start goes on top and hides none of them.
+  await page.getByRole("button", { name: "Give me a two-minute start" }).click();
+  await expect(page.locator("#steps li")).toHaveCount(4);
+  await expect(page.locator("#steps li").last()).toHaveText("Answer the questions");
 });
 
 test("the two-minute start keeps the picked count", async ({ page }) => {
-  await paste(page, LIST);
+  await paste(page, NO_JOB);
   await page.getByLabel("3 steps").check();
   await page.getByRole("button", { name: "Suggest some to start" }).click();
   await page.getByRole("button", { name: "Give me a two-minute start" }).click();
@@ -45,11 +59,12 @@ test("the two-minute start keeps the picked count", async ({ page }) => {
   await expect(page.locator("#steps li").first()).toContainText("Set a timer for 2 minutes");
 });
 
-test("a refresh goes back to 5 steps; the pick is not saved", async ({ page }) => {
+test("a refresh keeps the picked count and the text", async ({ page }) => {
   await paste(page, LIST);
   await page.getByLabel("3 steps").check();
   await page.reload();
-  await expect(page.getByLabel("5 steps")).toBeChecked();
+  await expect(page.getByLabel("3 steps")).toBeChecked();
+  await expect(page.locator("#assignment-text")).toHaveValue(LIST);
 });
 
 test("the good-step card is folded, opens, and Got it hides it for good; Show step tips brings it back", async ({ page }) => {
@@ -68,8 +83,9 @@ test("the good-step card is folded, opens, and Got it hides it for good; Show st
   await expect(page.getByText("For example: Write down what the question asks for.")).toBeVisible();
 
   // The steps are untouched and still editable with the card open.
+  const second = await page.getByLabel("Step 2", { exact: true }).inputValue();
   await page.getByRole("button", { name: "Move step 2 down" }).click();
-  await expect(page.getByLabel("Step 3", { exact: true })).toHaveValue("study for the test");
+  await expect(page.getByLabel("Step 3", { exact: true })).toHaveValue(second);
 
   await page.getByRole("button", { name: "Got it" }).click();
   await expect(toggle).toBeHidden();

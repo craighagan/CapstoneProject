@@ -1,18 +1,20 @@
 // "My profile": goals and "What got in the way?" notes, saved on this device only (design/profile.md).
 // Nothing is shared, and nothing is judged.
-import { GOAL_KEYS, MAX_TEXT, emptyProfile, setGoals, addNote, deleteNote, notesNewestFirst } from "../logic/profile.js";
+import { GOAL_KEYS, MAX_TEXT, emptyProfile, setGoals, addNote, deleteNote, notesNewestFirst, joinProfiles } from "../logic/profile.js";
 import { loadProfileState, saveProfile } from "../storage.js";
 import { syncNotes } from "../learner.js";
 import { el, button, labelled, announce } from "../ui/dom.js";
 import { showScreen } from "../ui/screens.js";
 import { addMic } from "../voice.js";
 import { dayKey } from "../ui/helpers.js";
+import { onOtherTabSaved } from "../other-tabs.js";
 
 const profileBody = document.getElementById("profile-body");
 const openProfile = document.getElementById("open-profile");
 
 const loaded = loadProfileState();
 let profile = loaded.profile;
+let base = profile; // what is saved, as far as this tab knows
 let loadStatus = loaded.status; // the start-up notice stops once a save works
 let dirty = false;
 let clearAsked = false;
@@ -132,6 +134,7 @@ function saveAll() {
   const { goals, noteDraft } = typedValues();
   profile = setGoals(profile, goals);
   const saved = saveProfile(profile);
+  if (saved) base = profile;
   if (saved) syncNotes(); // the record's note lines follow the saved notes
   // A note still in the box is not part of the save: say so, and keep warning on Back.
   const noteWaiting = noteDraft.trim() !== "";
@@ -149,6 +152,7 @@ function clearEverything() {
   profile = emptyProfile();
   clearAsked = false;
   const saved = saveProfile(profile);
+  if (saved) base = profile;
   if (saved) syncNotes();
   dirty = false;
   if (saved) loadStatus = "ok";
@@ -173,12 +177,26 @@ function backFromProfile() {
     if (status) announce(status, "You have changes that aren't saved. Press Save first, or press Back to home again to leave.");
     return;
   }
+  if (dirty) {
+    // Leaving without saving: the changes are really dropped, so a later save does not bring them in.
+    profile = base;
+    dirty = false;
+    saveMessage = "";
+  }
   showScreen("home");
   openProfile.focus();
 }
 export function initProfile() {
   syncNotes(); // notes saved before the record existed get their lines
   openProfile.addEventListener("click", openProfileScreen);
+  onOtherTabSaved(() => {
+    const now = loadProfileState();
+    if ((now.status !== "ok" && now.status !== "new") || JSON.stringify(now.profile) === JSON.stringify(base)) return;
+    const { goals, noteDraft } = typedValues(); // words typed here and not saved yet are kept
+    profile = joinProfiles(base, setGoals(profile, goals), now.profile);
+    base = now.profile;
+    if (profileBody.childElementCount > 0) renderProfile({ goals: profile.goals, noteDraft });
+  });
 }
 
 // For What the app remembers (design/looking-back-w6.md): the notes, and a delete that saves at once.
@@ -191,6 +209,7 @@ export function deleteProfileNote(id) {
   const before = profile;
   profile = deleteNote(profile, id);
   if (saveProfile(profile)) {
+    base = profile;
     syncNotes();
     return true;
   }

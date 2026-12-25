@@ -107,7 +107,7 @@ function showEdit(id, draft = null, message = "") {
   });
 
   const save = () => {
-    const next = setFor(settings, id, box.value, current.length);
+    const next = setFor(loadChatSettings(), id, box.value, current.length); // as saved now: another tab may have changed another row
     if (saveChatSettings(next)) {
       settings = next;
       current.dirty = false;
@@ -125,7 +125,7 @@ function showEdit(id, draft = null, message = "") {
       live.textContent = `Press again to ${inherits ? "use your All kinds guide" : "use the default"}. Your own words for this row will be cleared.`;
       return;
     }
-    const next = clearFor(settings, id);
+    const next = clearFor(loadChatSettings(), id);
     if (saveChatSettings(next)) {
       settings = next;
       showEdit(id, null, inherits ? "Using your All kinds guide." : id === ALL ? "Using the built-in guide." : "Using the default for this kind.");
@@ -200,9 +200,12 @@ function showSetup(id, index, answers, current) {
 function aboutSection() {
   let about = loadAbout();
   const live = el("p", { class: "setup-message", role: "status", "aria-live": "polite", id: "about-status" });
-  const persist = (next, confirm = false) => {
-    about = next;
-    if (!saveAbout(about)) {
+  let saved = true;
+  // Starts from what is saved now, so a change made in another tab is kept (unless the last save here failed).
+  const persist = (change, confirm = false) => {
+    about = { ...(saved ? loadAbout() : about), ...change };
+    saved = saveAbout(about);
+    if (!saved) {
       live.textContent = "Couldn't save here. Your changes are still on this screen.";
     } else if (confirm) {
       live.textContent = "Saved on this device.";
@@ -214,16 +217,16 @@ function aboutSection() {
     const count = el("p", { class: "hint", id: `${id}-count`, text: `${value.length} of ${limit} characters` });
     box.addEventListener("input", () => {
       count.textContent = `${box.value.length} of ${limit} characters`;
-      persist({ ...about, [key]: box.value });
+      persist({ [key]: box.value });
     });
-    box.addEventListener("change", () => persist({ ...about, [key]: box.value }, true));
+    box.addEventListener("change", () => persist({ [key]: box.value }, true));
     return { box, nodes: [el("label", { for: id, text: label }), el("p", { class: "hint", id: `${id}-hint`, text: hint }), box, count] };
   };
   const how = field("about-how", "How I work", HOW_HINT, MAX_HOW, about.how, "how");
   const example = field("about-example", "An example or two", EXAMPLE_HINT, MAX_EXAMPLE, about.example, "example");
   const on = el("input", { type: "checkbox", id: "about-on" });
   on.checked = about.on;
-  on.addEventListener("change", () => persist({ ...about, on: on.checked }, true));
+  on.addEventListener("change", () => persist({ on: on.checked }, true));
   const clear = button(
     "Clear",
     () => {
@@ -232,7 +235,7 @@ function aboutSection() {
       example.box.value = "";
       how.box.dispatchEvent(new Event("input"));
       example.box.dispatchEvent(new Event("input"));
-      persist({ ...about, how: "", example: "" }, true);
+      persist({ how: "", example: "" }, true);
     },
     { id: "about-clear" },
   );

@@ -9,6 +9,8 @@ struct MicButton: View {
   @Binding var text: String
   var onFinished: (() -> Void)?
   @State private var pressed = false
+  /// This button, so words spoken into one box never land in another screen's box.
+  @State private var id = UUID()
 
   private var dictation: DictationModel { model.dictation }
 
@@ -28,11 +30,19 @@ struct MicButton: View {
       }
       .task { await dictation.refresh() }
       .onChange(of: dictation.liveText) { _, new in
-        if let new { text = new }
+        if let new, dictation.owner == id { text = new }
       }
       .onChange(of: dictation.state) { old, new in
-        if old == .listening && new == .idle { onFinished?() }
+        if old == .listening && new == .idle && dictation.owner == id { onFinished?() }
       }
+      // The words were added or sent, so the box was emptied: stop, or they would be written back.
+      .onChange(of: text) { old, new in
+        if new.isEmpty, !old.isEmpty, dictation.liveText != "" {
+          dictation.release(owner: id)
+        }
+      }
+      // Leaving the screen turns the microphone off (D7).
+      .onDisappear { dictation.release(owner: id) }
     }
   }
 
@@ -53,7 +63,7 @@ struct MicButton: View {
           .onChanged { _ in
             guard !pressed else { return }
             pressed = true
-            Task { await dictation.pressDown(existing: text) }
+            Task { await dictation.pressDown(existing: text, owner: id) }
           }
           .onEnded { _ in
             pressed = false
@@ -64,7 +74,7 @@ struct MicButton: View {
       .accessibilityLabel(Words.micLabel)
       .accessibilityHint(Words.micHint)
       .accessibilityAddTraits(.isButton)
-      .accessibilityAction { Task { await dictation.toggle(existing: text) } }
+      .accessibilityAction { Task { await dictation.toggle(existing: text, owner: id) } }
       .accessibilityIdentifier("mic-button")
   }
 

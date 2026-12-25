@@ -27,7 +27,7 @@ test("a reply that fails the check shows the starter steps, the line, and a clos
   await ready(page, { content: raw });
   await suggest(page);
   await expect(page.locator("#message")).toContainText("The AI's suggestions weren't steps you can do, so I left them out. Here are the starter steps instead.");
-  await expect(page.locator("#steps li").first()).toHaveText("Read the instructions again and write down what the question asks");
+  await expect(page.locator("#steps li").first()).toHaveText("Read chapter 3");
   await expect(VIEW(page)).toHaveCount(1);
   await expect(VIEW(page)).not.toHaveAttribute("open", "");
   await expect(VIEW(page).locator("summary")).toHaveText("What the AI said");
