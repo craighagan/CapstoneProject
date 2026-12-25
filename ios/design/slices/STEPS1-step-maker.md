@@ -8,6 +8,8 @@ Status: draft 2026-12-25. Written in a cloud workspace with no Swift compiler. *
 4. When nothing is found, the starter steps show, as before.
 5. Give me an idea offers the next of these steps the student does not have.
 
+6. When there is an AI, a switch, Use the AI to suggest steps, sits above Suggest some to start. Off means steps and ideas are made with no AI. It is on at first and is not saved, like the web app's box. (Parent, 2026-12-25.)
+
 ## Research link
 Splitting work into steps: `research/00-knowledge-summary.md`. How well this step maker does it is untested with students.
 

@@ -23,6 +23,18 @@ final class StepMakerUITests: XCTestCase {
     XCTAssertTrue(app.element("starter-label").exists)
   }
 
+  func testTheAISwitchShowsOnlyWithAnAI() {
+    let none = XCUIApplication.launchedPastWelcome()
+    XCTAssertTrue(none.buttons["suggest-steps"].waitForExistence(timeout: 5))
+    XCTAssertFalse(none.switches["use-ai-switch"].exists)
+
+    let app = XCUIApplication()
+    app.launchArguments = ["-focus-fresh-data", "-focus-fake-ai"]
+    app.launch()
+    app.buttons["welcome-start"].tap()
+    XCTAssertTrue(app.switches["use-ai-switch"].waitForExistence(timeout: 5))
+  }
+
   func testTwoKindsOfWorkAskWhichOne() {
     let app = suggest("Make a poster or a short video about the water cycle")
     let video = app.buttons["work-choice-Short video"]

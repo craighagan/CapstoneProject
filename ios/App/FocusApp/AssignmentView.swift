@@ -127,6 +127,16 @@ struct AssignmentView: View {
         }
         .buttonStyle(MainButtonStyle())
         .accessibilityIdentifier("say-steps")
+        if planner.hasAI {
+          Toggle(
+            Words.useAIForSteps,
+            isOn: Binding(get: { planner.useAI }, set: { planner.useAI = $0 })
+          )
+          .font(Theme.Typography.body)
+          .foregroundStyle(Theme.Palette.ink)
+          .disabled(planner.thinking)
+          .accessibilityIdentifier("use-ai-switch")
+        }
         Button(planner.thinking ? Words.coachThinking : Words.suggestSteps) {
           if planner.wouldReplaceSteps {
             replacing = .suggest

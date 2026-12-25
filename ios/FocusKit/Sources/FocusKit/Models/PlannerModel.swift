@@ -16,6 +16,9 @@ public final class PlannerModel {
   public var onStart: (SavedWork) -> Void = { _ in }
   /// The step coach, when the phone has an AI. Without it everything uses the starter steps.
   public var coach: StepCoach?
+  /// "Use the AI to suggest steps". Off: steps and ideas are made with no AI. Not saved, so it is on
+  /// again the next time the app starts, the same as the web app's box.
+  public var useAI = true
   /// Makes steps from the assignment's own words. The default finds nothing, so the starter steps
   /// are used.
   public var stepMaker: any StepMaking = NoStepMaker()
@@ -95,6 +98,7 @@ public final class PlannerModel {
     showEmptyNote = false
     workChoice = nil
     madeLine = nil
+    useAI = true
   }
 
   // MARK: Assignment
@@ -202,6 +206,9 @@ public final class PlannerModel {
     return true
   }
 
+  /// There is an AI to switch on or off.
+  public var hasAI: Bool { coach?.isAvailable == true }
+
   public var hasAssignmentText: Bool {
     !PastedText.clean(draft.text).isEmpty
   }
@@ -260,7 +267,7 @@ public final class PlannerModel {
     }
     guard !thinking else { return }
     aiNote = nil
-    guard let coach, coach.isAvailable else {
+    guard useAI, let coach, coach.isAvailable else {
       makeSuggested()
       return
     }
@@ -297,7 +304,7 @@ public final class PlannerModel {
     aiNote = nil
     let kindLabel = content.kinds.first { $0.id == draft.kindId }?.label ?? "Something else"
     let have = draft.steps.map { Text.trimmed($0.text) }
-    if let coach, coach.isAvailable {
+    if useAI, let coach, coach.isAvailable {
       thinking = true
       let lines = recordLines(draft.course)
       let outcome = await coach.idea(
