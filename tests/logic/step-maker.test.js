@@ -122,3 +122,17 @@ test("the locked cases keep their score (only the totals are shown)", () => {
   assert.ok(clean >= 0.38, `clean lists fell to ${clean}`);
   assert.ok(wrong <= 0.06, `lists with a wrong step rose to ${wrong}`);
 });
+
+test("one big job in a few sentences gets a whole plan, not one step", () => {
+  const steps = (text) => makeSteps(text, { kind: "project", count: 5 }).steps;
+  const volcano = steps("Write a report about volcanoes. You must include a glossary. The final draft is due Monday.");
+  assert.equal(volcano[0], "Write 3 questions you have about volcanoes");
+  assert.equal(volcano.at(-1), "Check it against what your assignment says");
+  assert.ok(volcano.length >= 6);
+  assert.ok(steps("Write a report about volcanoes. You must include a glossary. Make a cover page. Due Friday.").includes("Make a cover page"));
+  assert.ok(steps("Write a report on the causes and effects of the American Civil War. Use 3 sources.").includes("Check it for: 3 sources"));
+  for (const text of ["Write a biography of Rosa Parks. Include a timeline of her life.", "Build a model of a cell. Label at least 5 parts. Due Tuesday.", "Give a speech about recycling. It should be 2 minutes long."]) {
+    assert.ok(steps(text).length >= 5, text);
+  }
+  assert.equal(steps("Give a speech about recycling. It should be 2 minutes long.").filter((step) => /^Practice out loud/.test(step)).length, 0);
+});

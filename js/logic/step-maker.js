@@ -18,7 +18,7 @@ import {
   startsDoing, HAS_SOURCES, NO_SOURCES, clausesOf, problemLists, readingIn, workIn, choiceIn, lengthIn, countOf, partsIn, topicIn,
 } from "./assignment-parts.js";
 import { sortLine } from "./line-sorter.js";
-import { WORDS, DOING_WORDS } from "./step-words.js";
+import { WORDS, DOING_WORDS, VAGUE_WORDS } from "./step-words.js";
 import { vagueSteps, smallStart, isBroad } from "./vague-asks.js";
 import { normalizeStepCount } from "./step-count.js";
 
@@ -460,6 +460,34 @@ function vagueList(steps, wanted, kind) {
   return steps === null ? null : { steps, show: Math.min(steps.length, wanted), kind, vague: true };
 }
 
+const THE_END = [WORDS.checkFor.split("{")[0], WORDS.checkWork, WORDS.turnIn];
+const BIG_JOB = /^(?:write|make|create|give|prepare|build|design|draw|compose)\b/i;
+
+// A report on a longer topic than the short prompts take: "a report on the causes of the Civil War", "a biography of ...".
+function reportPlan(job) {
+  const named = /^(?:write|create|make|prepare) (?:an? |your )?(?:[\w-]+ ){0,2}(?:report|biography) (?:about|on|of) (.{3,90})$/i.exec(job);
+  return named === null || /…$/.test(named[1]) ? null : VAGUE_WORDS.report.map((step) => step.replace("{topic}", tidy(named[1])));
+}
+
+// "Write a report about volcanoes. You must include a glossary." leaves one big job. It gets the same plan as when it is
+// typed on its own (vague-asks.js), then the other jobs and a last check. Null when there is no such plan.
+function withPlan(made) {
+  const isEnd = (step) => THE_END.some((end) => step.startsWith(end));
+  const jobs = made.filter((step) => !isEnd(step));
+  if (jobs.length === 0 || jobs.length > 2) {
+    return null;
+  }
+  for (const big of jobs.filter((step) => BIG_JOB.test(step))) {
+    const plan = vagueSteps(big) ?? reportPlan(big);
+    if (plan !== null && plan.length > 2) {
+      const end = made.filter(isEnd);
+      const aloud = plan.some((step) => /out loud/.test(step)); // the plan has the practice in it already
+      return [...plan, ...jobs.filter((step) => step !== big && !(aloud && /^Practice out loud/.test(step))), ...(end.length > 0 ? end : [WORDS.checkWork])];
+    }
+  }
+  return null;
+}
+
 // Steps for the pasted assignment.
 //   kind: the kind button the student tapped, or null. count: 3, 5 or 8. pick: the label of the choice they made.
 // Returns { steps, show } (show: how many to put on screen first), or { choice: [label, label] } when the
@@ -658,6 +686,10 @@ export function makeSteps(rawText, { kind = null, count, pick = null } = {}) {
   const isOwn = (text) => [...own].some((start) => start.length > 8 && text.startsWith(start));
   const fresh = flat.filter((step) => !step.text || isOwn(step.text) || !said.some((words) => step.text.toLowerCase().includes(words)));
   const made = fit(withoutRepeats(fresh.filter((step) => step.text && (step.text.split(" ").length > 1 || step.text.length > 8))), wanted + EXTRA).map((step) => step.text);
+  const planned = choice === null && work === null ? withPlan(made) : null;
+  if (planned !== null) {
+    return { steps: planned, show: Math.min(planned.length, wanted + EXTRA), kind };
+  }
   const small = choice !== null || made.length > 1 ? null : smallStart(rawText, made[0] ?? null);
   if (small !== null) {
     return vagueList(small, wanted, kind);
