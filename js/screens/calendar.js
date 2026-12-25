@@ -2,8 +2,10 @@
 // plus Day, Week and Month views (design/calendar.md, design/time-blocks.md). Saved only on this device.
 import { loadCalendarItems, saveCalendarItems, loadCompletionCounts, saveCompletionCounts } from "../storage.js";
 import { CLASS_LABEL_MAX, CLASS_LABEL_TITLE, CLASS_LABEL_HINT, classLine } from "../logic/class-label.js";
-import { GROUPS, CATEGORIES, groupItems, makeItem, makeEvent, isEvent, removeItem, parseDue, setStatus, completedItems, bucketFor } from "../logic/calendar.js";
+import { END_OF_DAY, GROUPS, CATEGORIES, groupItems, makeItem, makeEvent, isEvent, removeItem, parseDue, setStatus, completedItems, bucketFor } from "../logic/calendar.js";
 import { buildIcs } from "../logic/ics.js";
+import { GOOGLE_HINT, googleItemUrl } from "../logic/google-calendar.js";
+import { googleLink } from "../ui/google-link.js";
 import { addCompletion, removeCompletion, totals } from "../logic/counter.js";
 import { addDays, addMonths, splitWeek, monthGrid, itemsOnDay, eventsCovering, blockPlacement, hourLabels, mondayOf } from "../logic/views.js";
 import { confetti } from "../confetti.js";
@@ -215,9 +217,14 @@ function icsButton(item) {
   return b;
 }
 
+function calendarButtons(item) {
+  const url = googleItemUrl(item);
+  return url === null ? [icsButton(item)] : [icsButton(item), googleLink(url, item.title)];
+}
+
 function renderCalendarList() {
   if (calendarItems.length > 0) {
-    calendarBody.append(el("p", "Add to my phone's calendar saves a small file. Open it on your phone and your calendar app adds the item.", { class: "hint", id: "cal-ics-hint" }));
+    calendarBody.append(el("p", "Add to my phone's calendar saves a small file. Open it on your phone and your calendar app adds the item.", { class: "hint", id: "cal-ics-hint" }), el("p", GOOGLE_HINT, { class: "hint", id: "cal-google-hint" }));
   }
   const groups = groupItems(calendarItems, new Date());
   for (const group of GROUPS) {
@@ -244,7 +251,7 @@ function renderCalendarList() {
         row.append(linkList);
       }
       const actions = el("div", undefined, { class: "row-actions" });
-      actions.append(...statusButtons(item), icsButton(item), deleteButtons(item));
+      actions.append(...statusButtons(item), ...calendarButtons(item), deleteButtons(item));
       row.append(actions);
       list.append(row);
     }
@@ -259,7 +266,7 @@ function renderCalendarList() {
       const row = el("li", undefined, { tabindex: "-1", "data-id": trip.id });
       row.append(el("span", `${trip.title}, ${trip.start} to ${trip.end}${classTag(trip)}`), " ");
       const actions = el("div", undefined, { class: "row-actions" });
-      actions.append(icsButton(trip), deleteButtons(trip));
+      actions.append(...calendarButtons(trip), deleteButtons(trip));
       row.append(actions);
       tripList.append(row);
     }
@@ -424,7 +431,7 @@ export function openCalendarWith({ title, day }) {
   openCalendarScreen();
   const typed = readCalendarDraft() ?? calDraft;
   const busy = typed.title.trim() !== "" && typed.title !== title;
-  if (!busy) calDraft = { ...blankDraft(), title, day };
+  if (!busy) calDraft = { ...blankDraft(), title, day, time: END_OF_DAY };
   calFormOpen = true;
   renderCalendar(busy ? "You were already adding something here. Finish or clear it, then try again." : "", { resetDraft: true, focus: "#cal-title" });
 }

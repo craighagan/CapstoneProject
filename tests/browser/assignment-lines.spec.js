@@ -83,8 +83,31 @@ test("the main thing and a due date show; the date opens the calendar form fille
   await expect(page.locator("#cal-title")).toHaveValue("The final draft is due Monday");
   const day = await page.locator("#cal-day").inputValue();
   expect(new Date(`${day}T12:00`).getDay()).toBe(1);
+  await page.getByRole("button", { name: "Add to my calendar" }).click(); // a day is enough: it saves as it is
+  const item = page.locator("li[data-id]", { hasText: "The final draft is due Monday" });
+  await expect(item).toHaveCount(1);
+  await expect(item.getByRole("link", { name: /^Add to Google Calendar/ })).toHaveAttribute("href", new RegExp(`dates=${day.replace(/-/g, "")}%2F`));
   await page.getByRole("button", { name: "Back to home" }).first().click();
   await expect(page.locator("#steps li").first()).toBeVisible(); // the steps waited
+});
+
+test("Add to Google Calendar is a filled-in link in a new tab, and nothing is sent before it is pressed", async ({ page, context }) => {
+  const asked = [];
+  await context.route(/google\.com/, (route) => {
+    asked.push(route.request().url());
+    return route.fulfill({ body: "ok" });
+  });
+  await openSteps(page);
+  const link = page.locator("#requirements-dates a");
+  await expect(link).toHaveText("Add to Google Calendar");
+  await expect(page.locator("#requirements-dates")).toContainText("Google gets those when you press it");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  expect(asked).toEqual([]);
+  const opening = context.waitForEvent("page");
+  await link.click();
+  await (await opening).waitForLoadState();
+  expect(new URL(asked[0]).searchParams.get("text")).toBe("The final draft is due Monday");
+  await expect(page.locator("#steps li").first()).toBeVisible();
 });
 
 test("a due date never replaces something half typed in the calendar", async ({ page }) => {

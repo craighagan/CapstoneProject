@@ -753,3 +753,4 @@ Only on the branch `try-step-maker`.
 4. Press Start, then go home: the card says "Project, step 1 of N".
 5. Paste only "build an iphone app": no "What your assignment says" box.
 6. How I like to work: each question says "Question N of 4". In the bottom bar the Tab key stops once; arrow keys move between tabs.
+7. Beside the due date press **Add to Google Calendar**, signed in to Google: a new tab opens with "The final draft is due Monday", all day, on next Monday. Press Save and find it in Google Calendar. Do the same for an item in Plan that has a time: the time is right.

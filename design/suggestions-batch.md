@@ -7,7 +7,7 @@ Source: an outside review file (`capstone-improvement-suggestions.md`). Its rese
 ## What the student sees and does
 1. **Add as a step (Q1).** On "What your assignment says", each copied line has an **Add as a step** button. Pressing it puts that line, word for word, at the end of the steps. It then says **Added**, so a double press adds it once. The same button shows on each open line of **Check my steps against the assignment**.
 2. **The main thing (Q2).** If the pasted text starts with a task sentence ("Write...", "Complete..."), it shows once as "The main thing: ...". It is not shown if it is already in the list below it. "3-page" now counts as a size requirement.
-3. **Due dates (Q3).** For "due Monday", "due 11/30" or "due December 14", a quiet button `Put "..." on my calendar` opens the calendar's add form with the title and date filled in. The student changes anything and presses save. Nothing is saved for them. A weekday means the next one after today. At most 3 buttons.
+3. **Due dates (Q3).** For "due Monday", "due 11/30" or "due December 14", a quiet button `Put "..." on my calendar` opens the calendar's add form with the title and date filled in. The student changes anything and presses save. The time is filled in as 11:59 PM, because the form needs one; it goes to a phone or Google calendar as the whole day. Nothing is saved for them. A weekday means the next one after today. At most 3 buttons.
 4. **Pick-up card (Q8).** One line above the next step: "Essay, step 2 of 5".
 5. **Intake (Q10).** Each question says "Question 1 of 4". Only one Back to home is on a question screen (the top one).
 6. **Tab bar (A1).** One Tab stop for the whole bar (the selected tab); arrow keys move between tabs.

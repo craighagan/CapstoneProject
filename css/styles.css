@@ -413,6 +413,8 @@ input[type="checkbox"] {
 
 .row-actions, .delete-box { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .row-actions { margin-top: 0.4rem; }
+.google-link { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--accent); }
+#requirements-dates p { margin: 0.25rem 0; }
 #calendar-screen button.small { min-height: var(--tap); }
 #calendar-screen .view-bar button, #calendar-screen > div > button.primary { margin-top: 0; }
 #cal-open { margin: 0.75rem 0 0.25rem; }

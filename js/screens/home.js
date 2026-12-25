@@ -32,6 +32,8 @@ import { where } from "../ui/helpers.js";
 import { onOtherTabSaved } from "../other-tabs.js";
 import { openWorkScreen, stepListNode } from "./work.js";
 import { initStepsEditor, closeEditor, openFreshEditor, freshEditorOpen, editorDraft, addLineToEditor } from "./steps-editor.js";
+import { GOOGLE_HINT, googleDayUrl } from "../logic/google-calendar.js";
+import { googleLink } from "../ui/google-link.js";
 import { openCalendarWith } from "./calendar.js";
 import { MAX_STEPS, MAX_STEP_LENGTH } from "../logic/step-editor.js";
 import { ownStart, OWN_STEPS_HEADING, STARTER_STEPS_HEADING } from "../logic/own-steps.js";
@@ -222,16 +224,25 @@ function showRequirements(text) {
   const main = coreTask(cleaned);
   mainThing.textContent = main !== null && !lines.includes(main) ? `The main thing: ${main}` : "";
   mainThing.hidden = mainThing.textContent === "";
+  const dues = findDueDates(cleaned);
   dueDates.replaceChildren(
-    ...findDueDates(cleaned).map((due) => {
+    ...dues.map((due) => {
       const add = document.createElement("button");
       add.type = "button";
       add.className = "quiet";
       add.textContent = `Put "${due.title}" on my calendar`;
       add.addEventListener("click", () => openCalendarWith(due));
-      return add;
+      const row = document.createElement("p");
+      row.append(add, " ", googleLink(googleDayUrl(due), due.title));
+      return row;
     }),
   );
+  if (dues.length > 0) {
+    const hint = document.createElement("p");
+    hint.className = "hint";
+    hint.textContent = GOOGLE_HINT;
+    dueDates.append(hint);
+  }
   dueDates.hidden = dueDates.childElementCount === 0;
   requirementsBox.hidden = lines.length === 0 && mainThing.hidden && dueDates.hidden;
 }
