@@ -29,6 +29,17 @@ The line sorter is the part of AI that does fit: it chooses between three labels
 
 The optional AI helpers stay as they were. When one fails, the student now gets these steps.
 
+## Vague asks
+"Write an essay about the color blue" or "do my math homework" gives nothing to work from, and handing it back as a step helps nobody. `vague-asks.js` spots short asks like these and gives a small start instead (all wording in `VAGUE_WORDS`, `step-words.js`):
+- A broad topic: list 3 things, pick one, then write. The student picks the angle; the app never suggests one (rule 1).
+- No directions: find out what was assigned first.
+- Something in the way ("i dont get it", "my group wont answer", "left it at school"): that comes before the work.
+- A few words it can't place: write what you know about it, then find the directions.
+
+It shows exactly the number of steps the student picked, and a line asks for more details (`VAGUE_LINE`). It reads common slips ("abt", "tmrw", "reserch").
+
+Tested on 80 vague prompts written by an agent that had not seen the code (40 open, 40 locked in `vague-locked.json`). A blind judge compared the locked 40 with the starter steps, just before the last small fixes: new better 21, old better 10, same 9. New: 13 good, 17 OK, 10 wrong. Old: 0 good, 34 OK, 6 wrong. **So it helps more often, but also misses more often.** The judge's notes on an earlier version were used to improve it, so this is not a fully fresh score. Usual faults: the wrong kind of steps, or the student's odd wording put inside a step.
+
 ## How it is tested
 Other AI agents wrote 148 made-up assignments with the jobs each one asks for, without seeing the code. 98 are open (`tests/fixtures/step-maker/open.json`). 50 are locked (`locked.json`): **don't read them or fix cases in them**, because they show whether a change helps on assignments nobody tuned for. `tests/logic/step-maker.test.js` fails if a score falls.
 
@@ -36,8 +47,8 @@ Other AI agents wrote 148 made-up assignments with the jobs each one asks for, w
 |---|---|---|
 | Open: jobs found | 19% | 83% |
 | Open: lists with nothing missed and nothing wrong | 10% | 61% |
-| Locked: jobs found | 16% | 72% |
-| Locked: lists with nothing missed and nothing wrong | 10% | 40% |
+| Locked: jobs found | 16% | 71% |
+| Locked: lists with nothing missed and nothing wrong | 10% | 38% |
 
 Another agent, who didn't know which list was which, compared both lists for the 50 locked assignments. Close to the final version: new list better 30 times, old better 11, same 9. Average score 2.7 out of 5 against 2.1. It called 12 of the 50 new lists ready to use or nearly ready, and none of the old ones. **So it beats the starter steps, but most lists still need the student's edits.** The usual faults: a help step for the wrong kind of work, a title or fragment shown as a step, a requirement near the end left out.
 

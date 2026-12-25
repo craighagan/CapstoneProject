@@ -6,7 +6,7 @@ import { cleanPastedText, limitPaste } from "../logic/clean-text.js";
 import { KINDS, DEFAULT_STEP_COUNT, starterStepsFor, withTwoMinuteStart, showingLine } from "../logic/starter-steps.js";
 import { suggestKind, findRequirements } from "../logic/heuristics.js";
 import { makeSteps } from "../logic/step-maker.js";
-import { CHOICE_LINE, MADE_LINE } from "../logic/step-words.js";
+import { CHOICE_LINE, MADE_LINE, VAGUE_LINE } from "../logic/step-words.js";
 import { normalizeStepCount, DEFAULT_PICKED_COUNT } from "../logic/step-count.js";
 import { loadWork, loadParked, loadCourses, loadLookbackCardDate, saveLookbackCardDate, takeSkipLookbackClock, loadAbout, loadDeviceAi, loadDevicePicked, saveDevicePicked } from "../storage.js";
 import { courseFor, offerLine, offerButton } from "../logic/courses.js";
@@ -229,7 +229,7 @@ function showOwnSuggestions(text, note, pick = null) {
   ready.textContent = "";
   renderSteps(made === null ? pickedCount() : made.show); // the rest are under Show more steps
   showRequirements(text);
-  message.textContent = [note, made === null ? "" : MADE_LINE].filter((line) => line !== "").join(" ");
+  message.textContent = [note, made === null ? "" : made.vague ? VAGUE_LINE : MADE_LINE].filter((line) => line !== "").join(" ");
   openStepsPreview();
 }
 textBox.addEventListener("input", hideWorkChoice); // a question about old text goes away

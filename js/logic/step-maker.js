@@ -19,6 +19,7 @@ import {
 } from "./assignment-parts.js";
 import { sortLine } from "./line-sorter.js";
 import { WORDS, DOING_WORDS } from "./step-words.js";
+import { vagueSteps, smallStart, isBroad } from "./vague-asks.js";
 import { normalizeStepCount } from "./step-count.js";
 
 export const MAX_MADE_STEPS = 16;
@@ -219,13 +220,13 @@ function helpFor(kind, a, job) {
   }
   const full = a.thesis || kind === "essay" || kind === "research";
   return [
-    ...(a.pickTopic ? [say("pickTopic", {}, true)] : a.reads ? [] : [a.question ? say("firstAnswer", { question: a.question }, true) : a.topic ? say("knowTopic", { topic: a.topic }, true) : say("ownWords")]),
+    ...(a.pickTopic ? [say("pickTopic", {}, true)] : a.reads ? [] : [a.question ? say("firstAnswer", { question: a.question }, true) : isBroad(a.topic, job) ? [say("listThree", { topic: a.topic }, true), say("pickAngle", {}, true)] : a.topic ? say("knowTopic", { topic: a.topic }, true) : say("ownWords")].flat()),
     ...(a.reads && a.question ? [say("firstAnswer", { question: a.question }, true)] : []),
     ...sourceStep(a),
     ...(a.quotes || (full && a.fromText) ? [say("readQuotes", { n: (a.quotes ?? 2) + 1 }, true)] : []),
     say(full ? "thesis" : "mainIdea", {}, true),
     ...(full ? [say("outline")] : []),
-    say("draftOne"),
+    say("draftOne", {}, true), // "Draft the rest" makes no sense without it
     rest,
     ...(a.revises ? [say("revise", {}, true)] : []),
   ];
@@ -455,6 +456,10 @@ function onlyPicked(text, [first, second], picked) {
     : text.slice(0, from).replace(/\b(?:(?:either|an?|one|the|your)\s+)+$/i, "") + text.slice(to);
 }
 
+function vagueList(steps, wanted, kind) {
+  return steps === null ? null : { steps, show: Math.min(steps.length, wanted), kind, vague: true };
+}
+
 // Steps for the pasted assignment.
 //   kind: the kind button the student tapped, or null. count: 3, 5 or 8. pick: the label of the choice they made.
 // Returns { steps, show } (show: how many to put on screen first), or { choice: [label, label] } when the
@@ -473,10 +478,14 @@ export function makeSteps(rawText, { kind = null, count, pick = null } = {}) {
       ? pieces.map((piece, i) => (i === choice.cue ? { ...piece, text: onlyPicked(piece.text, choice.options, picked).replace(/\beither\s+/i, ""), chosen: true } : piece))
       : pieces.filter((_, i) => i !== choice.cue && !others.some((option) => option.pieces.includes(i)));
   }
+  const vague = choice === null ? vagueSteps(rawText) : null;
+  if (vague !== null) {
+    return vagueList(vague, wanted, kind);
+  }
   pieces = sorted(pieces);
   const jobs = pieces.filter((piece) => piece.label === "job");
   if (jobs.length === 0) {
-    return null;
+    return vagueList(smallStart(rawText), wanted, kind);
   }
 
   const a = detailsOf(pieces);
@@ -506,6 +515,9 @@ export function makeSteps(rawText, { kind = null, count, pick = null } = {}) {
   for (const { text, from } of clauses) {
     if (studied.has(from) && !beforeTest.has(text)) {
       continue; // study steps come at the end
+    }
+    if (work !== null && a.pickTopic && /^(?:pick|choose|select) (?:a|any|your|one) (?:topic|subject)$/i.test(text)) {
+      continue; // the help steps already say it
     }
     if (/^make sure(?:\s+(?:to|you|that))*$/i.test(text)) {
       continue; // it only leads into a list
@@ -646,5 +658,9 @@ export function makeSteps(rawText, { kind = null, count, pick = null } = {}) {
   const isOwn = (text) => [...own].some((start) => start.length > 8 && text.startsWith(start));
   const fresh = flat.filter((step) => !step.text || isOwn(step.text) || !said.some((words) => step.text.toLowerCase().includes(words)));
   const made = fit(withoutRepeats(fresh.filter((step) => step.text && (step.text.split(" ").length > 1 || step.text.length > 8))), wanted + EXTRA).map((step) => step.text);
+  const small = choice !== null || made.length > 1 ? null : smallStart(rawText, made[0] ?? null);
+  if (small !== null) {
+    return vagueList(small, wanted, kind);
+  }
   return made.length === 0 ? null : { steps: made, show: Math.min(made.length, wanted + EXTRA), kind };
 }

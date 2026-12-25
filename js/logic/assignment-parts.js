@@ -111,7 +111,9 @@ function numbersIn(list, skipped) {
 
 // Lists such as "p. 36 #1-23 odd", "pg. 248: 1-35 Odd", "questions 1 to 8". Each: { unit, page, numbers }.
 // rest: the text with the lists taken out.
-export function problemLists(text) {
+export function problemLists(given) {
+  // "pg 112 1-23 odd": the numbers after the page are problems, though nothing says so.
+  const text = given.replace(/\b(p|pg|page)\.?\s*(\d+)\s*[,:]?\s+(\d+\s*-\s*\d+\s+(?:odds?|evens?|all)\b)/gi, "$1. $2 #$3");
   const found = [];
   const skipped = [...text.matchAll(/\b(?:skip|except(?: for)?|omit|not)\s+(?:problems?|numbers?|questions?)?\s*#?(\d+)/gi)].map((match) => Number(match[1]));
   let rest = text.replace(/\b(?:skip|except(?: for)?|omit)\s+(?:problems?|numbers?|questions?)?\s*#?\d+(?:\s*(?:,|and|&)\s*#?\d+)*/gi, " ");

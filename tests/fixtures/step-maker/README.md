@@ -11,3 +11,5 @@ One case per line:
 - `unsure_ok`: true when falling back to the starter steps is fine.
 
 When you add real assignments, take out names, class links and anything else that points to a person. This repository is public.
+
+`vague-open.json` and `vague-locked.json`: 40 very short, unspecific asks each (`id`, `text`), with slips left in on purpose. The same rule holds: nobody reads the locked file.

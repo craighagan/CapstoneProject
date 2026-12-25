@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { CHOICE_LINE, MADE_LINE } from "../../js/logic/step-words.js";
+import { CHOICE_LINE, MADE_LINE, VAGUE_LINE } from "../../js/logic/step-words.js";
 
 const ASSIGNMENT = [
   "Your task:",
@@ -119,4 +119,18 @@ test("changing the text takes the which-one question away", async ({ page }) => 
   await expect(page.getByText(CHOICE_LINE)).toBeVisible();
   await page.getByLabel("Assignment text").fill("Read chapter 4.");
   await expect(page.getByText(CHOICE_LINE)).toBeHidden();
+});
+
+// A vague ask: small first steps, only as many as picked, and a line that asks for more details.
+test("a vague ask gets a small start and a line that asks for more details", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Assignment text").fill("write an essay about the color blue");
+  await page.getByRole("button", { name: "Essay" }).click();
+  await page.getByLabel("3 steps").check();
+  await page.getByRole("button", { name: "Suggest some to start" }).click();
+  await expect(page.locator("#steps li")).toHaveCount(3);
+  await expect(page.locator("#steps li").first()).toHaveText("List 3 things you know or wonder about the color blue");
+  await expect(page.locator("#message")).toHaveText(VAGUE_LINE);
+  await page.getByRole("button", { name: "Show more steps" }).click();
+  await expect(page.locator("#steps")).toContainText("Write the rest");
 });
