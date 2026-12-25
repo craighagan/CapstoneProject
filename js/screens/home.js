@@ -571,7 +571,7 @@ function refreshAiStatus() {
     aiStatus.textContent = STEPS_WITH_AI;
     aiPrivacy.textContent = "It runs inside this browser. Your text stays on this device.";
   } else if (helperReady) {
-    aiPrivacy.textContent = `Suggest some to start sends ${sentWords()} to the AI service ${where(current)}. Don't paste your name or anything private.`;
+    aiPrivacy.textContent = `Suggest some to start sends ${sentWords()} to the AI service ${where(current)}. Don't paste your name or anything private. Suggestions come from an AI, not a person. The app keeps your work only on this device.`;
     if (lastTimeSteps().length > 0) {
       aiPrivacy.textContent += ` The steps you used last time for ${courseFor(loadCourses(), classInput.value).label} are sent too.`;
     }

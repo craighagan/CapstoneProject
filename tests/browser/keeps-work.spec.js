@@ -194,6 +194,8 @@ test("the line under the AI box names everything that is sent", async ({ page })
   await page.goto("/");
   await withHelper(page);
   await expect(page.locator("#ai-privacy")).toContainText("sends this text and the kind of work to");
+  // DECISIONS T6: always said where text goes to an AI.
+  await expect(page.locator("#ai-privacy")).toContainText("Suggestions come from an AI, not a person. The app keeps your work only on this device.");
   await page.getByLabel("Class (optional)").fill("Biology");
   await expect(page.locator("#ai-privacy")).toContainText("this text, the kind of work and the class to");
   await page.evaluate(async () => (await import("/js/storage.js")).saveAbout({ how: "tiny steps", example: "", on: true }));
