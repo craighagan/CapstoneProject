@@ -1,0 +1,48 @@
+# Checks the iPhone app on a GitHub Mac: format, logic tests, and that the app and its UI tests compile.
+# It signs nothing, uploads nothing and uses no secrets. The UI tests are not run here: checks/check.sh on a Mac does that.
+name: iPhone check
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["ios/**", ".github/workflows/ios-check.yml"]
+
+concurrency:
+  group: ios-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show tool versions
+        run: xcodebuild -version && swift --version
+
+      # Each check runs even when an earlier one failed, so one run shows every problem.
+      - name: Format
+        run: find FocusKit/Sources FocusKit/Tests App -name '*.swift' -print0 | xargs -0 xcrun swift-format lint --strict --configuration .swift-format
+
+      - name: Logic tests
+        if: always()
+        working-directory: ios/FocusKit
+        run: |
+          swift build
+          swift test
+
+      - name: The app and its UI tests compile
+        if: always()
+        run: |
+          xcodebuild build-for-testing -project App/FocusApp.xcodeproj -scheme FocusApp -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO \
+            > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -40; tail -n 15 "$RUNNER_TEMP/build.log"; exit 1; }
+          echo "Compiled."
