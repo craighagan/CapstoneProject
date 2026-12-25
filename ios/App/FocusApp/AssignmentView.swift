@@ -144,6 +144,21 @@ struct AssignmentView: View {
             .accessibilityIdentifier("ai-note")
         }
 
+        if let choice = planner.workChoice {
+          VStack(alignment: .leading, spacing: Theme.Space.small) {
+            Text(verbatim: choice.line)
+              .font(Theme.Typography.body)
+              .foregroundStyle(Theme.Palette.ink)
+            ForEach(choice.options, id: \.self) { option in
+              Button(option) { planner.chooseWork(option) }
+                .buttonStyle(QuietButtonStyle())
+                .accessibilityIdentifier("work-choice-\(option)")
+            }
+          }
+          .accessibilityElement(children: .contain)
+          .accessibilityIdentifier("work-choice")
+        }
+
         if planner.wouldReplaceSteps {
           Button(Words.backToMySteps) { planner.backToEditor() }
             .buttonStyle(LinkButtonStyle())

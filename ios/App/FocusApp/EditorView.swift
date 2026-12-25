@@ -19,7 +19,7 @@ struct EditorView: View {
             planner.draft.fromAI
               ? (planner.draft.aiClass.map(Words.aiSuggestedFromClass) ?? Words.aiSuggestedLabel)
               : (planner.draft.reusedFromClass != nil
-                ? Words.fromLastTimeLabel : Words.suggestedBy)
+                ? Words.fromLastTimeLabel : planner.madeLine ?? Words.suggestedBy)
           )
           .font(Theme.Typography.small)
           .foregroundStyle(Theme.Palette.quiet)

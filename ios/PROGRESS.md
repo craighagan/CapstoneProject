@@ -4,6 +4,8 @@ Read this first in any session. It is the memory between sessions. Rewrite it ea
 
 **As of 2026-11-26, build 25 (`CURRENT_PROJECT_VERSION = 25`).** Build 24 is installed on the parent's iPhone and iPad. Build 25 (the same app code, build number bumped) is archived as `Bens Steps 0.1 (25).xcarchive` in Organizer and waits for the parent to upload it to TestFlight (use the stable Xcode, not the beta). Everything is pushed to the `craighagan` fork (never `origin`). Last full check: ALL CHECKS PASSED (683 unit tests plus UI tests, 0 skipped).
 
+**STEPS1, steps made from the assignment (2026-12-25, draft, branch `try-step-maker`, NOT compiled or run):** see `design/slices/STEPS1-step-maker.md`. Next: run `checks/check.sh` on the Mac, fix what it finds, then gates 2 and 3 and Ben's go-ahead.
+
 **TestFlight from GitHub (2026-12-17, parent's request, not yet run):** `.github/workflows/testflight.yml` plus `release/TESTFLIGHT-SETUP.md` and public pages in `release/pages/`. Needs the parent's three GitHub secrets and four page placeholders; see that file. No app code changed.
 
 **Latest (2026-11-27, not yet in a build):** minimum iOS lowered to 18.0 (OLD1). Earlier, small-screen editor fix (SMALL1): tips card collapsed by default and Check my steps moved below the steps, so the first step's controls clear the Start bar on the iPhone 11 and SE simulators. Full check passed. Next build number is 26. An iPhone 11 and an iPhone SE simulator (iOS 26.5) exist for testing. Other sessions are working on the web app in the repository root; leave those files alone.
