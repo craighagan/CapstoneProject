@@ -161,8 +161,9 @@ test("Delete everything removes the saved assignment", async ({ page }) => {
   await startWork(page);
   await openScreen(page, "Me and my data");
   await page.getByRole("button", { name: /Delete everything/ }).first().click();
+  const reloaded = page.waitForEvent("load"); // the app starts again after deleting: look only once it has
   await page.getByRole("button", { name: /Yes, delete everything/i }).click();
-  await page.waitForLoadState();
+  await reloaded;
   const left = await page.evaluate(() => Object.keys(globalThis.localStorage).filter((k) => k.startsWith("focusapp")));
   expect(left.join(",")).not.toContain("focusapp.v1,");
   const stored = await page.evaluate((key) => globalThis.localStorage.getItem(key), STORAGE_KEY);
