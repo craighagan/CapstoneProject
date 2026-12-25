@@ -24,12 +24,14 @@ public final class PlannerModel {
   public var stepMaker: any StepMaking = NoStepMaker()
   /// Two or more kinds of work the assignment offers, waiting for the student to say which.
   public private(set) var workChoice: WorkChoice?
-  /// Where the steps came from, when the step maker made them. Memory only.
-  public private(set) var madeLine: String?
+  /// Where the steps came from, when the step maker made them.
+  public var madeLine: String? { draft.madeLine }
   /// A calm line about what the AI did (for example, that starter steps were used instead).
   public private(set) var aiNote: String?
   /// The AI is working on a suggestion.
   public private(set) var thinking = false
+  /// Goes up with each request and on `reset`, so only the newest request may change anything.
+  private var aiRun = 0
   /// The split-nudge question move. Nil means no AI, so no Ask me a question link.
   public var nudgeMove: CoachMove?
   /// The label of the student's own AI service when it is the one in use. Set by the app model.
@@ -97,7 +99,7 @@ public final class PlannerModel {
     thinking = false
     showEmptyNote = false
     workChoice = nil
-    madeLine = nil
+    aiRun += 1  // a reply still on its way is dropped
   }
 
   // MARK: Assignment
@@ -196,6 +198,8 @@ public final class PlannerModel {
     forgetNudges()
     for text in chosen { append(text) }
     draft.fromAI = false
+    draft.mixedAI = false
+    draft.madeLine = nil
     draft.aiClass = nil
     // The student did not write these this time, so What I did counts them as suggested.
     draft.suggested = true
@@ -222,8 +226,8 @@ public final class PlannerModel {
       return false
     }
     workChoice = nil
-    madeLine = nil
     let chosen: [String]
+    var made: String?
     let text = PastedText.clean(draft.text)
     switch stepMaker.make(from: text, kindId: draft.kindId, count: draft.stepCount, pick: pick) {
     case .choice(let options, let line):
@@ -231,7 +235,7 @@ public final class PlannerModel {
       return false
     case .steps(let steps, let show, let line):
       chosen = steps.prefix(show).map { Text.cut($0, to: content.limits.stepLength) }
-      madeLine = line
+      made = line
     case nil:
       let all = StarterSteps.steps(
         for: draft.kindId, pastedText: text, in: content, chunkCount: draft.stepCount)
@@ -242,6 +246,8 @@ public final class PlannerModel {
     draft.nudgeDismissed = []
     forgetNudges()
     draft.fromAI = false
+    draft.mixedAI = false
+    draft.madeLine = made
     draft.aiClass = nil
     draft.reusedFromClass = nil
     draft.suggested = true
@@ -271,6 +277,9 @@ public final class PlannerModel {
       return
     }
     thinking = true
+    aiRun += 1
+    let run = aiRun
+    let asked = draft
     let kindLabel = content.kinds.first { $0.id == draft.kindId }?.label ?? "Something else"
     let course = draft.course
     let lines = recordLines(course)
@@ -278,7 +287,18 @@ public final class PlannerModel {
       assignment: PastedText.clean(draft.text), kindLabel: kindLabel, count: draft.stepCount,
       facts: lines.map { CoachText.fact($0.kind.rawValue, $0.text, content: content) },
       about: aboutWork())
+    guard run == aiRun else { return }  // Delete everything, or a newer request
     thinking = false
+    // The student may have typed steps, gone back to theirs, or changed the assignment while the AI
+    // was thinking. What they did stays, and the reply is not used.
+    guard draft.stage == asked.stage, draft.text == asked.text, draft.steps == asked.steps else {
+      if case .trustedAdult = outcome {
+        aiNote = content.safety.line
+      } else if draft.stage == .assignment, !draft.text.isEmpty, draft.text != asked.text {
+        aiNote = Words.stoppedForChange
+      }
+      return
+    }
     switch outcome {
     case .steps(let steps):
       // The label names a class only when that class's kept steps were sent and AI steps are used.
@@ -305,12 +325,21 @@ public final class PlannerModel {
     let have = draft.steps.map { Text.trimmed($0.text) }
     if useAI(), let coach, coach.isAvailable {
       thinking = true
+      aiRun += 1
+      let run = aiRun
+      let asked = draft
       let lines = recordLines(draft.course)
       let outcome = await coach.idea(
         assignment: PastedText.clean(draft.text), kindLabel: kindLabel, stepsSoFar: have,
         facts: lines.map { CoachText.fact($0.kind.rawValue, $0.text, content: content) },
         about: aboutWork())
+      guard run == aiRun else { return }
       thinking = false
+      // An idea for another assignment or another screen is not shown.
+      guard draft.stage == asked.stage, draft.text == asked.text else {
+        if case .trustedAdult = outcome { aiNote = content.safety.line }
+        return
+      }
       switch outcome {
       case .idea(let text):
         idea = Idea(text: text, fromAI: true)
@@ -341,7 +370,10 @@ public final class PlannerModel {
     self.idea = nil
     if addSaid(idea.text) {
       draft.suggested = true
-      if idea.fromAI { draft.fromAI = true }
+      if idea.fromAI {
+        if !draft.fromAI { draft.mixedAI = true }
+        draft.fromAI = true
+      }
     }
     persist()
   }
@@ -365,6 +397,8 @@ public final class PlannerModel {
     for text in chosen { append(text) }
     if let kindId, content.kinds.contains(where: { $0.id == kindId }) { draft.kindId = kindId }
     draft.fromAI = true
+    draft.mixedAI = false
+    draft.madeLine = nil
     draft.aiClass = nil
     draft.reusedFromClass = nil
     draft.suggested = true
@@ -385,12 +419,13 @@ public final class PlannerModel {
     draft.nudgeDismissed = []
     forgetNudges()
     draft.fromAI = false
+    draft.mixedAI = false
     draft.aiClass = nil
     draft.suggested = false
     draft.reusedFromClass = nil
+    draft.madeLine = nil
     idea = nil
     workChoice = nil
-    madeLine = nil
     draft.stage = .saying
     showEmptyNote = false
     persist()

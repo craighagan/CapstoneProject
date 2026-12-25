@@ -44,6 +44,8 @@ public final class AppModel {
   /// The student asked for a new assignment (or the app reopened with one half planned).
   public private(set) var planning: Bool
   public private(set) var saveNote: String?
+  /// Files whose newest contents could not be written, by name.
+  private var unsaved: Set<String> = []
   public private(set) var settings: Settings
   /// The student chose "Use these as my steps": the screen should show Today (the editor).
   public var showToday = false
@@ -390,8 +392,13 @@ public final class AppModel {
   public func park(_ words: String) -> Bool {
     let text = Text.trimmed(words)
     guard !text.isEmpty else { return false }
+    let hadUnsaved = unsaved.contains(ParkedThoughts.fileName)
     parked.items.insert(ParkedThought(text: text, date: clock.now), at: 0)
-    save(parked)
+    guard save(parked) else {
+      parked.items.removeFirst()  // never shown as saved; the words stay in the student's box
+      if !hadUnsaved { forgetFailure(of: ParkedThoughts.fileName) }
+      return false
+    }
     return true
   }
 
@@ -399,8 +406,13 @@ public final class AppModel {
   public func saveRecall(_ words: String, stepId: Int?) -> Bool {
     let text = Text.trimmed(words)
     guard !text.isEmpty else { return false }
+    let hadUnsaved = unsaved.contains(RecallAnswers.fileName)
     recall.items.insert(RecallAnswer(stepId: stepId, answer: text, date: clock.now), at: 0)
-    save(recall)
+    guard save(recall) else {
+      recall.items.removeFirst()
+      if !hadUnsaved { forgetFailure(of: RecallAnswers.fileName) }
+      return false
+    }
     return true
   }
 
@@ -477,6 +489,7 @@ public final class AppModel {
     ladders = [:]
     lastTap = nil
     saveNote = nil
+    unsaved = []
     welcomeLine = Pickup.line(savedOn: nil, now: clock.now, in: content)
     planner.reset()
     talk.reset()
@@ -495,12 +508,22 @@ public final class AppModel {
   private func save<Value: Storable>(_ value: Value) -> Bool {
     do {
       try store.save(value)
-      saveNote = nil
+      unsaved.remove(Value.fileName)
+      // Saving one file does not hide that another one still isn't saved.
+      if unsaved.isEmpty { saveNote = nil }
       return true
     } catch {
+      unsaved.insert(Value.fileName)
       saveNote = Words.couldNotSave
       return false
     }
+  }
+
+  /// The change that could not be saved was taken back, so memory and the file agree again. The
+  /// screen that asked says what happened.
+  private func forgetFailure(of name: String) {
+    unsaved.remove(name)
+    if unsaved.isEmpty { saveNote = nil }
   }
 
   // MARK: What the learner record keeps

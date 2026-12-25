@@ -319,7 +319,7 @@ Not yet done by anyone: the browser tests for this slice were not run.
 3. Tick "Also put my saved chats in the copy" (after saving a chat) and save again: the file now has a `chats` list. The box starts unticked each time.
 4. Press **Delete everything**, then **No, keep it**: nothing is deleted. Press it again, then **Yes, delete everything**: "Everything is deleted from this device." Home is empty, My profile has no goal, and Settings has no AI helpers. Nothing at all is saved in the browser right after the delete (the weekly look-back date starts again on your next visit).
 5. Under Load a copy choose the file from step 2: it lists what it holds as counts (no text), including "answers about how long a step felt" if you had answered any,, and says it replaces what is saved. Press **No, keep what I have**: nothing changes. Choose it again and press **Yes, replace what is saved**: "Your copy is loaded." and the goal and thought are back.
-6. Choose a file that is not a copy (a photo, a text file, or a copy edited so it is no longer JSON): a plain message and "Nothing was changed." Try a very big file (over 2 MB): "too big". Check the data is still there each time.
+6. Choose a file that is not a copy (a photo, a text file, or a copy edited so it is no longer JSON): a plain message and "Nothing was changed." Try a very big file (over 20 MB): "too big". Check the data is still there each time.
 7. Edit a copy so a thought reads `<b>hi</b>` and load it: it shows as plain text in What the app remembers.
 8. Refresh the page in the middle of the Delete or Load question: nothing was deleted or replaced.
 9. Check at phone width and with the keyboard only (the chosen file's result takes focus). Check no line says "wrong", "missed" or "score".

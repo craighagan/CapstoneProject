@@ -21,6 +21,7 @@ struct ChatScreen: View {
   @State private var showingChats = false
   @State private var hints: LadderModel?
   @State private var began = false
+  @State private var replacing = false
 
   private var talk: ChatModel { model.talk }
 
@@ -105,9 +106,18 @@ struct ChatScreen: View {
             .id(turn.id)
           }
           if !talk.offeredSteps.isEmpty {
-            Button(Words.talkUseSteps) { talk.useAsSteps() }
-              .buttonStyle(QuietButtonStyle())
-              .accessibilityIdentifier("talk-use-steps")
+            Button(Words.talkUseSteps) {
+              // Ask first, as the assignment screen does: no steps are replaced silently.
+              if model.planner.wouldReplaceSteps { replacing = true } else { talk.useAsSteps() }
+            }
+            .buttonStyle(QuietButtonStyle())
+            .accessibilityIdentifier("talk-use-steps")
+            .confirmationDialog(
+              Words.replaceTitle, isPresented: $replacing, titleVisibility: .visible
+            ) {
+              Button(Words.replaceKeep) {}
+              Button(Words.replaceWithThese) { talk.useAsSteps() }
+            }
           }
           if let note = talk.saveNote {
             Text(note).font(Theme.Typography.small).foregroundStyle(Theme.Palette.quiet)

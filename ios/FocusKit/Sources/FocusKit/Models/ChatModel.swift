@@ -356,7 +356,7 @@ public final class ChatModel {
       serviceNote = event == .busy ? Words.ownAIBusy : Words.ownAIKeyNotAccepted
       turns.removeLast()
       if let last = turns.last, last.role == .user {
-        draft = last.text
+        giveBack(last.text)
         turns.removeLast()
       }
       finishRun()
@@ -364,11 +364,16 @@ public final class ChatModel {
       availability = reason
       turns.removeLast()
       if let last = turns.last, last.role == .user {
-        draft = last.text
+        giveBack(last.text)
         turns.removeLast()
       }
       finishRun()
     }
+  }
+
+  /// The unanswered message goes back in the box, in front of anything typed while waiting.
+  private func giveBack(_ words: String) {
+    draft = Text.trimmed(draft).isEmpty ? words : words + "\n" + draft
   }
 
   /// Adds one to the count for what the student saw. The trusted-adult line is not counted. A

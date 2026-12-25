@@ -27,6 +27,8 @@ public final class DictationModel {
   public private(set) var state: State = .idle
   /// What the text box should hold, while and after listening: what was there before, then the words.
   public private(set) var liveText: String?
+  /// Which button started listening. Only that button's box takes the words.
+  public private(set) var owner: UUID?
   /// A calm line to show under the button, if any.
   public private(set) var note: String?
   /// Called just before the microphone goes on, so the app can stop speaking first.
@@ -71,7 +73,7 @@ public final class DictationModel {
   }
 
   /// The student pressed the button down.
-  public func pressDown(existing: String) async {
+  public func pressDown(existing: String, owner: UUID? = nil) async {
     if state == .listening {
       swallowUp = true
       stop()
@@ -83,6 +85,7 @@ public final class DictationModel {
     sticky = false
     cancelStart = false
     base = existing
+    self.owner = owner
     note = nil
     state = .starting
     let availability = await input.availability()
@@ -117,11 +120,11 @@ public final class DictationModel {
   }
 
   /// For VoiceOver and keyboards: one activation starts, the next stops.
-  public func toggle(existing: String) async {
+  public func toggle(existing: String, owner: UUID? = nil) async {
     if state == .listening {
       stop()
     } else {
-      await pressDown(existing: existing)
+      await pressDown(existing: existing, owner: owner)
       sticky = true
     }
   }
@@ -164,6 +167,14 @@ public final class DictationModel {
     state = .idle
     liveText = nil
     note = nil
+  }
+
+  /// The box that started listening went away, or its words were added or sent. The microphone goes
+  /// off, and words that come after are for no box.
+  public func release(owner: UUID) {
+    guard self.owner == owner else { return }
+    self.owner = nil
+    appWentToBackground()
   }
 
   /// The app left the front. Listening stops at once; words so far stay.

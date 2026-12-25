@@ -175,6 +175,8 @@ public enum Words {
   public static let doneLinePrompt = "How will I know it's done?"
   public static let noSteps = "Add a step first."
   public static let startButton = "Start"
+  public static let couldNotSaveWords =
+    "That couldn't be saved just now. Your words are still in the box."
   public static let couldNotSave =
     "That couldn't be saved just now. Your steps are still on screen."
 
@@ -264,6 +266,7 @@ public enum Words {
   public static let replaceTitle = "You already have steps here."
   public static let replaceKeep = "Keep my steps"
   public static let replaceGo = "Make new ones"
+  public static let replaceWithThese = "Use these instead"
 }
 
 extension Words {

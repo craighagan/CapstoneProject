@@ -11,28 +11,39 @@ struct EditorView: View {
   /// The "What your assignment says" card starts collapsed every time. Not saved.
   @State private var linesOpen = false
 
+  /// Whether an AI made the steps, in bold.
+  private var sourceLine: String {
+    if planner.draft.mixedAI { return Words.someFromAI }
+    return planner.draft.fromAI ? Words.madeByAI : Words.madeWithoutAI
+  }
+
+  /// The smaller line under it.
+  private var sourceNote: String {
+    if planner.draft.mixedAI { return Words.someFromAINote }
+    if planner.draft.fromAI {
+      return planner.draft.aiClass.map(Words.aiSuggestedFromClass) ?? Words.aiSuggestedLabel
+    }
+    if planner.draft.reusedFromClass != nil { return Words.fromLastTimeLabel }
+    return planner.madeLine ?? Words.suggestedBy
+  }
+
   var body: some View {
     List {
       Section {
         VStack(alignment: .leading, spacing: Theme.Space.tiny) {
           if planner.draft.suggested, planner.draft.reusedFromClass == nil {
-            Text(planner.draft.fromAI ? Words.madeByAI : Words.madeWithoutAI)
+            Text(sourceLine)
               .font(Theme.Typography.body.bold())
               .foregroundStyle(Theme.Palette.ink)
               .accessibilityIdentifier("steps-source")
           }
-          Text(
-            planner.draft.fromAI
-              ? (planner.draft.aiClass.map(Words.aiSuggestedFromClass) ?? Words.aiSuggestedLabel)
-              : (planner.draft.reusedFromClass != nil
-                ? Words.fromLastTimeLabel : planner.madeLine ?? Words.suggestedBy)
-          )
-          .font(Theme.Typography.small)
-          .foregroundStyle(Theme.Palette.quiet)
-          .accessibilityIdentifier(
-            planner.draft.fromAI
-              ? "ai-label"
-              : (planner.draft.reusedFromClass != nil ? "last-time-label" : "starter-label"))
+          Text(sourceNote)
+            .font(Theme.Typography.small)
+            .foregroundStyle(Theme.Palette.quiet)
+            .accessibilityIdentifier(
+              planner.draft.fromAI
+                ? "ai-label"
+                : (planner.draft.reusedFromClass != nil ? "last-time-label" : "starter-label"))
           if let note = planner.aiNote {
             Text(verbatim: note).font(Theme.Typography.small).foregroundStyle(Theme.Palette.quiet)
           }
