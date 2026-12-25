@@ -55,7 +55,7 @@ test("a device that can't run an AI says so, offers no button, and the paste scr
   await expect(page.locator("#device-ai-line")).toHaveText("This device can't run an AI here. The built-in steps work the same.");
   await expect(page.getByRole("button", { name: "Turn it on" })).toHaveCount(0);
   await page.getByRole("button", { name: "Back to home", exact: true }).click();
-  await expect(page.locator("#ai-box")).toBeHidden();
+  await expect(page.locator("#ai-privacy")).toBeHidden();
   await suggest(page);
   await expect(page.locator("#steps li").first()).toBeVisible(); // the built-in steps
 });
@@ -69,12 +69,11 @@ test("Chrome's AI: off until turned on, then Suggest uses it, with the small-mod
   await openSettings(page);
   await expect(page.getByRole("button", { name: "Turn it on" })).toBeVisible();
   await page.getByRole("button", { name: "Back to home", exact: true }).click();
-  await expect(page.locator("#ai-box")).toBeHidden(); // off at the start
+  await expect(page.locator("#ai-privacy")).toBeHidden(); // off at the start
 
   await turnOn(page);
-  await expect(page.locator("#ai-box")).toBeVisible();
-  await expect(page.locator("#ai-use-label")).toHaveText("Use the AI on this device to suggest steps");
-  await expect(page.locator("#ai-status")).toHaveText("Using: the AI on this device");
+  await expect(page.locator("#ai-privacy")).toBeVisible();
+  await expect(page.locator("#ai-status")).toHaveText("On: an AI suggests your steps.");
   await expect(page.locator("#ai-privacy")).toHaveText("It runs inside this browser. Your text stays on this device.");
   await expect(page.locator("#paste-hint")).toHaveText("Paste the instructions or what you have to do. This stays on your device.");
 
@@ -90,7 +89,6 @@ test("Chrome's AI: off until turned on, then Suggest uses it, with the small-mod
 
   // A refresh keeps the setting.
   await page.reload();
-  await expect(page.locator("#ai-use-label")).toHaveText("Use the AI on this device to suggest steps");
   // Unticked: the built-in steps, and the AI is not asked.
   await page.locator("#ai-use").uncheck();
   await suggest(page);
@@ -132,7 +130,7 @@ test("turning it off hides the tick box, and a double click on Turn it on asks o
   await page.getByRole("button", { name: "Turn it off" }).click();
   await expect(page.locator("#device-ai-status")).toHaveText("Off.");
   await page.getByRole("button", { name: "Back to home", exact: true }).click();
-  await expect(page.locator("#ai-box")).toBeHidden();
+  await expect(page.locator("#ai-privacy")).toBeHidden();
 });
 
 test("the copied library loads from this server under the page rule, and no model is fetched until asked", async ({ page }) => {
@@ -166,7 +164,7 @@ test("alongside an AI helper: the menu offers the AI on this device, picks it af
   const menu = page.getByLabel("Which AI helper?");
   await expect(menu).toHaveValue("device-ai");
   await expect(menu.locator("option")).toHaveText(["Helper", "AI on this device"]);
-  await expect(page.locator("#ai-status")).toHaveText("Using: the AI on this device");
+  await expect(page.locator("#ai-status")).toHaveText("On: an AI suggests your steps.");
   await suggest(page);
   await expect(page.locator("#message")).toHaveText("Suggested by the AI on this device. Change anything you like.");
   expect(await page.evaluate(() => globalThis.__prompts.length)).toBe(1);
@@ -174,18 +172,17 @@ test("alongside an AI helper: the menu offers the AI on this device, picks it af
 
   // Switch to the helper: Suggest goes to it, and the choice survives a reload.
   await menu.selectOption("Helper");
-  await expect(page.locator("#ai-status")).toHaveText("Using: Helper");
-  await expect(page.locator("#ai-use-label")).toHaveText("Use Helper to suggest steps");
+  await expect(page.locator("#ai-choice option:checked")).toHaveText("Helper");
   await page.getByRole("button", { name: "Suggest some to start" }).click();
   await expect(page.locator("#message")).toContainText("Suggested by an AI");
   expect(seen.chat).toHaveLength(1);
   await page.reload();
   await expect(page.getByLabel("Which AI helper?")).toHaveValue(/^(?!device-ai)/);
-  await expect(page.locator("#ai-status")).toHaveText("Using: Helper");
+  await expect(page.locator("#ai-choice option:checked")).toHaveText("Helper");
 
   // And back to the device.
   await page.getByLabel("Which AI helper?").selectOption("AI on this device");
-  await expect(page.locator("#ai-status")).toHaveText("Using: the AI on this device");
+  await expect(page.locator("#ai-status")).toHaveText("On: an AI suggests your steps.");
 });
 
 // A stand-in whose reply depends on the message, recording every session's opening prompts and message.

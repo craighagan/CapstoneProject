@@ -15,7 +15,7 @@ test("Suggest steps shows steps labelled as AI with the host, and the key stays 
   await addOther(page);
   await page.getByRole("button", { name: "Back to home", exact: true }).click();
   await pasteAndPick(page);
-  await expect(page.locator("#ai-privacy")).toContainText("the AI service ai.example.test to suggest steps");
+  await expect(page.locator("#ai-privacy")).toContainText("the AI service ai.example.test");
   await page.getByRole("button", { name: "Suggest some to start" }).click();
   await expect(page.locator("#message")).toContainText("Suggested by an AI: ai.example.test");
   await expect(page.locator("#steps li").first()).toHaveText("Read two sources about rivers");
@@ -57,33 +57,38 @@ test("a double click on Suggest sends one request", async ({ page }) => {
   expect(seen.chat.length - before).toBe(1);
 });
 
-// With no ready helper there is no tick box, and Suggest some to start gives the built-in steps.
-test("with no ready helper, Suggest some to start gives the built-in steps and no AI box", async ({ page }) => {
+// With no ready helper the switch says so, and Suggest some to start gives the built-in steps.
+test("with no ready helper, Suggest some to start gives the built-in steps", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("#ai-box")).toBeHidden();
+  await expect(page.locator("#ai-use")).toBeVisible();
+  await expect(page.locator("#ai-status")).toContainText("No AI is ready");
+  await expect(page.locator("#ai-privacy")).toBeHidden();
   await pasteAndPick(page);
   await page.getByRole("button", { name: "Suggest some to start" }).click();
   await expect(page.locator("#steps li").first()).toBeVisible();
   await expect(page.locator("#message")).not.toContainText("Suggested by an AI");
 });
 
-// The notice and tick box come before the button, and unticking means nothing is sent.
-test("the tick box sits above the button, and unticking sends nothing and gives built-in steps", async ({ page }) => {
+// The switch is at the top, and turning it off means nothing is sent.
+test("the switch sits above the assignment, and turning it off sends nothing and gives built-in steps", async ({ page }) => {
   const seen = await standIn(page, { content: "Read the first part\nWrite one line" });
   await openSettings(page);
   await addOther(page);
   await page.getByRole("button", { name: "Back to home", exact: true }).click();
   await pasteAndPick(page);
   const box = await page.locator("#ai-use").boundingBox();
-  const button = await page.getByRole("button", { name: "Suggest some to start" }).boundingBox();
-  expect(box.y).toBeLessThan(button.y);
-  await expect(page.locator("#ai-privacy")).toContainText("pressing Suggest some to start sends this text");
+  const text = await page.locator("#assignment-text").boundingBox();
+  expect(box.y).toBeLessThan(text.y);
+  await expect(page.locator("#ai-privacy")).toContainText("Suggest some to start sends this text");
   await expect(page.locator("#ai-use")).toBeChecked();
 
   const before = seen.chat.length;
-  await expect(page.locator("#paste-hint")).toContainText("except when you use the AI helper");
+  await expect(page.locator("#paste-hint")).toContainText("except when you use an AI");
   await page.locator("#ai-use").uncheck();
   await expect(page.locator("#paste-hint")).not.toContainText("except");
+  await expect(page.locator("#ai-status")).toHaveText("Off: steps come from your assignment, with no AI.");
+  await expect(page.locator("#ai-privacy")).toBeHidden();
+  await expect(page.locator("#ai-choice-row")).toBeHidden();
   await page.getByRole("button", { name: "Suggest some to start" }).click();
   await expect(page.locator("#steps li").first()).toBeVisible();
   await expect(page.locator("#steps li").first()).not.toHaveText("Read the first part");

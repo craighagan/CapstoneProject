@@ -9,7 +9,7 @@ import vm from "node:vm";
 const ROOT = new URL("../", import.meta.url);
 const LOGIC = new URL("js/logic/", ROOT);
 // Each file comes after the files it imports.
-const FILES = ["step-count", "step-words", "line-sorter-weights", "assignment-lines", "assignment-parts", "line-sorter", "vague-asks", "step-maker"];
+const FILES = ["step-count", "step-words", "line-sorter-weights", "assignment-lines", "assignment-parts", "line-sorter", "common-jobs", "vague-asks", "step-maker"];
 
 function packed(name) {
   const source = readFileSync(new URL(`${name}.js`, LOGIC), "utf8");
@@ -83,6 +83,7 @@ export function cases() {
   const asks = [
     ...load("open").map(({ text, kind, count }) => ({ text, kind: kind ?? "other", count })),
     ...load("vague-open").map(({ text }) => ({ text, kind: "other", count: 5 })),
+    ...["read the great gatsby", "memorize my lines", "outline chapter 6", "fix my code for class", "get ready for the SAT", "i have a history paper due friday", "email my teacher about an extension", "prepare for a debate on school uniforms", "practice piano"].map((text) => ({ text, kind: "other", count: 5 })),
     { text: "Our class is about volcanoes this week.", kind: "reading", count: 5 },
     { text: "Make a poster or a 2-minute video about the water cycle. Use at least 3 sources.", kind: "project", count: 5, pick: "2-minute video" },
   ];

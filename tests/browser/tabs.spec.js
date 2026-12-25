@@ -101,7 +101,7 @@ test("the bar never covers the Class field, even when it is focused", async ({ p
   const bar = await page.locator("#tabbar").boundingBox();
   expect(field.y + field.height).toBeLessThanOrEqual(bar.y);
   await page.evaluate(() => globalThis.scrollTo(0, globalThis.document.body.scrollHeight));
-  const last = await page.locator("#ai-status").boundingBox();
+  const last = await page.locator("#show-steps").boundingBox();
   const bar2 = await page.locator("#tabbar").boundingBox();
   expect(last.y + last.height).toBeLessThanOrEqual(bar2.y);
 });

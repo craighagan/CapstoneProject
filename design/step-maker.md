@@ -85,3 +85,9 @@ The 860 MB model is no longer offered on an iPhone or iPad, or when the browser 
 ## Browser test results (2026-12-24, Chrome 158 in the build workspace)
 - Desktop width: all pass except one. `built-site.spec.js:44` fails the same way without this change (that Chrome asks for a file the site doesn't have). `learner-record.spec.js:43` fails now and then, with or without this change.
 - Phone width: only the 12 spec files that touch steps were run. 91 pass and 19 fail; the same 19 fail without this change, because that Chrome says other text covers a button. Run `npm run check` on the usual machine before merging.
+
+## Everyday jobs (2026-12-25, the parent asked for it)
+
+Typing 105 everyday prompts showed the vague-ask rules had good starts, but common jobs ("read the great gatsby", "memorize the periodic table", "fix my code", "email my teacher about an extension") all fell into one general plan or the wrong one. `js/logic/common-jobs.js` now names about 55 kinds of job, each with its own plan in `JOB_WORDS` (`js/logic/step-words.js`). It runs before the vague-ask rules and only on short, single jobs: a text with two jobs, a sentence break, or something in the way ("I can't find...") goes to the other rules. The scores on full assignments did not change (open 98: 83% of jobs, 61% clean; locked 50: 71%, 36%).
+
+Memorizing, studying and flash cards use looking away and trying to recall (recall practice, `00-knowledge-summary.md`). The rest are design judgment, to be tested by Ben. Not judged by anyone but their author yet.

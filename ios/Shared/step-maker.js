@@ -225,7 +225,68 @@ const VAGUE_WORDS = {
   language: ["Get the page or your notes in front of you", "Read it once and mark words you don't know", "Look up only those", "Do the first part", "Say your answers out loud once"],
 };
 
-return { WORDS, CHOICE_LINE, BY_AI, WITHOUT_AI, SOME_AI, MADE_LINE, DOING_WORDS, VAGUE_LINE, VAGUE_WORDS };
+// Everyday jobs (common-jobs.js). Same rules as above: the first step is small, and nothing here does the student's
+// thinking. {what} is the student's own words for the thing.
+const JOB_WORDS = {
+  tooMuch: ["Write down everything you have to do. Don't sort it yet", "Mark the one that is due first", "Pick one small piece of it", "Do only that piece", "Cross it off, then pick the next one"],
+  message: ["Write the one thing you need, in a few words", "Turn that into your first sentence", "Add one sentence about why", "Say thank you and put your name", "Read it once, then send it"],
+  thanks: ["Write what they did or gave you", "Write how it helped, or how you felt", "Put it in two or three sentences", "Sign it and send it"],
+  letter: ["Write the one thing you most want to say, in a few words", "Write one or two reasons, or an example", "Write what you would like to happen, if anything", "Put it in order: hello, your point, your reasons, goodbye", "Read it out loud and fix one thing"],
+  resume: ["List everything you have done: jobs, clubs, helping out, projects", "Mark the ones that fit what you want it for", "Write one line for each: what you did", "Add your name, your school and how to reach you", "Ask someone to read it"],
+  collegeEssay: ["Find the question it has to answer", "Write down 3 small moments that say something about you", "Pick the one you remember best", "Write what you saw, heard or felt", "Write what it shows about you, in one sentence", "Write one paragraph. It can be messy", "Ask someone you trust to read it"],
+  fixCode: ["Run it and write down exactly what goes wrong", "Find the last spot where it still does the right thing", "Look at one small piece after that", "Change one thing, then run it again", "Still stuck? Show someone the exact error and what you tried"],
+  revise: ["Read it out loud and mark every spot where you trip", "Check it against the directions or the rubric", "Fix the biggest thing first", "Check that each paragraph makes one point", "Read it once more for spelling and small slips"],
+  finishMaking: ["Get out what you have and look at it once", "Write a short list of what is missing", "Do the quickest thing on the list", "Do the next one", "Look at it all once more and fix one thing"],
+  practice: ["Pick one small part to work on", "Do it slowly 3 times", "Do it 5 more times at your normal speed", "Try the whole thing once", "Write down what got better, or what to try next"],
+  finishWriting: ["Open it and read what you have", "Write a short list of what is missing", "Write the easiest missing part. It can be messy", "Do the next missing part", "Read it once and fix one thing"],
+  firstDraft: ["Write your main point in one sentence", "List 3 things you want to say about it", "Write about the easiest one. It can be messy", "Write about the next one", "Add a beginning and an end last"],
+  thesis: ["Write what your paper is about, in a few words", "Write what you think about it, in one messy sentence", "Check: could someone disagree with it? If not, say more", "Add why, in a few words", "Write it again, shorter"],
+  intro: ["Find your main point. No main point yet? Write one messy sentence", "Write what a reader needs to know first, in 1 or 2 sentences", "Write one sentence to open with", "Put them in order: opening, what they need to know, main point", "Read it out loud and change one thing"],
+  ending: ["Read only the first sentence of each paragraph you wrote", "Say your main point again in new words", "Write why it matters, in one sentence", "Put those together in 3 or 4 sentences", "Read it out loud and change one thing"],
+  citations: ["List every source you used", "Check which style your teacher wants, such as MLA", "Do one source: who made it, its title, where it is from, the date", "Do the rest the same way", "Put them in the order that style asks for"],
+  sources: ["Write your topic as a question", "Search once and open 3 that look useful", "Check who made each one, and when", "Save the link for the ones you keep", "Write one line about what each one says"],
+  studyGuide: ["List the topics that will be on it", "Pick one and write what you know without looking", "Check your notes and add what you missed", "Do the next topic", "Star the ones to study most"],
+  cards: ["Get your notes or your word list", "Pick 5 things you need to know", "Put the word or question on one side and the answer on the other", "Quiz yourself without looking. Set aside the ones you miss", "Make 5 more"],
+  finals: ["List every test you have and its date", "Star the one you are most worried about", "Find out what is on it: check Canvas, your notes, or ask someone in the class", "List its topics and mark the one you know least", "Study only that one for a few minutes", "Pick a time for the next one"],
+  bigTest: ["Find one practice test, or a list of what is on it", "Try a few questions to see how it feels", "Mark the kind you missed most", "Practice only that kind", "Pick a time for the next try"],
+  rehearse: ["Write the 3 things you most want people to hear", "Say it out loud once, however it goes", "Mark the spot where you got stuck", "Practice only that spot", "Say it all again and time it", "Ask someone to listen"],
+  debate: ["Find out which side you have, or pick one", "Write your side in one sentence", "Write 3 reasons that back it up", "Find a fact for each one and save where you got it", "Write what the other side will say, and what you would answer", "Say it out loud once"],
+  studyThis: ["Get {what} in front of you", "Look at the headings and say what you remember about each", "Mark the ones you couldn't", "Read only those parts", "Say them again without looking"],
+  memorize: ["Get {what} in front of you", "Pick a small piece: 5 things, or the first few lines", "Look at it, cover it, then say or write it", "Check, and mark the ones you missed", "Do those again, then add the next small piece", "Go over it all once more later today or tomorrow"],
+  outline: ["Look through {what} at the headings and bold words", "Write each heading on its own line", "Under the first one, write 2 or 3 main points in your own words", "Do the next one", "Read it over and see what is missing"],
+  outlineOwn: ["Write your main point in one sentence", "List everything you could say about it", "Circle the best 3", "Put them in an order that makes sense", "Under each one, write a fact or an example"],
+  summary: ["Go through the first part of {what}", "Write what it said or what happened, in one sentence", "Do the same for each part", "Put your sentences together", "Take out anything that isn't a main point"],
+  notes: ["Get {what} and a page to write on", "Go through the first small part", "Write 2 or 3 things from it in your own words", "Do the next part the same way", "Circle anything you don't get, to ask about"],
+  annotate: ["Read the first paragraph of {what}", "Mark one thing that seems important", "Write a few words next to it about why", "Do the same for the next paragraph", "Put a ? by anything that doesn't make sense"],
+  typeNotes: ["Get the notes and open a blank page", "Do the first page only", "Mark anything you can't read or don't get", "Do the next page", "Write one line at the top: what this is about"],
+  watch: ["Find {what} and get a page to write on", "Watch or listen for a few minutes, then pause", "Write one thing it said", "Keep going. Pause to write one thing each time", "Write the main idea in one sentence"],
+  translate: ["Read it once to get the main idea", "Mark the words you don't know", "Look up only those", "Do one sentence at a time", "Read it back and fix what sounds odd"],
+  sentences: ["Look over the words or verbs you are practicing", "Write one short sentence", "Check the verb ending", "Write the next one", "Read them all out loud"],
+  questions: ["Read all of them once", "Do the one you are surest about", "Do the next two", "For any you skipped, find the page or notes that could help", "Mark any you are stuck on to ask about"],
+  skit: ["Write who is in it and where they are", "Write what goes wrong, or what they want", "Write what happens first, next and last, one line each", "Write what they say in the first part", "Write the rest", "Read it out loud with someone"],
+  editVideo: ["Watch or listen once and write down what to fix", "Put the parts in order", "Cut what you don't need", "Check that every part can be heard", "Go through it once more and fix one thing"],
+  interview: ["Write the one thing you most want to find out", "Write 5 questions that can't be answered with yes or no", "Ask {what} for a good time", "Get something to write on. Ask first if you want to record", "Afterward, write 3 things you want to remember"],
+  interviewQuestions: ["Write the one thing you most want to find out", "Write 5 questions about it. They can be messy", "Change any that could be answered with yes or no", "Put the easy ones first", "Try them on someone"],
+  survey: ["Write the one thing you want to find out", "Write 3 to 5 short questions", "Try it on one person and fix what confused them", "Ask everyone else", "Count the answers", "Write one sentence about what you found"],
+  graph: ["Get your numbers in front of you", "Decide what goes along the bottom and what goes up the side", "Draw both lines and label them", "Put the numbers in", "Write one sentence about what it shows"],
+  familyTree: ["Write down the names you know", "Ask someone in your family about the ones you don't", "Sketch who goes where, roughly", "Draw it neatly and add the names", "Add one fact or story for someone on it"],
+  label: ["Get the picture, or draw a rough one", "Label the parts you already know", "Look up the rest, one at a time", "Check the spelling", "Cover the labels and see what you remember"],
+  diagram: ["Find a picture or your notes to work from", "Draw the big parts first, roughly", "Add the smaller parts and any arrows", "Label each part", "Check it against your notes"],
+  budget: ["Write down how much money you get, and how often", "List what you spend it on. Guesses are fine", "Add up each side and compare", "Pick one thing to change", "Pick a day to look at it again"],
+  week: ["Write down everything that is due or happening", "Put in the things that have a set time", "Star the one that matters most", "Give it a time and a place", "Leave some space empty", "Look at it again tomorrow"],
+  classes: ["Find the list of what you have to take", "Mark what you have already done", "List 3 you would like to try", "Ask a teacher or counselor about any you're not sure of", "Fill in your choices"],
+  form: ["Open it and look at what it asks for", "Fill in what you know right now", "List what you have to look up or ask for", "Ask for those today", "Check it, then send it in"],
+  turnIn: ["Find {what} and put everything where you will see it", "Check if it needs a name, a signature or anything else", "Get that today", "Put it in your bag, or turn it in online"],
+  chores: ["List them, or pick one you can see", "Start with the quickest one", "Do that one all the way", "Pick the next one, or stop here"],
+  review: ["Write what it is, in one sentence", "Write 2 things that were good", "Write 1 thing that could be better", "Write who would like it", "Put it together and read it once"],
+  song: ["List 5 words or facts about {what}", "Mark two that sound good together", "Write one line with each", "Write two more lines", "Say it out loud to a beat and change one word"],
+  exercise: ["Put on what you need", "Do the first two minutes, easy", "Keep going, or slow down for a bit", "Stop when you planned to", "Write down what you did"],
+  bigProject: ["Write what it has to be when it is finished, in one sentence", "Find the directions and mark what is due first", "List what is left for that one part", "Do the smallest thing on the list", "Write down one question to ask your teacher"],
+  classPaper: ["Find what it has to be about: check Canvas, your notes, or ask someone in the class", "If you can choose, list 3 things from class you remember", "Pick the one you could say the most about", "Write your main point about it in one sentence", ...DRAFT],
+  readThis: ["Get {what} and find your place", "Read the first few pages, then stop", "Say what happened or what it said, in one sentence", "Keep reading. Stop to do that after each part", "Mark where you stopped and pick when to go on"],
+};
+
+return { WORDS, CHOICE_LINE, BY_AI, WITHOUT_AI, SOME_AI, MADE_LINE, DOING_WORDS, VAGUE_LINE, VAGUE_WORDS, JOB_WORDS };
 })();
 files["line-sorter-weights"] = (() => {
 // Made by training on lines of made-up assignments; do not edit by hand (design/step-maker.md, "Training the line sorter").
@@ -779,12 +840,111 @@ function sortLine(piece) {
 
 return { LABELS, featuresOf, sortLine };
 })();
+files["common-jobs"] = (() => {
+// Everyday jobs a student types in a few words: "read the great gatsby", "fix my code", "email my teacher"
+// (design/step-maker.md, "Everyday jobs"). Each kind of job has its own plan in step-words.js. The first match wins, so
+// the narrower ones come first. {what} is the student's own words for the thing, and is only used when it is short.
+const { JOB_WORDS: J } = files["step-words"];
+
+const WRITING = "(?:essay|paper|report|paragraph|draft|rough draft|story|speech|article|assignment|letter)";
+const SUBJECT = "(?:english|history|science|math|biology|bio|chemistry|chem|physics|spanish|french|art|health|civics|social studies|ela|geography|psychology|economics)";
+const JOBS = [
+  [/^(?:i have |there'?s |i'?ve got )?(?:a lot of|so much|too much|tons of|a ton of) (?:home)?(?:work|stuff|to do|things)\b.*$|^(?:do )?(?:everything|all my (?:home)?work)$|\boverwhelmed\b/i, "tooMuch"],
+  [/^(?:write |send )?(?:an? )?(?:e-?mail|message|dm|text)(?: to)? (?:my |the |a )?(?:[\w']+ )?(?:teacher|professor|counselor|coach|boss|principal|mr\.?|ms\.?|mrs\.?|dr\.?)\b.*$/i, "message"],
+  [/\bthank(?:s| ?-?you) (?:note|card|letter|e-?mail)s?\b/i, "thanks"],
+  [/^write (?:a |my |the )?letter to .+$/i, "letter"],
+  [/^(?:write|make|update|fix|do|finish)?\s*(?:a |my |the )?(?:resume|résumé|cv)$/i, "resume"],
+  [/\b(?:college essay|personal statement|common app essay|application essay)\b/i, "collegeEssay"],
+  [/^(?:fix|debug|repair)\b.*\b(?:code|program|script|app|website|bugs?|function)\b.*$|^debug\b.*$/i, "fixCode"],
+  [new RegExp(`^(?:revise|edit|proofread|fix|improve|rewrite|correct) (?:up )?(?:my |the |an? )?(?:[\\w-]+ )?${WRITING}$`, "i"), "revise"],
+  [new RegExp(`^(?:finish|keep working on|continue) (?:writing )?(?:my |the )(?:[\\w-]+ )?${WRITING}$`, "i"), "finishWriting"],
+  [/^(?:write |do )?(?:my |the |an? )?(?:rough|first) draft(?: of (?:my|the|an?) [\w-]+)?$/i, "firstDraft"],
+  [/^finish (?:my |the |our )(?:[\w-]+ )?(?:slides|slide ?show|poster|presentation|model|diorama|website|drawing|painting)$/i, "finishMaking"],
+  [/^(?:write |do |fix )?(?:my |the |an? )?thesis(?: statement)?$/i, "thesis"],
+  [/^(?:write |do )?(?:my |the |an? )?intro(?:duction)?(?: paragraph)?$/i, "intro"],
+  [/^(?:write |do )?(?:my |the |an? )?(?:conclusion|closing)(?: paragraph)?$/i, "ending"],
+  [/\b(?:works cited|bibliography|citations?|reference list)\b/i, "citations"],
+  [/^(?:find|get|look for|look up) (?:some |my |more |good |\d+ |a few )*(?:sources|articles|references|evidence)\b.*$/i, "sources"],
+  [/^(?:make|do|write|fill out|finish|create)\s+(?:a |my |the )?(?:study guide|review sheet)\b.*$/i, "studyGuide"],
+  [/^(?:make|create|do|write)\s+(?:a |some |my |the )?(?:flash ?cards|quizlet|note ?cards)\b.*$/i, "cards"],
+  [/^(?:get ready|prepare|prep|study|review)? ?(?:for )?(?:my |the )?(?:finals|midterms|exams)(?: week)?$/i, "finals"],
+  [/^(?:get ready|prepare|prep|study|practice|review)? ?(?:for )?(?:my |the |an? )?(?:p?sat|act|ap (?:[\w-]+ )?(?:exam|test)|ged|driver'?s (?:test|license)|permit test|regents|mcas|state test)s?$/i, "bigTest"],
+  [/^(?:get ready|prepare|prep|practice|study)(?: for)? (?:my |the |an? )?(?:[\w-]+ )?(?:spelling|vocab(?:ulary)?|geography) (?:bee|words|list)$/i, "memorize", "the word list"],
+  [/^(?:get ready|prepare|prep|practice|rehearse)(?: for)? (?:my |the |an? |our )?(?:[\w-]+ )?(?:presentation|speech|talk|slides|oral report)$/i, "rehearse"],
+  [/^(?:get ready|prepare|prep|practice|write|do|have)?(?: for)? ?(?:my |the |an? |our )?(?:[\w-]+ )?debate(?: (?:about|on|over) .+)?$/i, "debate"],
+  [/^(?:study|review|go over) (?:for )?(?:my |the )?((?:chapter|unit|section|lesson|ch\.?) ?\d+|(?:my |the )?notes)$/i, "studyThis"],
+  [/^(?:memorize|learn) (?:all )?((?:my |the |a |an |some )?(?:lines|poem|speech|monologue|periodic table|state capitals|capitals|states|countries|presidents|multiplication tables|times tables|formulas?|dates|song|lyrics|verse|preamble|gettysburg address|elements|alphabet)\b.{0,30})$/i, "memorize"],
+  [/^memorize (.+)$/i, "memorize"],
+  [/^(?:make |write |do )?(?:an? |the )?(?:outline) (?:of |for )?((?:the |my |a )?(?:chapter|ch\.?|unit|section|article|book|reading|textbook|lesson)\b.{0,20})$/i, "outline"],
+  [/^(?:write |do |make )?(?:an? |my |the )?outline(?: for (?:my|the|an?) (?:[\w-]+ )?(?:essay|paper|report|speech|project))?$/i, "outlineOwn"],
+  [/^(?:summari[sz]e|(?:write |do )?(?:a |the )?summary (?:of|for|on)) (.+)$/i, "summary"],
+  [/^(?:take|write|do) (?:\w+ )?notes (?:on|for|about|from|while watching) (.+)$/i, "notes"],
+  [/^annotate (.+)$/i, "annotate"],
+  [/^(?:type(?: up)?|copy|rewrite|clean up|organi[sz]e) (?:my |the )?(?:[\w-]+ )?notes$/i, "typeNotes"],
+  [/^(?:watch|listen to) (.+)$/i, "watch"],
+  [/^translate\b.*$/i, "translate"],
+  [/^write (?:\w+ )?(?:[\w-]+ )?sentences? (?:in|using|with) (?:\w+ )*(?:spanish|french|latin|german|italian|chinese|mandarin|japanese)\b.*$/i, "sentences"],
+  [/^(?:answer|solve|finish|do|work on) (?:the |these|those|my |all the |some )\s*(?:[\w-]+ )?(?:questions|problems|equations|exercises)$/i, "questions"],
+  [/\b(?:skit|(?:script|screenplay|dialogue) (?:for|about|of) (?!(?:my |the |a )?(?:code|computer|python|coding)))\b/i, "skit"],
+  [/^(?:edit|finish editing|cut) (?:my |the |our |a )?(?:[\w-]+ )?(?:video|podcast|movie|recording|film)$/i, "editVideo"],
+  [/^interview (.+)$|^(?:do |conduct |have )?(?:an? |my |the )?interview (?:with|of) (.+)$/i, "interview", "them"],
+  [/^(?:write|come up with|make) (?:my |some |the |\d+ )?interview questions$/i, "interviewQuestions"],
+  [/^(?:do|make|run|write|give|take) (?:a |my |the )?(?:survey|poll)\b.*$/i, "survey"],
+  [/^(?:make|draw|do|create) (?:a |my |the )?(?:[\w-]+ )?(?:graph|chart)\b.*$|^graph (?:my|the) (?:data|results)$/i, "graph"],
+  [/^(?:make|draw|do|create|write) (?:a |my |the |our )?family tree$/i, "familyTree"],
+  [/^label\b.*$/i, "label"],
+  [/^(?:draw|sketch|make|create) (?:a |an |the )?(?:(?:[\w-]+ ){0,2}(?:cycle|cell|diagram|atom|food (?:web|chain)|heart|skeleton|solar system)|map of .+|diagram of .+)$/i, "diagram"],
+  [/^(?:make|do|set up|write) (?:a |my |the )?(?:[\w-]+ )?budget$/i, "budget"],
+  [/^(?:plan|organi[sz]e) (?:out )?my (?:week|day|time|weekend|month|semester|homework)$|^(?:make|set up|fill out|do|write) (?:a |my |the )?(?:[\w-]+ )?(?:schedule|planner|calendar|to-?do list)$/i, "week"],
+  [/^(?:choose|pick|sign up for|select) (?:my |some )?(?:classes|courses|electives|schedule)\b.*$/i, "classes"],
+  [/^(?:fill (?:out|in)|complete|do|finish) (?:my |the |an? )?(?:[\w-]+ )?(?:form|forms|fafsa|application|paperwork|registration)$/i, "form"],
+  [/^(?:turn in|hand in|submit|return|get (?:my|the) .* signed|sign|bring(?: in| back)?) (.+)$/i, "turnIn"],
+  [/^(?:do |finish )?(?:my |the |some )?(?:chores|laundry|dishes)$/i, "chores"],
+  [/^(?:write |do )?(?:a |my |the )?review (?:of|for|on) .+$/i, "review"],
+  [/^(?:write |make |do )?(?:a |an |some |my |the )?(?:rap|song|lyrics)(?: for a song)?(?: (?:about|on) (.+))?$/i, "song", "it"],
+  [/^(?:run|jog|walk|exercise|work ?out|go to the gym|lift|stretch)\b.*$|^(?:do |get )?(?:\d+ min\w* (?:of )?)?(?:some )?(?:exercise|cardio|push-?ups)$/i, "exercise"],
+  [/^(?:do |work on |finish |start )?(?:my |the |a )?(?:senior )?capstone(?: project)?$/i, "bigProject"],
+  // Instruments have a plan of their own in vague-asks.js, and sheets of problems are not a skill.
+  [/^practice (?!.*\b(?:band|orchestra|chorus|choir|piano|guitar|violin|viola|trumpet|flute|clarinet|sax\w*|drums?|cello|bass|ukulele|music|instrument|song|scales|log|problems?|questions?|test|worksheet|packet)\b).+$/i, "practice"],
+  [new RegExp(`^(?:do |write |start |make )?(?:an? |my |the )?${SUBJECT} (?:essay|paper|report)$`, "i"), "classPaper"],
+  [/^(?:do|finish|start) (the reading)(?: for .+)?$/i, "readThis"],
+  [/^(?:read|finish|finish reading|keep reading|start|start reading) (?:\d+ (?:pages|chapters|minutes) (?:of|in) )((?:my |the |a )?[^\d,.;:?!]+)$/i, "readThis"],
+  [/^(?:finish |start |keep |do )?read(?:ing)? ((?!(?:about|and|for|a |an |over|through|more|something|anything|it$|this$|that$)\b)[^\d,.;:?!]+)$/i, "readThis"],
+];
+
+// "my book" becomes "your book" inside a step that talks to the student.
+function named(words) {
+  return words.trim().replace(/\bfor (?:my |the )?(?:[\w-]+ )?class$/i, "").trim().replace(/^my\b/i, "your").replace(/\bmy\b/gi, "your").replace(/^(?:this|these)\b/i, "the");
+}
+
+// The steps, or null when it is none of these. text has already been cleaned by vague-asks.js.
+function commonJob(text) {
+  if (text.split(" ").length > 10 || /[;\n]|[.!?]\s+\w|,/.test(text)) return null;
+  for (const [pattern, plan, usual] of JOBS) {
+    const found = pattern.exec(text);
+    if (found === null) continue;
+    const own = found.slice(1).find((part) => part !== undefined);
+    // Two jobs in one ("read it and write a page") are for the step maker, which keeps both.
+    if (own !== undefined && /\b(?:and|then) (?:then )?(?:write|answer|take|do|make|complete|finish|fill|draw|find|turn|discuss|post|summari[sz]e|annotate)\b/i.test(own)) return null;
+    const what = own === undefined ? usual : named(own);
+    const words = J[plan];
+    // A bare title reads better as a copy: Get your copy of "to kill a mockingbird".
+    const title = plan === "readThis" && !/\b(?:books?|novel|chapters?|article|reading|textbook|pages?|poem|story|stories|play|packet|handout|passage|act|scene|section|unit|lesson|notes|directions|instructions|website|comic|magazine|email|letter)\b/i.test(what);
+    if (words.some((line) => line.includes("{what}")) && (what === undefined || what === "" || what.split(" ").length > 7)) return null;
+    return words.map((line) => line.replaceAll("{what}", title ? `your copy of "${what}"` : what));
+  }
+  return null;
+}
+
+return { commonJob };
+})();
 files["vague-asks"] = (() => {
 // Steps for an ask that gives almost nothing to go on: "write about dogs", "do my math homework", "science test friday"
 // (design/step-maker.md, "Vague asks"). Repeating it back as a step helps nobody, so these start with something small
 // enough to do without a plan. The words are in step-words.js. Nothing here picks a topic or an idea for the student.
 const { VAGUE_WORDS: V } = files["step-words"];
 const { tidy } = files["assignment-lines"];
+const { commonJob } = files["common-jobs"];
 
 const MOST_WORDS = 12; // a longer text has details, and the step maker reads those
 const MOST_LETTERS = 160;
@@ -819,6 +979,11 @@ function isBroad(topic, text) {
   return topic !== null && topic.split(" ").length <= 4 && !SPECIFIC.test(topic.replace(/\b(?:world war|ww) ?\d\b/i, "")) && !/\?|\b(?:argue|compare|contrast)\b/i.test(text);
 }
 
+// Something is stopping the student: that comes before the kind of work.
+function inTheWay(text) {
+  return /\b(?:don'?t|do not|didn'?t|can'?t|won'?t|doesn'?t|isn'?t|lost|forgot|left|missing|late|overdue|behind|confus\w+|no idea|no clue)\b/i.test(text);
+}
+
 // The steps, or null when the text has enough in it for the step maker.
 function vagueSteps(rawText) {
   if (String(rawText).length > MOST_LETTERS || String(rawText).trim().split(/\s+/).length > MOST_WORDS + 6) {
@@ -828,7 +993,15 @@ function vagueSteps(rawText) {
     return null; // page code, or a line about the class that asks for nothing
   }
   let text = tidy(String(rawText).replace(/\s+/g, " ").trim());
-  text = tidy(SLIPS.reduce((so, [slip, word]) => so.replace(slip, word), text).replace(DUE, ""));
+  text = tidy(SLIPS.reduce((so, [slip, word]) => so.replace(slip, word), text));
+  // "the SAT" is a test, not Saturday.
+  text = /\b(?:the|my) p?sat$/i.test(text) ? text : tidy(text.replace(DUE, ""));
+  // "i have a history paper" is about the history paper. "i have a lot of homework" is about having a lot.
+  text = text.replace(/^(?:i|we)(?:'ve got| have got| got| have) (?:an?|my|this|some) (?!lot\b|ton\b)/i, "");
+  const job = inTheWay(text) ? null : commonJob(text);
+  if (job !== null) {
+    return job;
+  }
   if (text === "" || text.split(" ").length > MOST_WORDS || /\d/.test(text.replace(/\bfor \d+ min\w*|\b(?:world war|ww) ?\d\b/i, "")) || /[.;]\s+\w/.test(text)) {
     return null;
   }
@@ -955,7 +1128,7 @@ function vagueSteps(rawText) {
   if (/^(?:clean|tidy|organi[sz]e|sort|pack|declutter)\b/i.test(text)) {
     return fill(V.tidyUp, {});
   }
-  if (/^(?:learn|practice)\s+(?:to |how to )?[\w ]+$/i.test(text) && !is(/\b(?:vocab\w*|words|terms|lines|speech)\b/i)) {
+  if (/^learn\s+(?:to |how to )?[\w ]+$/i.test(text) && !is(/\b(?:vocab\w*|words|terms|lines|speech)\b/i)) {
     return fill(V.learn, {});
   }
   if (is(/^(?:apply|sign up|register)\b/i) || is(/\bapplication$/i)) {

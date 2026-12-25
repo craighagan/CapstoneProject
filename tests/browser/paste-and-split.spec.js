@@ -136,12 +136,12 @@ test("a vague ask gets a small start and a line that asks for more details", asy
   await expect(page.locator("#steps")).toContainText("Write the rest");
 });
 
-// Turned off once, the AI box stays off after the page is opened again.
-test("the AI box remembers that it was turned off", async ({ page }) => {
+// Turned off once, the AI switch stays off after the page is opened again.
+test("the AI switch is always there, and remembers that it was turned off", async ({ page }) => {
   await page.goto("/");
   const box = page.locator("#ai-use");
   await expect(box).toBeChecked();
-  await box.evaluate((node) => node.click()); // hidden here, because no AI is set up in this test
+  await page.getByRole("switch", { name: "Use AI to suggest steps" }).uncheck();
   await page.reload();
   await expect(box).not.toBeChecked();
 });

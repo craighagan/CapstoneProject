@@ -23,11 +23,11 @@ test("the first ready helper is in use, and Use this one and the menu switch it"
   await page.getByRole("button", { name: "Use b.example.test" }).click();
   await expect(cards.nth(1)).toContainText("In use");
   await page.getByRole("button", { name: "Back" }).click();
-  await expect(page.locator("#ai-status")).toContainText("Using: b.example.test");
+  await expect(page.locator("#ai-choice option:checked")).toHaveText("b.example.test");
   await page.locator("#ai-choice").selectOption({ label: "a.example.test" });
-  await expect(page.locator("#ai-status")).toContainText("Using: a.example.test");
+  await expect(page.locator("#ai-choice option:checked")).toHaveText("a.example.test");
   await page.reload();
-  await expect(page.locator("#ai-status")).toContainText("Using: a.example.test");
+  await expect(page.locator("#ai-choice option:checked")).toHaveText("a.example.test");
 });
 
 // Removing the helper in use moves to the next ready one, never to an unready one.
@@ -52,7 +52,7 @@ test("a helper that needs an AI picked is not replaced by another, and Finish se
   });
   await page.reload();
   await expect(page.locator("#ai-status")).toContainText("isn't ready yet");
-  await expect(page.locator("#ai-box")).toBeHidden();
+  await expect(page.locator("#ai-privacy")).toBeHidden();
   await expect(page.locator("#ai-choice")).toHaveValue("");
   await openScreen(page, "Settings");
   await expect(page.locator(".helper-card").nth(0)).toContainText("Needs an AI picked");
