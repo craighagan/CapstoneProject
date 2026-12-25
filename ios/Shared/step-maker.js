@@ -197,7 +197,16 @@ const VAGUE_WORDS = {
   speech: [...LIST_AND_PICK, "Write 3 things to say about it", "Write your first sentence, word for word", "Say it out loud once", "Say it again and time it"],
   speechOpen: ["List 3 things you like, or that bother you", "Pick the one you could say the most about", "Write 3 things to say about it", "Write your first sentence, word for word", "Say it out loud once", "Say it again and time it"],
   showOpen: ["Check what it has to be about. If you can choose, list 3 things you like", "Pick the one you could say the most about", "Find 3 facts about it and save where you got them", "Decide what goes where on the {thing}", "Make the {thing}", "Say it out loud once, as if to a friend"],
-  oneJob: ["Get what you need for it in front of you", "{job}", "Stop after a few minutes and look at how far you got", "Check it against what your teacher asked for"],
+  software: ["Finish this sentence: my {thing} helps someone to...", "List 3 things it should do. Circle the one it can't work without", "Draw the first screen on paper", "Find out what you need to build it, or ask someone who has made one", "Build only that first screen, even if it does nothing yet", "Make the one circled thing work", "Ask someone to try it, and watch where they get stuck", "Fix one thing you saw"],
+  game: ["Finish this sentence: you win when...", "Write the one thing the player does over and over", "Draw it on paper", "Try it on paper with someone", "Make only that one thing work", "Let someone play it, and watch where they get stuck", "Fix one thing you saw"],
+  code: ["Write what goes in and what should come out", "Do one small example by hand, on paper", "Write the steps you did, in plain words", "Turn the first step into code and run it", "Add one step at a time. Run it after each", "Try an odd case and see what happens"],
+  video: [...LIST_AND_PICK, "Write what happens at the start, the middle and the end", "Record a few seconds as a test", "Record the rest", "Watch it once and fix one thing"],
+  build: ["Write what the {thing} has to do or show", "Sketch it and label the parts", "List what you need and mark what you already have", "Make the easiest part first", "Put the parts together", "Test it, then fix one thing"],
+  tidyUp: ["Pick one small spot to start with", "Take out anything that is trash", "Make two piles: keep here, goes somewhere else", "Put away the pile that goes somewhere else", "Pick the next spot, or stop here"],
+  learn: ["Write the one thing you want to be able to do first", "Find one lesson or person that shows it", "Try it for a few minutes, slowly", "Write down the part that was hardest", "Do only that part 3 times"],
+  apply: ["Find the application and write down the date it is due", "List everything it asks for", "Mark what you already have", "Fill in the easy parts: your name, your school", "Ask today for anything another person has to give you", "Start the hardest part with one messy sentence"],
+  event: ["Write what it is for, in one sentence", "Pick a date and a place that could work", "List everything that has to happen before then", "Mark who could do each one", "Do the one that others are waiting for"],
+  oneJob: ["Write one sentence: what will be true when it is finished?", "List everything you can think of that it needs", "Circle the one you could do in ten minutes", "Do that one", "Pick the next one"],
   unknown: ["Write what you know about it: which class, what to make, when it is due", "Find the directions: check Canvas, your notes, or ask someone in the class", "Do the smallest part you can see", "Mark anything you are stuck on to ask about"],
   confused: ["Find the first line or problem that stops making sense, and mark it", "Look for one like it in your notes or the book", "Write a question about it: I don't get why...", "Ask your teacher or someone in the class that question", "Do one that you do understand while you wait"],
   group: ["Write down which part is yours", "Send your group one short message: what you are doing, and what you need", "Do your own part first", "Tell your teacher soon if nobody answers", "Put the parts together"],
@@ -551,7 +560,7 @@ const WORK = [
   ["lab", /\blab report|\bwrite[- ]?up\b|\bwrite up the lab|\blab\b[^.]*\breport\b/i],
   ["dbq", /\bdbq\b|\busing the documents\b|\bdocument[- ]based\b/i],
   ["story", /\b(?:personal narrative|narrative|memoir|short story|personal essay|personal statement)\b/i],
-  ["video", /\b(?:make|create|record|film)\b[^.]{0,30}\b(?:video|imovie|podcast|vlog)\b|\b(?:present|show|share|explain)\b[^.]{0,50}\b(?:as|in) an? (?:[\w-]+ ){0,3}(?:video|podcast)\b/i],
+  ["video", /\b(?:make|create|record|film)\b[^.]{0,30}\b(?:video(?! ?games?)|imovie|podcast|vlog)\b|\b(?:present|show|share|explain)\b[^.]{0,50}\b(?:as|in) an? (?:[\w-]+ ){0,3}(?:video|podcast)\b/i],
   ["slides", /\b(?:slide ?show|slide ?deck|slides|power ?point|google slides|prezi|keynote|presentation)\b/i],
   ["poster", /\b(?:poster|diorama|brochure|infographic|tri-?fold|pamphlet)\b/i],
   ["research", /\b(?:research paper|term paper)\b/i],
@@ -921,6 +930,36 @@ function vagueSteps(rawText) {
   if (is(/\bcharacter (?:analysis|sketch|study|essay)$/i)) {
     return fill(V.character, {});
   }
+  // Making a thing: what it is for, the smallest version, then one part at a time. "{thing}" is the student's own word.
+  const made = /^(?:make|build|create|code|program|develop|write|design|start|do|finish|work on)\s+(?:(?:a|an|my|the|our|your|some)\s+)?(.+)$/i.exec(text);
+  const thing = made === null ? null : tidy(made[1].replace(/\s+(?:for|in|with|using|out of|from|about)\s.*$/i, ""));
+  if (made !== null && thing !== "" && is(/\b(?:app|apps|website|web ?site|web ?page|software|chat ?bot|browser extension)\b/i) && !is(/\b(?:essay|paper|report|poster|slides|presentation)\b/i) && isThing(thing)) {
+    return fill(V.software, { thing });
+  }
+  if (made !== null && is(/\b(?:video|computer|board|card)? ?game\b/i)) {
+    return fill(V.game, {});
+  }
+  if (is(/^(?:write|make|create|code|finish|do|build)\b.*\b(?:program|script|code|function|algorithm)\b/i) || is(/^code\b/i)) {
+    return fill(V.code, {});
+  }
+  if (is(/^(?:design|plan|do|make|run) (?:an? |my |your )?experiment\b/i)) {
+    return fill(V.scienceFair, {});
+  }
+  if (is(/^(?:plan|organi[sz]e|run|host|start|set up)\b.*\b(?:fundraiser|event|party|trip|club|meeting|fair|sale|drive|team|business)\b/i)) {
+    return fill(V.event, {});
+  }
+  if (/^(?:clean|tidy|organi[sz]e|sort|pack|declutter)\b/i.test(text)) {
+    return fill(V.tidyUp, {});
+  }
+  if (/^(?:learn|practice)\s+(?:to |how to )?[\w ]+$/i.test(text) && !is(/\b(?:vocab\w*|words|terms|lines|speech)\b/i)) {
+    return fill(V.learn, {});
+  }
+  if (is(/^(?:apply|sign up|register)\b/i) || is(/\bapplication$/i)) {
+    return fill(V.apply, {});
+  }
+  if (made !== null && is(/^(?:build|design|make|create)\b/i) && isThing(thing) && !is(/\b(?:essay|paper|report|poster|slides?|slide ?show|presentation|video|podcast|movie|speech|model|diorama|timeline|time line|story|poem|list|outline|flash ?cards|cards|notes?|study guide|project|paragraph|budget|plan|schedule|chart|graph|table|experiment|resume|letter|list|test|quiz)\b/i)) {
+    return fill(V.build, { thing });
+  }
   if (is(/\bscience fair\b/i)) {
     return fill(V.scienceFair, {});
   }
@@ -942,7 +981,7 @@ function vagueSteps(rawText) {
     return fill(/speech/i.test(bare[1]) ? V.speechOpen : V.showOpen, { thing: /poster/i.test(bare[1]) ? "poster" : "slides" });
   }
 
-  const asks = /\b(essay|paper|paragraph|report|project|research|presentation|slides|slide ?show|poster)\b/i.exec(text) ?? /\b(write)\b/i.exec(text);
+  const asks = /\b(essay|paper|paragraph|report|project|research|presentation|slides|slide ?show|poster|video|podcast)\b/i.exec(text) ?? /\b(write)\b/i.exec(text);
   const kind = asks?.[1].toLowerCase().replace(" ", "") ?? "";
   if (/^(?:pick|choose) (?:a|any|your) (?:topic|subject)\b/i.test(text) || (/^(?:write |do |finish )?(?:an? |my |the |your )?(?:[\w-]+ ){0,2}(?:essay|paper|report|paragraph)(?: thing)?(?: for [\w ]+)?$/i.test(text))) {
     return fill(V.noTopic, {});
@@ -955,7 +994,7 @@ function vagueSteps(rawText) {
     return null;
   }
   const choose = ANY_ONE.test(text) || OPEN_THING.test(topic) ? fill(V.choose, { topic }) : null;
-  const plan = speech ? V.speech : /^(?:essay|paper)$/.test(kind) ? V.essay
+  const plan = speech ? V.speech : /^(?:video|podcast)$/.test(kind) ? V.video : /^(?:essay|paper)$/.test(kind) ? V.essay
     : /^(?:presentation|slides|slideshow|poster)$/.test(kind) ? V.show
       : /^(?:report|research)$/.test(kind) ? V.report
         : /^(?:project|)$/.test(kind) ? V.unclear
@@ -978,7 +1017,7 @@ function smallStart(rawText, only = null) {
     return null;
   }
   // A remark is not a step: "i need to do the thing for class".
-  return only.startsWith("Do this part") || /\b(?:i|im|i'm|my|me|we|idk|thing|stuff|something)\b/i.test(only) ? fill(V.unknown, {}) : fill(V.oneJob, { job: only });
+  return only.startsWith("Do this part") || /\b(?:i|im|i'm|me|we|idk|thing|stuff|something)\b/i.test(only) ? fill(V.unknown, {}) : fill(V.oneJob, { job: only });
 }
 
 return { isBroad, vagueSteps, smallStart };

@@ -216,7 +216,7 @@ const WORK = [
   ["lab", /\blab report|\bwrite[- ]?up\b|\bwrite up the lab|\blab\b[^.]*\breport\b/i],
   ["dbq", /\bdbq\b|\busing the documents\b|\bdocument[- ]based\b/i],
   ["story", /\b(?:personal narrative|narrative|memoir|short story|personal essay|personal statement)\b/i],
-  ["video", /\b(?:make|create|record|film)\b[^.]{0,30}\b(?:video|imovie|podcast|vlog)\b|\b(?:present|show|share|explain)\b[^.]{0,50}\b(?:as|in) an? (?:[\w-]+ ){0,3}(?:video|podcast)\b/i],
+  ["video", /\b(?:make|create|record|film)\b[^.]{0,30}\b(?:video(?! ?games?)|imovie|podcast|vlog)\b|\b(?:present|show|share|explain)\b[^.]{0,50}\b(?:as|in) an? (?:[\w-]+ ){0,3}(?:video|podcast)\b/i],
   ["slides", /\b(?:slide ?show|slide ?deck|slides|power ?point|google slides|prezi|keynote|presentation)\b/i],
   ["poster", /\b(?:poster|diorama|brochure|infographic|tri-?fold|pamphlet)\b/i],
   ["research", /\b(?:research paper|term paper)\b/i],

@@ -100,3 +100,22 @@ for (const set of ["open", "locked"]) {
     assert.ok(starters <= 3, `${starters} fell back to the starter steps`);
   });
 }
+
+test("making or doing something gets a plan for that kind of thing", () => {
+  const starts = {
+    "i need to build an iphone app": "Finish this sentence: my iphone app helps someone to...",
+    "make a video game for my capstone": "Finish this sentence: you win when...",
+    "write a program": VAGUE_WORDS.code[0],
+    "make a video about frogs": "List 3 things you know or wonder about frogs",
+    "build a birdhouse": "Write what the birdhouse has to do or show",
+    "plan a fundraiser": VAGUE_WORDS.event[0],
+    "i need to clean my room": VAGUE_WORDS.tidyUp[0],
+    "learn guitar": VAGUE_WORDS.learn[0],
+    "apply to college": VAGUE_WORDS.apply[0],
+  };
+  for (const [text, start] of Object.entries(starts)) {
+    assert.equal(make(text).steps[0], start, text);
+  }
+  // Things with a plan of their own keep it.
+  assert.ok(!make("make a poster about recycling").steps[0].startsWith("Write what the"));
+});

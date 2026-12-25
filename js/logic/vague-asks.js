@@ -152,6 +152,36 @@ export function vagueSteps(rawText) {
   if (is(/\bcharacter (?:analysis|sketch|study|essay)$/i)) {
     return fill(V.character, {});
   }
+  // Making a thing: what it is for, the smallest version, then one part at a time. "{thing}" is the student's own word.
+  const made = /^(?:make|build|create|code|program|develop|write|design|start|do|finish|work on)\s+(?:(?:a|an|my|the|our|your|some)\s+)?(.+)$/i.exec(text);
+  const thing = made === null ? null : tidy(made[1].replace(/\s+(?:for|in|with|using|out of|from|about)\s.*$/i, ""));
+  if (made !== null && thing !== "" && is(/\b(?:app|apps|website|web ?site|web ?page|software|chat ?bot|browser extension)\b/i) && !is(/\b(?:essay|paper|report|poster|slides|presentation)\b/i) && isThing(thing)) {
+    return fill(V.software, { thing });
+  }
+  if (made !== null && is(/\b(?:video|computer|board|card)? ?game\b/i)) {
+    return fill(V.game, {});
+  }
+  if (is(/^(?:write|make|create|code|finish|do|build)\b.*\b(?:program|script|code|function|algorithm)\b/i) || is(/^code\b/i)) {
+    return fill(V.code, {});
+  }
+  if (is(/^(?:design|plan|do|make|run) (?:an? |my |your )?experiment\b/i)) {
+    return fill(V.scienceFair, {});
+  }
+  if (is(/^(?:plan|organi[sz]e|run|host|start|set up)\b.*\b(?:fundraiser|event|party|trip|club|meeting|fair|sale|drive|team|business)\b/i)) {
+    return fill(V.event, {});
+  }
+  if (/^(?:clean|tidy|organi[sz]e|sort|pack|declutter)\b/i.test(text)) {
+    return fill(V.tidyUp, {});
+  }
+  if (/^(?:learn|practice)\s+(?:to |how to )?[\w ]+$/i.test(text) && !is(/\b(?:vocab\w*|words|terms|lines|speech)\b/i)) {
+    return fill(V.learn, {});
+  }
+  if (is(/^(?:apply|sign up|register)\b/i) || is(/\bapplication$/i)) {
+    return fill(V.apply, {});
+  }
+  if (made !== null && is(/^(?:build|design|make|create)\b/i) && isThing(thing) && !is(/\b(?:essay|paper|report|poster|slides?|slide ?show|presentation|video|podcast|movie|speech|model|diorama|timeline|time line|story|poem|list|outline|flash ?cards|cards|notes?|study guide|project|paragraph|budget|plan|schedule|chart|graph|table|experiment|resume|letter|list|test|quiz)\b/i)) {
+    return fill(V.build, { thing });
+  }
   if (is(/\bscience fair\b/i)) {
     return fill(V.scienceFair, {});
   }
@@ -173,7 +203,7 @@ export function vagueSteps(rawText) {
     return fill(/speech/i.test(bare[1]) ? V.speechOpen : V.showOpen, { thing: /poster/i.test(bare[1]) ? "poster" : "slides" });
   }
 
-  const asks = /\b(essay|paper|paragraph|report|project|research|presentation|slides|slide ?show|poster)\b/i.exec(text) ?? /\b(write)\b/i.exec(text);
+  const asks = /\b(essay|paper|paragraph|report|project|research|presentation|slides|slide ?show|poster|video|podcast)\b/i.exec(text) ?? /\b(write)\b/i.exec(text);
   const kind = asks?.[1].toLowerCase().replace(" ", "") ?? "";
   if (/^(?:pick|choose) (?:a|any|your) (?:topic|subject)\b/i.test(text) || (/^(?:write |do |finish )?(?:an? |my |the |your )?(?:[\w-]+ ){0,2}(?:essay|paper|report|paragraph)(?: thing)?(?: for [\w ]+)?$/i.test(text))) {
     return fill(V.noTopic, {});
@@ -186,7 +216,7 @@ export function vagueSteps(rawText) {
     return null;
   }
   const choose = ANY_ONE.test(text) || OPEN_THING.test(topic) ? fill(V.choose, { topic }) : null;
-  const plan = speech ? V.speech : /^(?:essay|paper)$/.test(kind) ? V.essay
+  const plan = speech ? V.speech : /^(?:video|podcast)$/.test(kind) ? V.video : /^(?:essay|paper)$/.test(kind) ? V.essay
     : /^(?:presentation|slides|slideshow|poster)$/.test(kind) ? V.show
       : /^(?:report|research)$/.test(kind) ? V.report
         : /^(?:project|)$/.test(kind) ? V.unclear
@@ -209,5 +239,5 @@ export function smallStart(rawText, only = null) {
     return null;
   }
   // A remark is not a step: "i need to do the thing for class".
-  return only.startsWith("Do this part") || /\b(?:i|im|i'm|my|me|we|idk|thing|stuff|something)\b/i.test(only) ? fill(V.unknown, {}) : fill(V.oneJob, { job: only });
+  return only.startsWith("Do this part") || /\b(?:i|im|i'm|me|we|idk|thing|stuff|something)\b/i.test(only) ? fill(V.unknown, {}) : fill(V.oneJob, { job: only });
 }
