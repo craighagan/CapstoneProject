@@ -49,4 +49,37 @@ final class HeuristicsUITests: XCTestCase {
     XCTAssertEqual(
       app.staticTexts.matching(identifier: "assignment-says-line").count, 2)
   }
+
+  /// Add as a step puts the chosen line in the steps, once, and shows "Added".
+  func testAddAsAStepAddsTheLineOnce() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-focus-fresh-data", "-focus-no-ai"]
+    app.launch()
+    app.buttons["welcome-start"].tap()
+    paste(app, "Write an essay. Include a thesis. Use at least 3 sources.")
+    let suggest = app.buttons["suggest-steps"]
+    app.scrollTo(suggest)
+    suggest.tap()
+    let toggle = app.buttons["assignment-says-toggle"]
+    app.scrollTo(toggle)
+    toggle.tap()
+    XCTAssertTrue(app.staticTexts["assignment-says-main"].waitForExistence(timeout: 5))
+    XCTAssertEqual(app.staticTexts["assignment-says-main"].label, "The main thing: Write an essay.")
+    let add = app.buttons.matching(identifier: "assignment-says-add").firstMatch
+    app.scrollTo(add)
+    XCTAssertTrue(add.waitForExistence(timeout: 5))
+    add.tap()
+    XCTAssertEqual(app.staticTexts.matching(identifier: "assignment-says-add-done").count, 1)
+    XCTAssertEqual(app.buttons.matching(identifier: "assignment-says-add").count, 1)
+  }
+
+  /// The pick-up screen says where the student is, without saying how long they were away.
+  func testThePickupScreenSaysWhereTheStudentIs() {
+    let app = XCUIApplication.launchedPastWelcome()
+    app.startSteps(["Write one line", "Read it back"])
+    app.buttons["leave-step"].tap()
+    let place = app.staticTexts["pickup-where"]
+    XCTAssertTrue(place.waitForExistence(timeout: 5))
+    XCTAssertEqual(place.label, "Step 1 of 2")
+  }
 }

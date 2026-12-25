@@ -24,7 +24,7 @@ test("answering both saves two lines, shows the fixed reply, and sends nothing",
   await page.getByLabel("What helped this week?").fill("The 12 minute timer <b>helped</b>");
   await page.getByLabel("One thing to try next week?").fill("Start before dinner");
   await page.getByRole("button", { name: "Done", exact: true }).click();
-  await expect(page.locator("#reflect-reply")).toHaveText("Noted. Same two questions next week.");
+  await expect(page.locator("#reflect-reply")).toHaveText("Noted. Same questions next week.");
   await expect(page.getByLabel("What helped this week?")).toHaveValue("");
   const lines = await saved(page);
   expect(lines.map((l) => l.text).sort()).toEqual(["Start before dinner", "The 12 minute timer <b>helped</b>"]);
@@ -45,7 +45,7 @@ test("both boxes empty saves nothing and says so; one answer is enough", async (
   expect(await saved(page)).toBeNull();
   await page.getByLabel("One thing to try next week?").fill("Ask a teacher sooner");
   await page.getByRole("button", { name: "Done", exact: true }).click();
-  await expect(page.locator("#reflect-reply")).toHaveText("Noted. Same two questions next week.");
+  await expect(page.locator("#reflect-reply")).toHaveText("Noted. Same questions next week.");
   expect(await saved(page)).toHaveLength(1);
 });
 

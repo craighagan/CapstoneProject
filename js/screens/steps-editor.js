@@ -161,7 +161,7 @@ function checkNumbers() {
 
 function refreshCheck() {
   if (checkHolder !== null) {
-    fillCheck(checkHolder, getRequirements(), cleanSteps(draft));
+    fillCheck(checkHolder, getRequirements(), cleanSteps(draft), addLineToEditor);
   }
 }
 
@@ -401,6 +401,16 @@ function useIdea() {
   render();
 }
 
+// "Add as a step": the student chose a line of the assignment. It fills the first empty box, or goes at the end.
+export function addLineToEditor(line) {
+  const placed = placeIdea(draft, line, MAX_STEPS);
+  if (placed.index === -1) return;
+  draft = placed.draft;
+  status = "";
+  focusTarget = `[data-name="text-${placed.index + 1}"]`;
+  render();
+}
+
 // The idea card: the button, what is sent, and the one idea with Use it / No thanks.
 function ideaSection() {
   const wrap = el("div", undefined, { class: "idea" });
@@ -450,6 +460,8 @@ function leaveEditor() {
   closeEditor();
   if (cancel !== null) {
     cancel();
+  } else {
+    onChange(); // the steps as they were are what is kept
   }
 }
 

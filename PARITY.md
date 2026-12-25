@@ -22,10 +22,11 @@ Made on 2026-12-25 from both apps' notes, not from a side-by-side check. **It is
 
 | What the student gets | Website | iPhone | Reason |
 |---|---|---|---|
+| Add as a step, the main thing, the pick-up place, the look-back wording, stricter checks on AI steps | Built and tested | Built, not run | Waiting: the iPhone tests on a Mac, then Ben |
 | Steps made from the assignment, with no AI | Built and tested | Built; logic tests pass on a Mac at GitHub; screens tried only by hand | Waiting: the iPhone UI tests (`ios/checks/check.sh`), then Ben's go-ahead |
 | The steps past the number picked | Show more steps, all at once | Give me an idea, one at a time | Waiting: Ben to say if this is fine or should match |
 | Apple's on-device AI | Chrome's own AI, or a model to download, where the device can run it; otherwise no AI | Apple's model on iPhone 15 Pro and later with iOS 26 | Can't |
-| Calendar | Downloads a calendar file | Opens Apple's calendar sheet | Can't |
+| Calendar | Its own calendar in Plan, and a calendar file to download. A due date in the assignment opens its add form filled in, or Google's new-event page | Built, not run: Apple's event sheet, filled in with a due date or a time to work | Can't: a website cannot open the phone's calendar sheet. Waiting on the iPhone: a build, a try on a phone, and the wording (Ben and the parent) |
 | Keeping data safe | Save a copy and Load a copy | The phone's own backup, with a switch | Can't |
 | Where a helper's key is kept | Encrypted in the browser | iOS Keychain | Can't |
 | Look it up (Wikipedia) | Built, switched off | Built | Waiting: the parent confirms the web's T8 row |

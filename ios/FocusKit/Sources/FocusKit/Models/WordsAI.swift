@@ -165,6 +165,7 @@ extension Words {
     "Only if you add an AI service in Me and choose it, on Talk or where you make steps (none is added at first): your chat messages; the assignment, class, kind of work and steps you ask for help with; what you type in the Stuck boxes; your weekly look-back answers; and a few short lines about how you have worked before, such as steps you kept for that class or how long a timer felt right. What you wrote about how you work, and your goal, are sent only if you turned that on. These go with this app's rules (with your AI guide) to the address you entered for that service, and that service's own privacy rules apply. Your key for it is kept only in this device's Keychain, is never in a backup, and is sent only to that address. If that address starts with http:// instead of https://, what is sent to it is not encrypted.",
     "Check connection sends one short test message, not your words, and that service's key, to the address you entered for that service.",
     "Look up models, if you tap it, asks the address you entered for that service for its list of model names, with that service's key. It sends none of your words.",
+    "Put it on my calendar opens Apple's event sheet. If you save it, the event goes into the calendar you pick, and that calendar's own account (such as iCloud, Google or a school) may copy it to its servers. The app keeps no copy, and Delete everything does not remove it.",
     "Nothing else. No analytics, no crash reports, no ads, and no code from anyone else.",
     "Asked only when first needed, with one sentence each: the microphone.",
   ]
@@ -205,6 +206,23 @@ extension Words {
   public static let aboutNote =
     "Only you write this. It stays on this iPhone. When you chat or ask for steps with an AI service you added, it is sent to that service along with your messages or your assignment. With Apple's AI on this iPhone it doesn't leave the phone. You don't need to say why, or name anything medical. A backup made earlier may still hold older text."
   public static func aboutLeft(_ n: Int) -> String { "\(n) letters left" }
+  // WEB2
+  public static func pickupWhere(kind: String?, step: Int, of total: Int) -> String {
+    kind.map { "\($0), step \(step) of \(total)" } ?? "Step \(step) of \(total)"
+  }
+  public static let mainThingLabel = "The main thing:"
+  public static let addAsStep = "Add as a step"
+  public static let addedAsStep = "Added"
+  // CAL1. Draft wording: the parent and Ben to confirm.
+  public static let calendarTitle = "Ben's Steps: time to start"
+  public static let putOnCalendar = "Put it on my calendar"
+  public static func putDueOnCalendar(_ title: String) -> String {
+    "Put \"\(title)\" on my calendar"
+  }
+  public static let calendarShowStep = "Show my step in the title"
+  public static let calendarWarning =
+    "The calendar you pick, and anyone who can see it, will see these words, and so will any alert you set. School and family calendars may be seen by others."
+  public static let calendarAdded = "Added. You can change or delete it in Calendar."
   // TALK1
   public static let shareAssignmentSwitch = "Let the AI see my assignment in Talk"
   public static let shareAssignmentNote =

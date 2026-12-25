@@ -3,7 +3,7 @@
 // Every failure returns a plain reason and a kind; nothing is thrown to the screen, and the
 // key is never put in a message. Requests do not follow redirects, so an address that
 // redirects cannot move the key or the text to another place.
-import { buildSuggestBody, readSuggestReply, NOT_PROCESS_LINE, shownReply, explainRejection } from "./logic/step-coach.js";
+import { buildSuggestBody, readSuggestReply, NOT_PROCESS_LINE, REPEATS_LINE, shownReply, explainRejection } from "./logic/step-coach.js";
 import { STEPS_REPEAT_LINE } from "./logic/about-me.js";
 import { buildChatRequest, readChatReply } from "./logic/chat.js";
 import { buildMoveBody, checkReply, buildIdeaBody, readIdeaReply } from "./logic/coach-move.js";
@@ -140,10 +140,10 @@ export async function askService(service, key, { text, kind, className = "", cou
   if (reply.fallback === "nothing") {
     return { error: "The service didn't suggest any steps." };
   }
-  if (reply.fallback === "notProcess") {
+  if (reply.fallback === "notProcess" || reply.fallback === "repeats") {
     // The raw reply and the first failing line are returned only so the screen can show them (design/rejected-steps-view.md).
     const content = data?.choices?.[0]?.message?.content;
-    return { error: NOT_PROCESS_LINE, rejected: { ...shownReply(content), reason: explainRejection(content) } };
+    return { error: reply.fallback === "repeats" ? REPEATS_LINE : NOT_PROCESS_LINE, rejected: { ...shownReply(content), reason: explainRejection(content) } };
   }
   if (reply.fallback === "repeatsNote") {
     return { error: STEPS_REPEAT_LINE };

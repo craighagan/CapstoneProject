@@ -30,7 +30,14 @@ const VERBS = new Set([
   "keep", "stop", "go", "turn", "join", "fix", "finish", "remind", "pause", "spend", "give",
   "send", "share", "build", "create", "name", "mention", "record", "sit",
   "locate", "explore", "research", "investigate", "weigh", "rehearse", "organize", "organise",
-  "answer",
+  "answer", "develop", "determine", "analyze", "analyse", "compose", "examine", "prepare",
+  "submit", "doublecheck", "evaluate", "design", "revisit", "refine",
+]);
+
+// Verbs that can start a claim ("Develop the thesis that courage is ..."), so a step starting with one may not say
+// "that". "Determine whether ..." is fine. The iPhone's ProcessStep has the same lists and checks.
+const CLAIM_VERBS = new Set([
+  "develop", "determine", "evaluate", "compose", "examine", "analyze", "analyse", "prepare", "refine", "revisit", "submit",
 ]);
 
 // Wording that looks like finished work rather than a step.
@@ -45,7 +52,8 @@ const FINISHED_PHRASES = [
 
 const WORKED_RESULT = /(?:=\s*-?\d|\bequals\s+-?\d|\banswer\s+is\b|\bresult\s+is\b|\b[a-z]\s+is\s+-?\d)/i;
 const LONG_QUOTE = /["\u201c][^"\u201d]{25,}["\u201d]/;
-const COLON_SENTENCE = /:\s*\S.{40,}/;
+const ANY_QUOTE = /["\u201c\u201d][^"\u201c\u201d]+["\u201c\u201d]/;
+const TIME_COLON = /\d:\d/g;
 const LIST_LINE = /^(?:\d{1,2}[.)]|[-\u2022*])\s+(.+)$/;
 
 // Why a line is not a step, or null when it is one: "empty", "tooLong", "noVerb" or "finished". The order of the
@@ -59,7 +67,9 @@ export function whyNotStep(step, limit = MAX_OFFERED_LENGTH) {
   const first = words[0].toLowerCase().replace(/[^a-z\u00e0-\u00ff]/g, "");
   if (!VERBS.has(first)) return "noVerb";
   if (FINISHED_PHRASES.some((pattern) => pattern.test(text))) return "finished";
-  if (LONG_QUOTE.test(text) || COLON_SENTENCE.test(text)) return "finished";
+  // Any colon other than the one in a time such as 3:30, and any quoted words, are content: "Compose: courage is bravery".
+  if (text.replace(TIME_COLON, "").includes(":") || ANY_QUOTE.test(text)) return "finished";
+  if (CLAIM_VERBS.has(first) && /\bthat\b/i.test(text)) return "finished";
   return WORKED_RESULT.test(text) ? "finished" : null;
 }
 

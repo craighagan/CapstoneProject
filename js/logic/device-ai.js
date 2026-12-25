@@ -38,7 +38,7 @@ export const DEVICE_RULES = [
   "Write one sentence about what happened",
 ].join("\n");
 
-export const REPEATS_LINE = "The AI's suggestions repeated themselves, so I left them out.";
+export { REPEATS_LINE } from "./step-coach.js";
 
 // The two chat messages for a small model: the rules, then the kind, optional class, quoted assignment and count.
 export function buildDeviceMessages({ kind, text, className = "", count }) {
@@ -57,22 +57,9 @@ export function buildDeviceMessages({ kind, text, className = "", count }) {
   ];
 }
 
-// The app's normal step check, plus one more for small models: the same step twice means no steps.
-// Returns what readSuggestReply returns, or { fallback: "repeats" }.
+// The app's normal step check, which also refuses a list that repeats a step (small models can loop).
 export function readDeviceReply(content, count) {
-  const reply = readSuggestReply(content, count);
-  if (!reply.steps) {
-    return reply;
-  }
-  const seen = new Set();
-  for (const step of reply.steps) {
-    const key = step.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-    if (seen.has(key)) {
-      return { fallback: "repeats" };
-    }
-    seen.add(key);
-  }
-  return reply;
+  return readSuggestReply(content, count);
 }
 
 // Which AI this device can run: "chrome" when Chrome's built-in AI is offered, else "gemma" when WebGPU works,

@@ -1,0 +1,112 @@
+{
+  "function": "coreTask(text) and findRequirements(text)",
+  "note": "main is the first sentence when it starts with a task word, or null. The screen hides it when it is already one of the lines.",
+  "cases": [
+    {
+      "text": "Write a 3-page essay on courage. Include a thesis.",
+      "main": "Write a 3-page essay on courage.",
+      "lines": [
+        "Write a 3-page essay on courage.",
+        "Include a thesis."
+      ]
+    },
+    {
+      "text": "Write an essay about courage. Include a thesis. Use at least 3 sources.",
+      "main": "Write an essay about courage.",
+      "lines": [
+        "Include a thesis.",
+        "Use at least 3 sources."
+      ]
+    },
+    {
+      "text": "Read chapter 4. Take notes.",
+      "main": "Read chapter 4.",
+      "lines": []
+    },
+    {
+      "text": "Outline the chapter. Bring it Friday.",
+      "main": "Outline the chapter.",
+      "lines": []
+    },
+    {
+      "text": "Build an iPhone app",
+      "main": null,
+      "lines": []
+    },
+    {
+      "text": "i need to build an iphone app",
+      "main": null,
+      "lines": []
+    },
+    {
+      "text": "Write an essay on war.",
+      "main": null,
+      "lines": []
+    },
+    {
+      "text": "Persuasive essay\nWrite about uniforms.",
+      "main": null,
+      "lines": []
+    },
+    {
+      "text": "Read ch. 4 carefully. Take notes.",
+      "main": null,
+      "lines": []
+    },
+    {
+      "text": "Read about the U.S. Constitution. Take notes.",
+      "main": null,
+      "lines": []
+    },
+    {
+      "text": "Do not copy from the internet. Write a poem.",
+      "main": null,
+      "lines": []
+    },
+    {
+      "text": "Do problems 1-10 on page 5. Show your work.",
+      "main": "Do problems 1-10 on page 5.",
+      "lines": [
+        "Show your work."
+      ]
+    },
+    {
+      "text": "1. Write a plan.\n2. Include 2 diagrams.",
+      "main": null,
+      "lines": [
+        "Include 2 diagrams."
+      ]
+    },
+    {
+      "text": "Solve the equations on page 5.\r\nShow your work.",
+      "main": "Solve the equations on page 5.",
+      "lines": [
+        "Show your work."
+      ]
+    },
+    {
+      "text": "Pick a 3-day holiday. Make a 5-paragraph outline.",
+      "main": null,
+      "lines": [
+        "Make a 5-paragraph outline."
+      ]
+    },
+    {
+      "text": "Give a 10-minute talk.",
+      "main": null,
+      "lines": [
+        "Give a 10-minute talk."
+      ]
+    },
+    {
+      "text": "Hello class, welcome back.",
+      "main": null,
+      "lines": []
+    },
+    {
+      "text": "",
+      "main": null,
+      "lines": []
+    }
+  ]
+}

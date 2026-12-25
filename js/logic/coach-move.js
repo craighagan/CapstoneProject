@@ -165,9 +165,11 @@ export function hasLongQuote(text) {
   return /["\u201c][^"\u201d]{25,}["\u201d]/.test(text);
 }
 
-// A colon followed by a sentence: that is content, not a step.
+// A colon, then 40 or more characters or four or more words: that is a sentence, not a step. The colon in a time such
+// as 3:30 does not count.
 export function hasColonSentence(text) {
-  return /:\s*\S.{40,}/.test(text);
+  const plain = text.replace(/\d:\d/g, "");
+  return /:\s*\S.{40,}/.test(plain) || /:\s*\S+(?:\s+\S+){3,}/.test(plain);
 }
 
 const QUESTION_WORDS = new Set(["what", "how", "which", "where", "when", "who", "could", "would", "is", "are", "do", "does", "did", "can"]);
@@ -482,7 +484,7 @@ export function tidyFacts({ on = "", tried = "", dontGet = "" }) {
 
 // ---------------------------------------------------------------------------------------------------------
 // Weekly look-back reply (C5 with PROG2). After a tap that says what it sends: the student's answers and, only when
-// their goal is showing, the goal. One short line comes back, or the fixed "Noted. Same two questions next week."
+// their goal is showing, the goal. One short line comes back, or the fixed "Noted. Same questions next week."
 
 export const REFLECT_FACT_LABELS = {
   helped: "What helped this week",
