@@ -49,6 +49,7 @@ Read the privacy page as the publisher before it goes live. It is not legal advi
 
 - Whether `xcodebuild -exportArchive` with `destination upload` and an API key works on the runner with this project. An earlier note in `PROGRESS.md` says uploading from the command line failed, but that was on the parent's Mac without a key. If it fails again, the fallback is to export an `.ipa` and upload it with `xcrun altool --upload-app` and the same key.
 - Whether the API key role needs to be Admin.
-- That `macos-26` has the Xcode this project needs. `macos-26` is generally available (GitHub, 2026-02-26). The log prints the Xcode and SDK versions at the start.
+- That the project builds on GitHub's `xcode-27` runner (changed from `macos-26` on 2026-12-25: the app names iOS 27 types, which need Xcode 27). The log prints the Xcode and SDK versions at the start.
+- Whether signing works on a second run. Each run is a fresh Mac, and others report that the certificate left by the first run blocks the next one until it is revoked. Not handled yet.
 - Processing time and Beta App Review time.
 - The archive has not been built on the runner; the project's build and test checks were not run by this change.
