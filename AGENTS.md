@@ -42,7 +42,9 @@ Do these before anything else:
 
 Do not state a research finding from memory. If a claim is not in these files, say it is unverified.
 
-**The `ios/` folder is a separate, self-contained project** (the iPhone app, "Ben's Steps", built as of 2026-11-21) with its own `AGENTS.md`, `DECISIONS.md`, `PROGRESS.md` and task list. When working on the web app, do not read rules from it or change anything in it. When working on the iPhone app, open `ios/` as the project and follow its files instead of these; start with `ios/PROGRESS.md`. If a request does not say which app, ask which one before changing anything.
+**The `ios/` folder is a separate, self-contained project** (the iPhone app, "Ben's Steps", built as of 2026-11-21) with its own `AGENTS.md`, `DECISIONS.md`, `PROGRESS.md` and task list. When working on the web app, do not read rules from it. When working on the iPhone app, open `ios/` as the project and follow its files instead of these; start with `ios/PROGRESS.md`.
+
+**The two apps must stay equal for the student (parent, 2026-12-25).** They may be built differently. Read `PARITY.md` before changing anything a student can do or gets. Such a change goes to both apps, each under its own rules and checks, or gets a row in `PARITY.md` saying why not. If a request does not say which app, it means both; a request that names one app is built there, and the other gets its row. The only files made here for `ios/` are the ones `scripts/build-ios-steps.mjs` writes.
 
 ## Rules that always apply
 
@@ -154,6 +156,7 @@ Work is done when all of these are true:
 
 - `npm run check` passes.
 - A browser test ran the feature, or you said clearly that it could not run.
+- If it changes what a student can do or gets, the iPhone app has it too, or `PARITY.md` has a row that says why not.
 - The change is committed with a plain-language message.
 - `PROGRESS.md` is updated.
 - Ben has steps to try it.

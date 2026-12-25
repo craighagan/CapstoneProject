@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for any AI agent working in this folder. **This folder is complete on its own.** Everything an agent needs is here: the rules, the decisions, the research, the design, the task list, and the starting content. Treat this folder as the project root; every path below is relative to it. Nothing outside it is required, and nothing outside it may be changed.
+Instructions for any AI agent working in this folder. **This folder is complete on its own.** Everything an agent needs is here: the rules, the decisions, the research, the design, the task list, and the starting content. Treat this folder as the project root; every path below is relative to it. Nothing outside it is required, and nothing outside it may be changed, with one exception: `../PARITY.md` (section 0.1).
 
 ## 0. What this is, and the rules that always apply
 
@@ -24,6 +24,15 @@ Each rule below comes from the research or protects the students who will use th
 9. **No secrets in code or in the repository.**
 10. **No brain-training games.** They showed no benefit in blinded trials.
 11. **The app is not a counselor.** If a student's words suggest they are in danger or distress, the app shows a short message encouraging them to talk to a trusted adult, and does not try to advise.
+
+### 0.1 Equal to the web app (parent, 2026-12-25)
+
+The website and this app may be built differently, but a student must be able to do the same things in both and get equivalent results.
+
+- Before changing what a student can do or gets, read `../PARITY.md`. The change goes to both apps, each under its own rules, gates and checks, or `../PARITY.md` gets a row saying why not: the platform can't, a person decided it, or it is waiting (and on what).
+- If `../PARITY.md` is not there because this folder was copied alone, put the same row under Waiting on in `PROGRESS.md`.
+- Logic both apps share is checked with the same cases (`Shared/cases/`). `Shared/step-maker.js` and `Shared/cases/step-maker.json` are made from the web app's code. Never edit them here.
+- This never overrides section 0's rules, a gate, or D8. What the web app may send says nothing about what this app may send.
 
 ## 1. The situation
 
@@ -134,7 +143,7 @@ Status: draft | approved <date> | built <date>
 ## What it stores                       (and what it never stores)
 ## What leaves the phone                (or "nothing")
 ## Distracted, stuck, back after a week (one line each)
-## Differs from the web app             (or "no")
+## Differs from the web app             (or "no"; each difference is also a row in ../PARITY.md)
 ## Tests                                (logic cases; UI main path; UI awkward path; device-only)
 ## Unverified                           (and how it will be checked)
 ## Gates                                (verdict lines copied in as they happen)
@@ -215,6 +224,7 @@ Ask one clear question, in plain words, with a recommendation.
 - `checks/check.sh` passes, or each skipped part is named.
 - The Checker ran it, and its lines are in `TASKS.md`.
 - Every required gate has a verdict line in the slice's design note.
+- If it changes what a student can do or gets, the web app has it too, or `../PARITY.md` has a row that says why not.
 - One commit, plain message.
 - `TASKS.md` and `PROGRESS.md` are current.
 - The person has numbered steps to try it, or a plain statement that there is nothing to try yet.
