@@ -32,6 +32,7 @@ test("Suggest with 8 sends the assignment, the class, the label and 'about 8', a
   await page.getByLabel("8 steps").check();
   await page.getByRole("button", { name: "Suggest some to start" }).click();
   await expect(page.locator("#message")).toContainText("Suggested by an AI: ai.example.test. Change anything you like.");
+  await expect(page.locator("#steps-source")).toHaveText("Made by AI");
   const body = lastBody(seen);
   expect(body.messages[0].role).toBe("system");
   expect(body.messages[0].content).toContain("Give about the number of steps asked for");
@@ -49,6 +50,7 @@ test("a reply that is not made of steps falls back to the starter steps with one
   await paste(page, { kind: "Essay", className: "" });
   await page.getByRole("button", { name: "Suggest some to start" }).click();
   await expect(page.locator("#message")).toContainText("The AI's suggestions weren't steps you can do, so I left them out. Here are the starter steps instead.");
+  await expect(page.locator("#steps-source")).toHaveText("Made without AI");
   await expect(page.locator("#steps li").first()).toHaveText("Read chapter 3");
   await expect(page.locator("#message")).not.toContainText("Suggested by an AI");
 });

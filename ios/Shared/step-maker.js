@@ -132,6 +132,9 @@ const WORDS = {
 };
 
 const CHOICE_LINE = "Your assignment gives you a choice. Which one are you doing?";
+// Shown in bold at the top of suggested steps, the same words in both apps (Swift: Words.madeByAI, Words.madeWithoutAI).
+const BY_AI = "Made by AI";
+const WITHOUT_AI = "Made without AI";
 const MADE_LINE = "These use words from your assignment. Change anything you like.";
 
 // The doing word put in front of a job the teacher wrote without one ("note cards" becomes "Make: note cards").
@@ -221,7 +224,7 @@ const VAGUE_WORDS = {
   language: ["Get the page or your notes in front of you", "Read it once and mark words you don't know", "Look up only those", "Do the first part", "Say your answers out loud once"],
 };
 
-return { WORDS, CHOICE_LINE, MADE_LINE, DOING_WORDS, VAGUE_LINE, VAGUE_WORDS };
+return { WORDS, CHOICE_LINE, BY_AI, WITHOUT_AI, MADE_LINE, DOING_WORDS, VAGUE_LINE, VAGUE_WORDS };
 })();
 files["line-sorter-weights"] = (() => {
 // Made by training on lines of made-up assignments; do not edit by hand (design/step-maker.md, "Training the line sorter").

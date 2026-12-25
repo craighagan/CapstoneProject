@@ -21,6 +21,7 @@ final class StepMakerUITests: XCTestCase {
     let app = suggest("Read chapter 4 and answer the questions")
     XCTAssertTrue(app.element("editor-screen").waitForExistence(timeout: 5))
     XCTAssertTrue(app.element("starter-label").exists)
+    XCTAssertEqual(app.staticTexts["steps-source"].label, "Made without AI")
   }
 
   func testTheAISwitchIsAlwaysThere() {

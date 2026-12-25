@@ -59,6 +59,9 @@ extension Words {
   public static let stepsWithAI = "On: an AI suggests your steps."
   public static let stepsWithoutAI = "Off: steps come from your assignment, with no AI."
   public static let stepsNoAIReady = "No AI is ready, so steps come from your assignment."
+  /// The same words as the website (`BY_AI` and `WITHOUT_AI` in js/logic/step-words.js).
+  public static let madeByAI = "Made by AI"
+  public static let madeWithoutAI = "Made without AI"
   public static let aiSuggestedLabel = "Suggested by the AI. Change any you like."
   public static let coachFallback =
     "The AI's steps weren't usable, so these are starter steps. Change any you like."

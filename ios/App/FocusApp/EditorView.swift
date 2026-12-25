@@ -15,6 +15,12 @@ struct EditorView: View {
     List {
       Section {
         VStack(alignment: .leading, spacing: Theme.Space.tiny) {
+          if planner.draft.suggested, planner.draft.reusedFromClass == nil {
+            Text(planner.draft.fromAI ? Words.madeByAI : Words.madeWithoutAI)
+              .font(Theme.Typography.body.bold())
+              .foregroundStyle(Theme.Palette.ink)
+              .accessibilityIdentifier("steps-source")
+          }
           Text(
             planner.draft.fromAI
               ? (planner.draft.aiClass.map(Words.aiSuggestedFromClass) ?? Words.aiSuggestedLabel)

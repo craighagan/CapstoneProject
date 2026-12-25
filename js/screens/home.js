@@ -6,7 +6,7 @@ import { cleanPastedText, limitPaste } from "../logic/clean-text.js";
 import { KINDS, DEFAULT_STEP_COUNT, starterStepsFor, withTwoMinuteStart, showingLine } from "../logic/starter-steps.js";
 import { suggestKind, findRequirements } from "../logic/heuristics.js";
 import { makeSteps } from "../logic/step-maker.js";
-import { CHOICE_LINE, MADE_LINE, VAGUE_LINE } from "../logic/step-words.js";
+import { BY_AI, CHOICE_LINE, MADE_LINE, VAGUE_LINE, WITHOUT_AI } from "../logic/step-words.js";
 import { normalizeStepCount, DEFAULT_PICKED_COUNT } from "../logic/step-count.js";
 import { loadWork, loadParked, loadCourses, loadLookbackCardDate, saveLookbackCardDate, takeSkipLookbackClock, loadAbout, loadDeviceAi, loadDevicePicked, saveDevicePicked, loadUseAiForSteps, saveUseAiForSteps } from "../storage.js";
 import { courseFor, offerLine, offerButton } from "../logic/courses.js";
@@ -208,6 +208,13 @@ function askWhichWork(text, note, labels) {
   workChoiceLine.focus();
 }
 
+// Says plainly whether an AI made the steps on screen. "" when the student wrote them.
+function showSource(line) {
+  const node = document.getElementById("steps-source");
+  node.textContent = line;
+  node.hidden = line === "";
+}
+
 // A short assignment gives fewer steps than the student picked. The starter steps for the kind then wait under
 // "Show more steps", so the student can have them without being given filler.
 function withStarterSteps(made, text) {
@@ -225,6 +232,7 @@ function showOwnSuggestions(text, note, pick = null) {
     return;
   }
   madeFromText = made !== null;
+  showSource(WITHOUT_AI);
   allSteps = withStarterSteps(made, text);
   stepsHeading.textContent = STARTER_STEPS_HEADING;
   ready.textContent = "";
@@ -248,6 +256,7 @@ writeButton.addEventListener("click", () => {
 // Opens the editor on the paste screen with startDraft in its boxes. Nothing is saved until Start.
 function openOwnEditor(startDraft) {
   const start = ownStart(textBox.value);
+  showSource("");
   allSteps = [];
   shownCount = 0;
   ready.textContent = "";
@@ -504,6 +513,7 @@ function showSuggestResult(result, text, fromLine) {
     return;
   }
   const fromAi = Boolean(result.steps);
+  showSource(fromAi ? BY_AI : WITHOUT_AI);
   madeFromText = false;
   let showFirst = pickedCount();
   if (fromAi) {

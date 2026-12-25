@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { CHOICE_LINE, MADE_LINE, VAGUE_LINE } from "../../js/logic/step-words.js";
+import { WITHOUT_AI, CHOICE_LINE, MADE_LINE, VAGUE_LINE } from "../../js/logic/step-words.js";
 
 const ASSIGNMENT = [
   "Your task:",
@@ -21,6 +21,7 @@ test("paste, pick a kind, see steps from the assignment, show more, and press St
   const steps = page.locator("#steps li");
   await expect(steps).toHaveText(["Find three sources", "Take notes on each one", "Write a draft"]);
   await expect(page.locator("#message")).toHaveText(MADE_LINE);
+  await expect(page.locator("#steps-source")).toHaveText(WITHOUT_AI);
 
   await page.getByRole("button", { name: "Show more steps" }).click();
   // Three items from the paste plus seven essay starter steps.
