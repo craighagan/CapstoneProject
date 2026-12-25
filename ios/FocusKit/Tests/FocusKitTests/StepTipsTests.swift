@@ -44,8 +44,12 @@ import Testing
 
   @Test func theAIForStepsSwitchIsOnAtFirstAndIsSaved() {
     #expect(Settings().useAIForSteps)
-    app().me.setUseAIForSteps(false)
-    #expect(!app().me.useAIForSteps)
+    // Held in variables: `me` reads its settings through the app, which must still be there.
+    let first = app()
+    first.me.setUseAIForSteps(false)
+    #expect(!first.me.useAIForSteps)
+    let again = app()
+    #expect(!again.me.useAIForSteps)
     store.plant("settings.json", Data(#"{"version":1,"value":{"useAIForSteps":7}}"#.utf8))
     #expect(store.load(Settings.self).value?.useAIForSteps == true)
   }
