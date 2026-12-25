@@ -28,6 +28,7 @@ import { coachHelper } from "../coach-ai.js";
 import { initSettings, getAiSettings, onAiChange, setChosenHelper } from "../settings.js";
 import { showScreen, currentScreenName, openStepsPreview, setStepsPreviewOpen, registerOnLeaveHome } from "../ui/screens.js";
 import { where } from "../ui/helpers.js";
+import { onOtherTabSaved } from "../other-tabs.js";
 import { openWorkScreen, stepListNode } from "./work.js";
 import { initStepsEditor, closeEditor, openFreshEditor, freshEditorOpen } from "./steps-editor.js";
 import { ownStart, OWN_STEPS_HEADING, STARTER_STEPS_HEADING } from "../logic/own-steps.js";
@@ -704,4 +705,10 @@ export function initHome() {
   refreshAiStatus();
   refreshDeviceEngine();
   onAiChange(refreshDeviceEngine);
+  onOtherTabSaved(() => {
+    aiUse.checked = loadUseAiForSteps();
+    refreshAiStatus();
+    // Not while something is typed or being chosen here: showing other steps would hide it.
+    if (currentScreenName() === "home" && textBox.value.trim() === "" && !freshEditorOpen()) refreshHome();
+  });
 }

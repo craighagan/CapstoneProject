@@ -31,6 +31,7 @@ Made on 2026-12-25 from both apps' notes, not from a side-by-side check. **It is
 | Look it up (Wikipedia) | Built, switched off | Built | Waiting: the parent confirms the web's T8 row |
 | AI helpers for classmates | None | None until the iPhone checks (T14) are done | Decided: parent, W-D2 and D8 |
 | Turning AI off for steps | A box below the assignment text, only when an AI is set up; remembered | A switch at the top of the assignment screen, always there; remembered | Waiting: the parent to say whether the website gets the same always-there switch |
+| A half-typed assignment, its class and the number of steps picked | Gone after a reload or in a new tab, until steps are made | Kept | Waiting: the parent to say whether the website should keep them too |
 | Vibration | None | Some | Can't |
 
 ## How to add a row

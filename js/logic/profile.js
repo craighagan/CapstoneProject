@@ -74,6 +74,17 @@ export function deleteNote(profile, id) {
 }
 
 // Newest first, for the screen. Notes are kept in the order they were added.
+// Joins changes made here with changes another tab saved. base: what this tab last loaded or saved. mine: this tab now.
+// saved: what is saved now. A goal changed here wins; everything else follows what was saved.
+export function joinProfiles(base, mine, saved) {
+  const goals = {};
+  for (const key of GOAL_KEYS) goals[key] = mine.goals[key] === base.goals[key] ? saved.goals[key] : mine.goals[key];
+  const has = (profile, id) => profile.gotInTheWay.some((note) => note.id === id);
+  const kept = saved.gotInTheWay.filter((note) => !has(base, note.id) || has(mine, note.id));
+  const added = mine.gotInTheWay.filter((note) => !has(base, note.id) && !has(saved, note.id));
+  return { ...saved, goals, gotInTheWay: [...kept, ...added] };
+}
+
 export function notesNewestFirst(profile) {
   return [...profile.gotInTheWay].reverse();
 }

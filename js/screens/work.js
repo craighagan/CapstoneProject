@@ -11,18 +11,19 @@ import {
 import { listLabel } from "../logic/home.js";
 import { addMoment, addHelp } from "../logic/looking-back.js";
 import { normalizeAssignment } from "../logic/assignment.js";
-import { saveWork, loadBlockAnswers, saveBlockAnswers, loadIntake, loadParked, saveParked, loadRecall, saveRecall, loadMoments, saveMoments, loadHelps, saveHelps, loadCourses, saveCourses, loadLearner } from "../storage.js";
+import { saveWork, loadWork, loadBlockAnswers, saveBlockAnswers, loadIntake, loadParked, saveParked, loadRecall, saveRecall, loadMoments, saveMoments, loadHelps, saveHelps, loadCourses, saveCourses, loadLearner } from "../storage.js";
 import { recordCourse } from "../logic/courses.js";
 import { selectLines, withRecordLines, RECORD_SENT_HINT } from "../logic/learner-selector.js";
 import { confetti } from "../confetti.js";
 import { el, button, announce } from "../ui/dom.js";
-import { showScreen, setStepsPreviewOpen } from "../ui/screens.js";
+import { showScreen, currentScreenName, setStepsPreviewOpen } from "../ui/screens.js";
 import { LOOKUP_ENABLED } from "../lookup-config.js";
 import { openLookup } from "./lookup.js";
 import { coachHelper, runCoachMove } from "../coach-ai.js";
 import { canAskQuestion, stuckFacts, fallbackLine, followUpFor, FOLLOW_UP_THINKING, FOLLOW_UP_DONE, canTidy, tidyFacts, tidyUnchangedLine, TIDY_BUTTON, TIDY_THINKING, TIDY_USE, TIDY_USING, TIDY_OFFER } from "../logic/coach-move.js";
 import { TRUSTED_ADULT_LINE } from "../logic/chat.js";
 import { rate, stuckFixedFirst } from "../learner.js";
+import { onOtherTabSaved } from "../other-tabs.js";
 import { feedbackRow } from "../ui/feedback-row.js";
 import { TOLD_TITLE } from "../logic/learner-selector.js";
 import { openChatAboutStep, chatReady } from "./chat.js";
@@ -69,6 +70,7 @@ let tidyBusy = false;
 let tidyAbort = null;
 let tidyRun = 0;
 let parked = [];
+let saveFailed = false; // the last thought could not be saved, so the list here is the only copy
 let recalls = [];
 let parkOpen = false;
 let parkText = "";
@@ -206,6 +208,7 @@ export function openWorkScreen(texts, existing = null) {
   workClass.hidden = workClass.textContent === "";
   persistWork();
   parked = loadParked();
+  saveFailed = false;
   recalls = loadRecall();
   parkOpen = false;
   parkText = "";
@@ -565,6 +568,7 @@ function choose(choice, splitText = "") {
 
 function finishRecall(save) {
   if (save) {
+    recalls = loadRecall();
     const next = addRecall(recalls, recallText, recallStepId, new Date().toISOString());
     if (next === recalls) {
       recallNote = "Write a few words, or tap Skip.";
@@ -664,13 +668,15 @@ function parkSection() {
   input.value = parkText;
   input.addEventListener("input", () => { parkText = input.value; });
   const save = () => {
+    parked = saveFailed ? parked : loadParked(); // another tab may have saved a thought
     const next = addParked(parked, parkText, new Date().toISOString());
     if (next === parked) {
       parkNote = "Write a few words first.";
     } else {
       parked = next;
       parkText = "";
-      parkNote = saveParked(parked) ? "Saved for later." : "That could not be saved here, so it will be lost if you close this page.";
+      saveFailed = !saveParked(parked);
+      parkNote = !saveFailed ? "Saved for later." : "That could not be saved here, so it will be lost if you close this page.";
     }
     renderWork(false);
     workBody.querySelector("#park-text")?.focus();
@@ -691,8 +697,8 @@ function parkSection() {
     parked.slice(0, 5).forEach((item, i) => {
       const li = el("li", item.text);
       const remove = button("Remove", () => {
-        parked = removeItem(parked, item.id);
-        saveParked(parked);
+        parked = removeItem(saveFailed ? parked : loadParked(), item.id);
+        saveFailed = !saveParked(parked);
         parkNote = "";
         renderWork(false);
         workBody.querySelector("#park-text")?.focus();
@@ -766,6 +772,7 @@ function answerBlock(answer) {
   const minutes = askBlock;
   askBlock = null;
   if (minutes !== null && answer !== null) {
+    blockAnswers = loadBlockAnswers();
     const next = addBlockAnswer(blockAnswers, minutes, answer, new Date().toISOString());
     if (next !== blockAnswers && !saveBlockAnswers(next)) {
       blockNote = BLOCK_SAVE_FAILED;
@@ -1047,4 +1054,19 @@ export function initWork({ onClose: onCloseFn, getChosenKind: getter, getClassLa
   getChosenKind = getter;
   getClassLabel = labelGetter;
   getAssignmentText = textGetter;
+  onOtherTabSaved(followOtherTab);
+}
+
+// The same steps are open in two tabs: a step finished in the other one is finished here too. A different assignment is left alone.
+function followOtherTab() {
+  if (currentScreenName() !== "work" || !work || mode !== "steps") return;
+  const now = loadWork().work;
+  if (!now || (now.assignment ?? "") !== (work.assignment ?? "") || !now.steps.some((step) => work.steps.some((mine) => mine.id === step.id && mine.text === step.text))) return;
+  if (JSON.stringify(now.steps) === JSON.stringify(work.steps)) return;
+  work = now;
+  if (allDone(work)) {
+    stopTimer();
+    mode = "done";
+  }
+  renderWork(false);
 }

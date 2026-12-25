@@ -10,6 +10,7 @@ import { confetti } from "../confetti.js";
 import { el, button } from "../ui/dom.js";
 import { showScreen } from "../ui/screens.js";
 import { dayKey } from "../ui/helpers.js";
+import { onOtherTabSaved } from "../other-tabs.js";
 import { renderPlanExtras, resetPlanExtras } from "./plan.js";
 
 const calendarScreen = document.getElementById("calendar-screen");
@@ -644,4 +645,10 @@ let planChanged = null; // told when a saved thought is taken out, so the home s
 export function initCalendar({ onThoughtsChanged } = {}) {
   planChanged = onThoughtsChanged ?? null;
   openCalendar.addEventListener("click", openCalendarScreen);
+  onOtherTabSaved(() => {
+    const before = JSON.stringify([calendarItems, completionCounts]);
+    calendarItems = loadCalendarItems();
+    completionCounts = loadCompletionCounts();
+    if (!calendarScreen.hidden && JSON.stringify([calendarItems, completionCounts]) !== before) renderCalendar(); // keeps a half-typed item
+  });
 }

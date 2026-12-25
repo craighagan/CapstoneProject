@@ -40,6 +40,7 @@ import { renderTalkSettings } from "./chat-settings.js";
 import { renderMoveSection, resetHelpersFile, clearTypedPassphrases } from "./settings-helpers-file.js";
 import { renderDeviceAiSection } from "./device-ai-settings.js";
 import { renderVoiceSection } from "./voice-settings.js";
+import { onOtherTabSaved } from "./other-tabs.js";
 
 let aiSettings = loadAiSettings();
 const listeners = [];
@@ -142,10 +143,10 @@ function dropKey() {
 // Which saved helpers have a key in the encrypted store. Checked on each load.
 async function loadKeyStates() {
   const available = keyStoreAvailable();
-  const services = await Promise.all(
-    aiSettings.services.map(async (item) => ({ ...item, keyReady: available ? await hasKey(item.id) : false })),
-  );
-  aiSettings = { ...aiSettings, services };
+  const checked = await Promise.all(aiSettings.services.map(async (item) => [item.id, available ? await hasKey(item.id) : false]));
+  const ready = new Map(checked);
+  // The list may have changed while the keys were being checked: only the key marks are updated.
+  aiSettings = { ...aiSettings, services: aiSettings.services.map((item) => (ready.has(item.id) ? { ...item, keyReady: ready.get(item.id) } : item)) };
   notify();
 }
 
@@ -1026,6 +1027,20 @@ export function initSettings({ screen: screenEl, showScreen: showScreenFn, openB
   };
   openButton.addEventListener("click", openSettingsScreen);
   keyStatesPromise = loadKeyStates();
+  onOtherTabSaved(() => {
+    const before = JSON.stringify(aiSettings);
+    aiSettings = loadAiSettings();
+    if (JSON.stringify(aiSettings) === before) return;
+    notify();
+    keyStatesPromise = loadKeyStates();
+    // Redraw what is on screen, unless a helper is being set up here.
+    if (screen.hidden || flow !== null) return;
+    if (!views.list.hidden) renderList();
+    else if (!views.manage.hidden) {
+      if (service(manage.id)) keyStatesPromise.then(() => { if (!views.manage.hidden && service(manage.id)) renderManage(); });
+      else renderList();
+    }
+  });
 
   // Leaving the page or hiding the tab drops the key and hides a shown key.
   window.addEventListener("pagehide", () => {
