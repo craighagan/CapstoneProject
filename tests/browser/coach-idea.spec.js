@@ -49,16 +49,16 @@ test("No thanks adds nothing", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Give me an idea" })).toBeVisible();
 });
 
-test("a reply that is not a step gives the calm line and no idea", async ({ page }) => {
+test("a reply that is not a step gives a built-in idea instead, and says so", async ({ page }) => {
   await withHelper(page, { content: "Courage is bravery in the face of danger." });
   await openWriter(page);
   await page.getByRole("button", { name: "Give me an idea" }).click();
-  await expect(page.locator("#idea-status")).toHaveText("No idea came this time. Your own small first step is a good place to start.");
+  await expect(page.locator("#idea-status")).toContainText("An idea for this kind of work:");
   await expect(page.getByText("Courage is bravery")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Use it" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Use it" })).toBeVisible();
 });
 
-test("with no AI helper: the calm line, and nothing is sent", async ({ page }) => {
+test("with no AI helper: a built-in idea, and nothing is sent", async ({ page }) => {
   const posts = [];
   page.on("request", (request) => {
     if (request.method() === "POST") posts.push(request.url());
@@ -67,7 +67,7 @@ test("with no AI helper: the calm line, and nothing is sent", async ({ page }) =
   await openWriter(page);
   await expect(page.getByText("are sent to")).toHaveCount(0);
   await page.getByRole("button", { name: "Give me an idea" }).click();
-  await expect(page.locator("#idea-status")).toContainText("No idea came this time.");
+  await expect(page.locator("#idea-status")).toContainText("An idea for this kind of work:");
   expect(posts).toEqual([]);
 });
 
@@ -79,11 +79,11 @@ test("with no assignment text nothing is sent and the student is asked for it", 
   expect(seen.chat).toHaveLength(0);
 });
 
-test("an HTTP error gives the calm line", async ({ page }) => {
+test("an HTTP error gives a built-in idea", async ({ page }) => {
   await withHelper(page, { chatStatus: 500, chatBody: { error: "busy" } });
   await openWriter(page);
   await page.getByRole("button", { name: "Give me an idea" }).click();
-  await expect(page.locator("#idea-status")).toContainText("No idea came this time.");
+  await expect(page.locator("#idea-status")).toContainText("An idea for this kind of work:");
 });
 
 test("the safety word shows the trusted-adult line", async ({ page }) => {
@@ -105,4 +105,19 @@ test("leaving the editor while waiting drops a late idea; double tap is one call
   await openWriter(page);
   await expect(page.locator("#idea-status")).toHaveText("");
   await expect(page.getByText(IDEA)).toHaveCount(0);
+});
+
+test("with the AI switch off, an idea is a built-in step and nothing is sent", async ({ page }) => {
+  const seen = await withHelper(page, { content: IDEA });
+  const before = seen.chat.length;
+  await page.locator("#ai-use").uncheck();
+  await openWriter(page);
+  await expect(page.getByText("are sent to")).toHaveCount(0);
+  await page.getByRole("button", { name: "Give me an idea" }).click();
+  await expect(page.locator("#idea-status")).toContainText("An idea for this kind of work:");
+  const first = await page.locator("#idea-status strong").textContent();
+  await page.getByRole("button", { name: "Use it" }).click();
+  await page.getByRole("button", { name: "Give me an idea" }).click();
+  await expect(page.locator("#idea-status strong")).not.toHaveText(first); // the next one, not the same again
+  expect(seen.chat.length).toBe(before);
 });

@@ -63,6 +63,12 @@
         <div id="paste-form">
         <h2 id="paste-heading" tabindex="-1">What's the assignment?</h2>
         <p class="hint" id="paste-hint">Paste the instructions or what you have to do. This stays on your device.</p>
+        <div id="ai-box" class="ai-box">
+          <label class="switch-row"><input type="checkbox" role="switch" id="ai-use" class="switch" checked> <span>Use AI to suggest steps</span></label>
+          <p id="ai-status" class="hint" role="status"></p>
+          <p id="ai-choice-row" hidden><label for="ai-choice">Which AI helper?</label> <select id="ai-choice"></select></p>
+          <p class="hint" id="ai-privacy" hidden></p>
+        </div>
         <p class="hint" id="replace-note" hidden>Starting new steps replaces the ones you have saved.</p>
 
         <label for="assignment-text" class="visually-hidden">Assignment text</label>
@@ -95,16 +101,9 @@
             <label><input type="radio" name="step-count" value="8"> 8 steps</label>
           </fieldset>
 
-          <div id="ai-box" hidden>
-            <p><label><input type="checkbox" id="ai-use" checked> <span id="ai-use-label">Use an AI helper to suggest steps</span></label></p>
-            <p class="hint" id="ai-privacy">If this is ticked, pressing Suggest some to start sends this text to an AI service to suggest steps. Don't paste your name or anything private.</p>
-            <p class="hint">Suggestions come from an AI, not a person. The app stores none of it.</p>
-          </div>
         </div>
         <button type="button" id="write-steps" class="primary">I'll write my steps</button>
         <button type="button" id="show-steps">Suggest some to start</button>
-        <p id="ai-status" class="hint" aria-live="polite"></p>
-        <p id="ai-choice-row" hidden><label for="ai-choice">Which AI helper?</label> <select id="ai-choice"></select></p>
         <p id="message" class="message" role="status" aria-live="polite"></p>
         <div id="work-choice" role="group" aria-labelledby="work-choice-line" hidden>
           <p id="work-choice-line" tabindex="-1"></p>

@@ -30,7 +30,7 @@ import {
 import { coachHelper, runIdea, runCoachMove } from "../coach-ai.js";
 import { rate } from "../learner.js";
 import { feedbackRow } from "../ui/feedback-row.js";
-import { NUDGE_ASK_LABEL, nudgeKey, canAskNudge, nudgeFacts, IDEA_BUTTON, IDEA_THINKING, IDEA_FROM_AI, IDEA_USE, IDEA_NO, IDEA_CALM_LINE, IDEA_NEEDS_TEXT_LINE, placeIdea } from "../logic/coach-move.js";
+import { NUDGE_ASK_LABEL, nudgeKey, canAskNudge, nudgeFacts, IDEA_BUTTON, IDEA_THINKING, IDEA_FROM_AI, IDEA_USE, IDEA_NO, IDEA_BUILT_IN, IDEA_NONE_LINE, IDEA_NEEDS_TEXT_LINE, placeIdea } from "../logic/coach-move.js";
 import { el, button } from "../ui/dom.js";
 import { fillCheck } from "./step-check.js";
 import { TRUSTED_ADULT_LINE } from "../logic/chat.js";
@@ -60,6 +60,7 @@ let freshCancel = null;
 // Give me an idea (design/coach-idea.md). Memory only.
 let getIdeaContext = () => ({ assignment: "", kind: null, className: "" });
 let ideaText = ""; // the idea waiting for Use it or No thanks
+let ideaFromAi = false; // that idea came from an AI, not from the built-in steps
 let ideaNote = ""; // the calm line, or the thinking line
 let ideaBusy = false;
 let ideaAbort = null;
@@ -357,7 +358,7 @@ async function giveIdea() {
   ideaAbort = abort;
   focusTarget = "#idea-status";
   render();
-  const result = coachHelper() ? await runIdea({ kind: context.kind, assignment: context.assignment, className: context.className, stepsSoFar: cleanSteps(draft), aboutMe: loadAbout() }, abort.signal) : { fallback: true };
+  const result = context.useAi !== false && coachHelper() ? await runIdea({ kind: context.kind, assignment: context.assignment, className: context.className, stepsSoFar: cleanSteps(draft), aboutMe: loadAbout() }, abort.signal) : { fallback: true };
   if (run !== ideaRun || result.aborted) {
     return;
   }
@@ -365,11 +366,15 @@ async function giveIdea() {
   ideaAbort = null;
   if (result.idea) {
     ideaText = result.idea;
+    ideaFromAi = true;
     ideaNote = "";
   } else if (result.trustedAdult) {
     ideaNote = TRUSTED_ADULT_LINE;
   } else {
-    ideaNote = IDEA_CALM_LINE;
+    const have = new Set(cleanSteps(draft).map((step) => step.trim().toLowerCase()));
+    ideaText = (context.builtIn?.() ?? []).find((step) => !have.has(step.trim().toLowerCase())) ?? "";
+    ideaFromAi = false;
+    ideaNote = ideaText === "" ? IDEA_NONE_LINE : "";
   }
   // A step being typed keeps the keyboard and the cursor; the idea is read out from its status line.
   const box = document.activeElement;
@@ -388,7 +393,7 @@ function useIdea() {
     focusTarget = "#idea-status";
   } else {
     draft = placed.draft;
-    usedIdea = true;
+    usedIdea = usedIdea || ideaFromAi;
     ideaText = "";
     ideaNote = "";
     focusTarget = `[data-name="text-${placed.index + 1}"]`;
@@ -399,7 +404,7 @@ function useIdea() {
 // The idea card: the button, what is sent, and the one idea with Use it / No thanks.
 function ideaSection() {
   const wrap = el("div", undefined, { class: "idea" });
-  const helper = coachHelper();
+  const helper = getIdeaContext().useAi !== false ? coachHelper() : null;
   if (ideaText === "" && !ideaBusy) {
     const ask = button(IDEA_BUTTON, giveIdea);
     ask.id = "idea-ask";
@@ -410,7 +415,7 @@ function ideaSection() {
   }
   const status = el("p", undefined, { class: "gentle", id: "idea-status", tabindex: "-1", role: "status" });
   if (ideaText !== "") {
-    status.append(el("span", `${IDEA_FROM_AI} `), el("strong", ideaText));
+    status.append(el("span", `${ideaFromAi ? IDEA_FROM_AI : IDEA_BUILT_IN} `), el("strong", ideaText));
   } else {
     status.textContent = ideaNote;
   }

@@ -32,7 +32,7 @@ test("when the service can't be reached, Save it anyway keeps it as Not checked 
   await expect(card).not.toContainText("In use");
   await expect(page.getByText("saved, but not checked yet")).toBeVisible();
   await page.getByRole("button", { name: "Back" }).click();
-  await expect(page.locator("#ai-status")).not.toContainText("Using:");
+  await expect(page.locator("#ai-status")).not.toContainText("On:");
   await openScreen(page, "Settings");
   await expect(page.getByRole("button", { name: /^Use / })).toBeVisible();
 });

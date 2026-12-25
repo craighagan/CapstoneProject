@@ -3,6 +3,7 @@
 // enough to do without a plan. The words are in step-words.js. Nothing here picks a topic or an idea for the student.
 import { VAGUE_WORDS as V } from "./step-words.js";
 import { tidy } from "./assignment-lines.js";
+import { commonJob } from "./common-jobs.js";
 
 const MOST_WORDS = 12; // a longer text has details, and the step maker reads those
 const MOST_LETTERS = 160;
@@ -37,6 +38,11 @@ export function isBroad(topic, text) {
   return topic !== null && topic.split(" ").length <= 4 && !SPECIFIC.test(topic.replace(/\b(?:world war|ww) ?\d\b/i, "")) && !/\?|\b(?:argue|compare|contrast)\b/i.test(text);
 }
 
+// Something is stopping the student: that comes before the kind of work.
+function inTheWay(text) {
+  return /\b(?:don'?t|do not|didn'?t|can'?t|won'?t|doesn'?t|isn'?t|lost|forgot|left|missing|late|overdue|behind|confus\w+|no idea|no clue)\b/i.test(text);
+}
+
 // The steps, or null when the text has enough in it for the step maker.
 export function vagueSteps(rawText) {
   if (String(rawText).length > MOST_LETTERS || String(rawText).trim().split(/\s+/).length > MOST_WORDS + 6) {
@@ -46,7 +52,15 @@ export function vagueSteps(rawText) {
     return null; // page code, or a line about the class that asks for nothing
   }
   let text = tidy(String(rawText).replace(/\s+/g, " ").trim());
-  text = tidy(SLIPS.reduce((so, [slip, word]) => so.replace(slip, word), text).replace(DUE, ""));
+  text = tidy(SLIPS.reduce((so, [slip, word]) => so.replace(slip, word), text));
+  // "the SAT" is a test, not Saturday.
+  text = /\b(?:the|my) p?sat$/i.test(text) ? text : tidy(text.replace(DUE, ""));
+  // "i have a history paper" is about the history paper. "i have a lot of homework" is about having a lot.
+  text = text.replace(/^(?:i|we)(?:'ve got| have got| got| have) (?:an?|my|this|some) (?!lot\b|ton\b)/i, "");
+  const job = inTheWay(text) ? null : commonJob(text);
+  if (job !== null) {
+    return job;
+  }
   if (text === "" || text.split(" ").length > MOST_WORDS || /\d/.test(text.replace(/\bfor \d+ min\w*|\b(?:world war|ww) ?\d\b/i, "")) || /[.;]\s+\w/.test(text)) {
     return null;
   }
@@ -173,7 +187,7 @@ export function vagueSteps(rawText) {
   if (/^(?:clean|tidy|organi[sz]e|sort|pack|declutter)\b/i.test(text)) {
     return fill(V.tidyUp, {});
   }
-  if (/^(?:learn|practice)\s+(?:to |how to )?[\w ]+$/i.test(text) && !is(/\b(?:vocab\w*|words|terms|lines|speech)\b/i)) {
+  if (/^learn\s+(?:to |how to )?[\w ]+$/i.test(text) && !is(/\b(?:vocab\w*|words|terms|lines|speech)\b/i)) {
     return fill(V.learn, {});
   }
   if (is(/^(?:apply|sign up|register)\b/i) || is(/\bapplication$/i)) {

@@ -312,7 +312,9 @@ export const IDEA_THINKING = "Thinking of a step...";
 export const IDEA_FROM_AI = "An idea from the AI:";
 export const IDEA_USE = "Use it";
 export const IDEA_NO = "No thanks";
-export const IDEA_CALM_LINE = "No idea came this time. Your own small first step is a good place to start.";
+// With no AI, the switch off, or a reply that can't be used: the next built-in step, the same as on the iPhone.
+export const IDEA_BUILT_IN = "An idea for this kind of work:";
+export const IDEA_NONE_LINE = "You have all the starter ideas. Add your own.";
 export const IDEA_NEEDS_TEXT_LINE = "Paste the assignment first, then I can give an idea.";
 export const IDEA_MAX_STEPS = 30;
 

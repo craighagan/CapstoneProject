@@ -18,7 +18,7 @@ import {
 } from "../logic/return-visit.js";
 import { pickupLine } from "../logic/home.js";
 import { currentIndex, allDone } from "../logic/work.js";
-import { inUseHelper, usableServices, pasteStatus, isReady, effortRefusedLine } from "../logic/ai-services.js";
+import { inUseHelper, usableServices, pasteStatus, isReady, effortRefusedLine, STEPS_WITH_AI, STEPS_WITHOUT_AI } from "../logic/ai-services.js";
 import { readKey } from "../keystore.js";
 import { askService } from "../ai-direct.js";
 import { detectEngine, askDevice } from "../device-ai-engine.js";
@@ -455,7 +455,13 @@ initStepsEditor(
   () => allSteps.slice(0, shownCount),
   () => requirementLines,
   editedSteps,
-  () => ({ assignment: textBox.value, kind: chosenKind, className: classInput.value }),
+  () => ({
+    assignment: textBox.value,
+    kind: chosenKind,
+    className: classInput.value,
+    useAi: aiUse.checked,
+    builtIn: () => [...(makeSteps(cleanPastedText(textBox.value), { kind: chosenKind, count: pickedCount() })?.steps ?? []), ...starterStepsFor(chosenKind)],
+  }),
   () => {
     dropSuggestion(); // the student is changing steps now
     replaceAsked = false;
@@ -485,7 +491,7 @@ const aiBox = document.getElementById("ai-box");
 const pasteHint = document.getElementById("paste-hint");
 function refreshPasteHint() {
   const base = aiHelperToUse() // the AI on this device keeps the text here, so it uses the plain line
-    ? "Paste the instructions or what you have to do. This stays on your device, except when you use the AI helper below."
+    ? "Paste the instructions or what you have to do. This stays on your device, except when you use an AI to suggest steps."
     : "Paste the instructions or what you have to do. This stays on your device.";
   // Buttons later on (such as Give me an idea) can ask the AI too; each one says what it sends.
   pasteHint.textContent = coachHelper() ? `${base} A button that asks the AI says what it sends.` : base;
@@ -494,12 +500,12 @@ function refreshPasteHint() {
 const aiUse = document.getElementById("ai-use");
 aiUse.checked = loadUseAiForSteps();
 aiUse.addEventListener("change", () => {
+  dropSuggestion("");
   saveUseAiForSteps(aiUse.checked);
-  refreshPasteHint();
+  refreshAiStatus();
 });
-const aiUseLabel = document.getElementById("ai-use-label");
 
-// The AI button shows only when the chosen helper is ready (it has a key and an AI picked).
+// The switch is always there. The menu and the line about what is sent show only when it is on and an AI could be used.
 const aiPrivacy = document.getElementById("ai-privacy");
 const aiStatus = document.getElementById("ai-status");
 const aiChoiceRow = document.getElementById("ai-choice-row");
@@ -534,7 +540,7 @@ function refreshAiStatus() {
   const deviceReady = deviceEngine !== null && loadDeviceAi().on;
   // The device is used when it is on and either picked in the menu or the only AI that is ready.
   const onDevice = deviceReady && (loadDevicePicked() || !helperReady);
-  aiChoiceRow.hidden = usable.length === 0;
+  aiChoiceRow.hidden = usable.length === 0 || !aiUse.checked;
   const options = usable.map((item) => {
     const option = document.createElement("option");
     option.value = item.id;
@@ -558,19 +564,20 @@ function refreshAiStatus() {
     options.unshift(none);
   }
   aiChoice.replaceChildren(...options);
-  aiBox.hidden = !helperReady && !onDevice;
+  aiPrivacy.hidden = !aiUse.checked || (!helperReady && !onDevice);
   aiBox.dataset.mode = onDevice ? "device" : helperReady ? "helper" : "";
   refreshPasteHint();
   if (onDevice) {
-    aiStatus.textContent = "Using: the AI on this device"; // not the "No AI is set up yet" line (design/on-device-ai.md)
-    aiUseLabel.textContent = "Use the AI on this device to suggest steps";
+    aiStatus.textContent = STEPS_WITH_AI;
     aiPrivacy.textContent = "It runs inside this browser. Your text stays on this device.";
   } else if (helperReady) {
-    aiUseLabel.textContent = `Use ${current.label} to suggest steps`;
-    aiPrivacy.textContent = `If this is ticked, pressing Suggest some to start sends ${sentWords()} to the AI service ${where(current)} to suggest steps. Don't paste your name or anything private.`;
+    aiPrivacy.textContent = `Suggest some to start sends ${sentWords()} to the AI service ${where(current)}. Don't paste your name or anything private.`;
     if (lastTimeSteps().length > 0) {
       aiPrivacy.textContent += ` The steps you used last time for ${courseFor(loadCourses(), classInput.value).label} are sent too.`;
     }
+  }
+  if (!aiUse.checked) {
+    aiStatus.textContent = STEPS_WITHOUT_AI;
   }
 }
 

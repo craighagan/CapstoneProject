@@ -157,19 +157,24 @@ export function usableServices(list) {
 
 // The line shown on the paste screen. The chosen helper is used, or the app says why it cannot be.
 // It never quietly switches to another helper.
+// The line under "Use AI to suggest steps", the same words as the iPhone (Words.stepsWithAI and the two after it).
+export const STEPS_WITH_AI = "On: an AI suggests your steps.";
+export const STEPS_WITHOUT_AI = "Off: steps come from your assignment, with no AI.";
+export const STEPS_NO_AI_READY = "No AI is ready, so steps come from your assignment.";
+
 export function pasteStatus(list, chosenId) {
   if (list.length === 0) {
-    return "No AI is set up yet, so you'll get the built-in steps. You can add one in Settings.";
+    return `${STEPS_NO_AI_READY} You can add one in Settings.`;
   }
   const chosen = inUseHelper(list, chosenId);
   if (chosen && isReady(chosen)) {
-    return `Using: ${chosen.label}`;
+    return STEPS_WITH_AI; // the menu under it says which one
   }
   const unready = chosen ?? list.find((service) => !isReady(service));
   if (unready && !isReady(unready)) {
-    return `${unready.label} isn't ready yet (it needs a key and an AI picked), so the built-in steps are used. Finish it in Settings, or choose another AI helper.`;
+    return `${unready.label} isn't ready yet (it needs a key and an AI picked), so steps come from your assignment. Finish it in Settings, or choose another AI helper.`;
   }
-  return "No AI helper is in use. Choose one in Settings.";
+  return `${STEPS_NO_AI_READY} Choose one in Settings.`;
 }
 
 export function isReady(service) {

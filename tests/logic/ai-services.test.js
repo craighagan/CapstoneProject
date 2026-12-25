@@ -115,9 +115,9 @@ test("the helper in use falls back to a ready one, or none, when the choice is g
 test("the paste screen warns when no AI is ready, even if one is saved without a key", () => {
   const list = addService([], { label: "Home AI", url: "https://home.example.com", model: "m" }).list;
   assert.match(pasteStatus(list, null), /Home AI isn.t ready yet/);
-  assert.match(pasteStatus([], null), /No AI is set up yet/);
+  assert.match(pasteStatus([], null), /^No AI is ready, so steps come from your assignment\. You can add one/);
   const ready = list.map((s) => ({ ...s, keyReady: true }));
-  assert.equal(pasteStatus(ready, null), "Using: Home AI");
+  assert.equal(pasteStatus(ready, null), "On: an AI suggests your steps.");
 });
 
 test("damaged saved entries are dropped one at a time and the rest kept", () => {

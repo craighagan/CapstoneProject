@@ -6,7 +6,7 @@ import { openScreen } from "./helpers/nav.js";
 test("adding an AI helper end to end makes it Ready and In use", async ({ page }) => {
   await standIn(page);
   await page.goto("/");
-  await expect(page.locator("#ai-status")).toContainText("No AI is set up yet");
+  await expect(page.locator("#ai-status")).toContainText("No AI is ready, so steps come from your assignment. You can add one in Settings.");
   await openScreen(page, "Settings");
   await expect(page.getByText("Without one, you still get the built-in steps.")).toBeVisible();
 
@@ -18,7 +18,7 @@ test("adding an AI helper end to end makes it Ready and In use", async ({ page }
   await expect(page.getByText("is ready and in use.")).toBeVisible();
 
   await page.getByRole("button", { name: "Back" }).click();
-  await expect(page.locator("#ai-status")).toContainText("Using: ai.example.test");
+  await expect(page.locator("#ai-choice option:checked")).toHaveText("ai.example.test");
 
   await page.reload();
   await openScreen(page, "Settings");
