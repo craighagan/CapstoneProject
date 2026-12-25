@@ -6,7 +6,17 @@ Written 2026-12-17 at the parent's request. The workflow is `.github/workflows/t
 
 ## How it works
 
-Pushing a tag that starts with `tf-`, or pressing Run workflow in the Actions tab, makes a macOS runner archive `ios/App/FocusApp.xcodeproj` (scheme `FocusApp`, Release) and upload it to App Store Connect. It signs with an App Store Connect API key and automatic signing (team `ANA76MNRSN`), so no certificate or profile files are stored anywhere. The build number is `100 + the run number`, always above the local builds (last local build was 29). Version stays `0.1` from the project file.
+**The release branch is `testflight` (2026-12-25, the parent asked for one).** `main` is where work lands; `testflight` holds only what testers get. The workflow refuses to build anything that is not on it, and runs the logic tests first.
+
+To release:
+
+1. Check `main` on a real phone (`checks/device-checks.md`).
+2. Merge `main` into `testflight` with a pull request on GitHub (base `testflight`, compare `main`), so there is a record of what went out.
+3. Actions, TestFlight, Run workflow, and pick the branch `testflight`. (Or push a tag that starts with `tf-` from that branch.)
+
+A fix for testers goes to `main` first, then the same way. Never commit straight to `testflight`.
+
+Pressing Run workflow, or pushing a tag that starts with `tf-`, makes a macOS runner archive `ios/App/FocusApp.xcodeproj` (scheme `FocusApp`, Release) and upload it to App Store Connect. It signs with an App Store Connect API key and automatic signing (team `ANA76MNRSN`), so no certificate or profile files are stored anywhere. The build number is `100 + the run number`, always above the local builds (last local build was 29). Version stays `0.1` from the project file.
 
 Ordinary pushes do nothing. macOS minutes cost money (private repos: 10 times the Linux rate).
 
@@ -21,7 +31,7 @@ Agents never handle these values (`AGENTS.md` section 9, rule 9).
    - `ASC_KEY_P8`: the whole contents of the `.p8` file, including the BEGIN and END lines
 3. **Merge to the default branch.** A workflow can only be run by hand from the Actions tab once it is on `main`. Tag pushes use the workflow in the tagged commit.
 4. **Check the app record.** Bundle ID must be `com.craighagan.benssteps`. The record's version page says 1.0 and the project says 0.1. TestFlight is fine with 0.1. Before App Store submission, set `MARKETING_VERSION` to 1.0 in all four places.
-5. **Run it.** `git tag tf-2026-12-18 && git push origin tf-2026-12-18`, or Actions, TestFlight, Run workflow. Watch the run. After upload, Apple processes the build for roughly 5 to 30 minutes (check) before it shows under TestFlight.
+5. **Run it.** Actions, TestFlight, Run workflow, with the branch `testflight` picked. Watch the run. After upload, Apple processes the build for roughly 5 to 30 minutes (check) before it shows under TestFlight.
 
 ## In App Store Connect, after the first build appears
 

@@ -40,7 +40,7 @@ The repository is well past "nothing built". Requests 1 and 2 already exist in a
 ### Things that will trip up the next agent
 
 - **There are two copies of the knowledge files.** The folder above the repository holds an older `DECISIONS.md` and `PROGRESS.md` that say nothing is built, and a newer `AGENTS.md` plus `06-alpha-school-and-montessori.md` that the repository does not have. The repository is the source of truth for decisions and progress (item G2).
-- `server/suggest.js` is parked and unused. `web-app/` is a leftover and is not in git.
+- `web-app/` is a leftover and is not in git.
 - The five answer-giving checks with a real AI have never been run. Classmates may not use any AI feature until they pass (existing rule; item G4).
 - Browser tests find controls by their visible names ("Talk it through", "Back to home", "Send"). A redesign that renames a control must change the test on purpose and say so, never weaken it.
 

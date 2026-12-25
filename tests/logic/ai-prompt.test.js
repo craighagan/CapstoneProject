@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildChatBody, readReply, SYSTEM_PROMPT, TRUSTED_ADULT, MAX_STEPS, MAX_STEP_LENGTH } from "../../js/logic/ai-prompt.js";
+import { buildChatBody, parseSteps, readReply, SYSTEM_PROMPT, TRUSTED_ADULT, MAX_STEPS, MAX_STEP_LENGTH } from "../../js/logic/ai-prompt.js";
 import { plainFailure } from "../../js/ai-direct.js";
 
 test("the request keeps the hints-only and child-safety rules, and includes the kind", () => {
@@ -43,4 +43,9 @@ test("each status code gets a plain line that names what to check", () => {
 
 test("a steps reply that has TRUSTED_ADULT anywhere gives the trusted-adult answer", () => {
   assert.deepEqual(readReply(`1. Start\n${TRUSTED_ADULT}`), { trustedAdult: true });
+});
+
+test("parseSteps drops empty lines and bullets", () => {
+  assert.deepEqual(parseSteps("\n- one\n\n2) two\n"), ["one", "two"]);
+  assert.deepEqual(parseSteps(undefined), []);
 });

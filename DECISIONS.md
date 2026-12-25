@@ -65,7 +65,7 @@ Entries marked **(default)** are product choices made in advance so work can sta
 - The app must say plainly that suggestions come from an AI, not a person, and have a privacy note stating what is sent and that the app stores none of it.
 - The model provider's own rules on products used by minors also apply. Read them before classmates use the AI path.
 - **Why a server function:** a key in browser code can be copied by anyone and run up a bill.
-- **Switching later:** only `server/suggest.js` knows which provider is used. Changing provider means changing that one file and the key.
+- **Not used (2026-12-25):** students add their own AI helper instead, so the server function (`server/suggest.js`) was removed. It is in Git's history before that date. The rules above still apply to any AI path.
 - **Parent action:** create the OpenRouter account as an adult (its terms require 18 or over), apply the settings above, and create the key. Agents never create or handle the key; it is set as a secret on the host.
 
 ### T7. Hosting is chosen and set up by the parent, outside this project. (parent)
@@ -131,7 +131,6 @@ js/settings.js       the Settings / AI helpers screens (and chat-settings.js)
 js/storage.js        the only file that touches local storage
 js/ai-direct.js      the only file that sends text to an AI service (the student's chosen helper)
 js/logic/            pure logic, fully tested
-server/suggest.js    server function (portable; wired to the host later)
 tests/logic/         logic tests
 tests/browser/       Playwright browser tests
 tests/manual-checks.md
@@ -228,3 +227,4 @@ These are his choices. Ask him; do not pick for him.
 | 2026-12-25 | **The website and the iPhone app must stay equal for the student** (parent). They may be built differently. The rule and the list of known differences are in `PARITY.md`. A change to what a student can do or gets goes to both, or gets a row there with a reason. Replaces the part of W-D4 (`design/web-parity-plan.md`) that kept the two fully apart. The eleven rules, T8 and D8 are not affected |
 | 2026-12-25 | **Half-finished work is kept in this browser until Start** (parent: "yes please add the saving partials"): the typed assignment, class, kind, step count and steps not started. Replaces "a refresh goes back to 5 steps". Nothing new leaves the device. Late AI replies are not used once the student has moved on, and replacing steps the student wrote asks first (design/keep-data-safe.md) |
 | 2026-12-25 | **The AI switch is at the top of the paste screen, always there, with the iPhone's words** (parent: "yes do those two"). Off means Suggest some to start and Give me an idea use no AI, as on the iPhone. The line about what is sent sits under it. An idea with no AI, or when the AI's reply can't be used, is now the next built-in step instead of "No idea came this time" (design/step-maker.md) |
+| 2026-12-25 | **Removed `server/` (the unused AI server function) and `lab/` (the in-browser model test page)** (parent: "yes, if they're not being used"). Checked first: nothing in either app, the scripts or the site build used them. Both are in Git's history before this date |

@@ -91,8 +91,7 @@ Nothing. The whole-app review plan (`design/review-plan-2026-11-17.md`) is finis
 
 - **Five answer-giving checks with a real AI** (chat, guides, and Show my steps) have not been run. Ben runs them with his own key (`tests/manual-checks.md`). Classmates must not use the AI features until they pass and the parent confirms the draft T8/T6 rows in DECISIONS.
 - The distress check depends on the AI sending its safety word (Ben's decision: one layer). Free or small models may answer with their own text instead.
-- `server/suggest.js` is parked: the app does not use it. Fix its rate limiter (trusts x-forwarded-for) and add a timeout before ever deploying it.
-- Suggest steps now keep up to the pick + 3 steps (W18). The old prompt remains only in the parked `server/suggest.js`.
+- Suggest steps now keep up to the pick + 3 steps (W18).
 - Not ported from the iPhone's AI (see `design/prompt-comparison.md`): the S1 word-source gate (dropped there too), class facts for steps (C9), the 1,000-character cut of the assignment, the guardrail mapping, the reply tally, and the unshipped P1 chat-rule rewrite.
 - Not built from the home screen note: the margin note, a smaller next step after a long gap.
 - Some browser tests still sleep (`waitForTimeout`) in the chat, navigation and calendar specs; they pass but are slower than they need to be.
