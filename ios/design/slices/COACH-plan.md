@@ -167,7 +167,7 @@ The student answered two questions about their week. Reply with exactly two sent
 ```
 **Shape:** this is the one move with two sentences. Add `Shape.twoSentences`: exactly two sentences (split on `. `, `? `, `! `), the second ends with `?`, under 40 words, and every word of 5+ letters in the first sentence appears in the student's answers (so it restates, not invents).
 **Facts:** "What helped this week?" answer (quoted); "One thing to try next week?" answer (quoted); the step names finished this week (quoted, up to 10).
-**Fallback:** `"Noted. Same two questions next week."`
+**Fallback:** `"Noted. Same questions next week."`
 **Tests:** the first sentence contains no new 5+ letter words; a reply of one sentence falls back; NOTHING shows the fallback.
 
 ### COACH-6 Question for a person (Ask a person rung)

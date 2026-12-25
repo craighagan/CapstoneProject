@@ -11,6 +11,21 @@ struct EditorView: View {
   /// The "What your assignment says" card starts collapsed every time. Not saved.
   @State private var linesOpen = false
 
+  /// "Add as a step" for one line the student chose; "Added" once it is a step.
+  @ViewBuilder
+  private func addAsStepButton(_ line: String, id: String) -> some View {
+    if planner.isAdded(line) {
+      Text(Words.addedAsStep).font(Theme.Typography.small).foregroundStyle(Theme.Palette.quiet)
+        .accessibilityIdentifier("\(id)-done")
+    } else {
+      Button(Words.addAsStep) { planner.addRequirementAsStep(line) }
+        .buttonStyle(LinkButtonStyle())
+        .accessibilityLabel("\(Words.addAsStep): \(line)")
+        .accessibilityHint("Adds this line to your steps")
+        .accessibilityIdentifier(id)
+    }
+  }
+
   var body: some View {
     List {
       Section {
@@ -99,14 +114,17 @@ struct EditorView: View {
         }
       }
       .listRowBackground(Color.clear)
-      if !planner.requirementLines.isEmpty {
+      if !planner.requirementLines.isEmpty || planner.coreTaskLine != nil {
         Section {
           Button {
             linesOpen.toggle()
           } label: {
             HStack {
-              Text(Words.yourAssignmentSays(planner.requirementLines.count))
-                .font(Theme.Typography.body)
+              Text(
+                Words.yourAssignmentSays(
+                  planner.requirementLines.count + (planner.coreTaskLine == nil ? 0 : 1))
+              )
+              .font(Theme.Typography.body)
               Spacer()
               Image(systemName: linesOpen ? "chevron.up" : "chevron.down")
                 .accessibilityHidden(true)
@@ -119,9 +137,17 @@ struct EditorView: View {
           if linesOpen {
             Text(Words.copiedFromPaste).font(Theme.Typography.small)
               .foregroundStyle(Theme.Palette.quiet)
+            if let core = planner.coreTaskLine {
+              Text(verbatim: "\(Words.mainThingLabel) \(core)").font(Theme.Typography.body)
+                .accessibilityIdentifier("assignment-says-main")
+            }
             ForEach(planner.requirementLines, id: \.self) { line in
-              Text(verbatim: line).font(Theme.Typography.body)
-                .accessibilityIdentifier("assignment-says-line")
+              HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: line).font(Theme.Typography.body)
+                  .accessibilityIdentifier("assignment-says-line")
+                Spacer(minLength: Theme.Space.small)
+                addAsStepButton(line, id: "assignment-says-add")
+              }
             }
           }
         }
@@ -149,9 +175,13 @@ struct EditorView: View {
           case .lines?:
             if let uncovered = planner.uncoveredRequirements, !uncovered.isEmpty {
               ForEach(uncovered, id: \.self) { line in
-                Text(verbatim: Words.requirementNotCovered(line))
-                  .font(Theme.Typography.small)
-                  .accessibilityIdentifier("requirement-uncovered")
+                HStack(alignment: .firstTextBaseline) {
+                  Text(verbatim: Words.requirementNotCovered(line))
+                    .font(Theme.Typography.small)
+                    .accessibilityIdentifier("requirement-uncovered")
+                  Spacer(minLength: Theme.Space.small)
+                  addAsStepButton(line, id: "requirement-add")
+                }
               }
             } else {
               Text(Words.requirementsAllCovered)

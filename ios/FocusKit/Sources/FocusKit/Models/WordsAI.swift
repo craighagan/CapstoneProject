@@ -186,6 +186,13 @@ extension Words {
   public static let aboutNote =
     "Only you write this. It stays on this iPhone. When you chat or ask for steps with an AI service you added, it is sent to that service along with your messages or your assignment. With Apple's AI on this iPhone it doesn't leave the phone. You don't need to say why, or name anything medical. A backup made earlier may still hold older text."
   public static func aboutLeft(_ n: Int) -> String { "\(n) letters left" }
+  // WEB2
+  public static func pickupWhere(kind: String?, step: Int, of total: Int) -> String {
+    kind.map { "\($0), step \(step) of \(total)" } ?? "Step \(step) of \(total)"
+  }
+  public static let mainThingLabel = "The main thing:"
+  public static let addAsStep = "Add as a step"
+  public static let addedAsStep = "Added"
   // TALK1
   public static let shareAssignmentSwitch = "Let the AI see my assignment in Talk"
   public static let shareAssignmentNote =

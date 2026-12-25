@@ -55,7 +55,11 @@ enum CoachText {
 
   /// A colon followed by a sentence: that is content, not a step.
   static func hasColonSentence(_ text: String) -> Bool {
-    text.firstMatch(of: /:\s*\S.{40,}/) != nil
+    // A colon, then 40 or more characters, or four or more words: a sentence, not a step. The
+    // colon in a time such as 3:30 does not count.
+    let plain = text.replacing(/\d:\d/, with: "")
+    return plain.firstMatch(of: /:\s*\S.{40,}/) != nil
+      || plain.firstMatch(of: /:\s*\S+(?:\s+\S+){3,}/) != nil
   }
 }
 

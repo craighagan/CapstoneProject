@@ -101,7 +101,7 @@ public enum Heuristics {
     #"\b(?:must|should|needs? to|required|requirements?|include|includes|including|at least|at most|no more than|minimum|maximum|cite|citations?|sources?|due|show your work|double[- ]spaced|single[- ]spaced|MLA|APA)\b"#
   )
   private static let numberAndUnit = regex(
-    #"\b[0-9]+(?:\s*(?:-|–|to)\s*[0-9]+)?\s*(?:paragraphs?|pages?|words?|sources?|problems?|questions?|sentences?|slides?|minutes?|examples?|quotes?|references?)\b"#
+    #"\b[0-9]+(?:\s*(?:-|–|to)\s*[0-9]+)?[\s-]*(?:paragraphs?|pages?|words?|sources?|problems?|questions?|sentences?|slides?|minutes?|examples?|quotes?|references?)\b"#
   )
   private static let listMarker = try! NSRegularExpression(
     pattern: #"^\s*(?:[0-9]+[.)]|[-*•])\s+(.+?)\s*$"#)
@@ -142,6 +142,47 @@ public enum Heuristics {
       }
     }
     return Array(found.prefix(maxRequirements))
+  }
+
+  // MARK: The main thing
+
+  /// Words a task sentence may start with. A first sentence that starts with one is "the main
+  /// thing". Anything else gives nothing.
+  private static let taskWords: Set<String> = [
+    "write", "read", "create", "make", "solve", "complete", "answer", "study", "prepare", "design",
+    "build", "research", "analyze", "analyse", "compose", "draw", "finish", "review", "summarize",
+    "summarise", "describe", "explain", "compare", "list", "find", "choose", "do", "present",
+    "interview", "practice", "memorize", "memorise", "watch", "calculate", "label", "plan",
+  ]
+
+  private static let abbreviations: Set<String> = [
+    "ch", "pg", "pp", "p", "vs", "mr", "mrs", "ms", "dr", "st", "no", "etc", "ex", "fig", "vol",
+    "eg", "ie", "inc", "approx", "ave", "jr", "sr",
+  ]
+
+  /// The first sentence of the text when it starts with a task word, copied exactly, or nil. One
+  /// short line, never rewritten.
+  public static func coreTask(_ raw: String) -> String? {
+    let text = capped(raw)
+    guard
+      let firstLine = text.components(separatedBy: .newlines).map({ Text.trimmed($0) }).first(
+        where: { !$0.isEmpty })
+    else { return nil }
+    let first = Text.trimmed(sentences(of: firstLine).first ?? "")
+    guard !first.isEmpty, first.utf16.count <= maxLine else { return nil }
+    let word = first.split(whereSeparator: { $0.isWhitespace }).first.map {
+      String($0).lowercased().filter { $0.isLetter }
+    }
+    guard let word, taskWords.contains(word) else { return nil }
+    let words = first.split(whereSeparator: { $0.isWhitespace })
+    // "Do not copy from the internet." is a rule, not the main task.
+    if word == "do", words.count > 1, words[1].lowercased().hasPrefix("not") { return nil }
+    // A first sentence cut at an abbreviation ("Read ch." or "...the U.S.") is not a whole task.
+    if let last = words.last {
+      let bare = String(last).lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
+      if first.hasSuffix("."), abbreviations.contains(bare) || bare.contains(".") { return nil }
+    }
+    return first
   }
 
   // MARK: Numbered ranges
