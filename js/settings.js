@@ -63,7 +63,18 @@ function persist(next = aiSettings) {
   return saveAiSettings(next);
 }
 
+// Changes the list only if the browser saved it, so the screen never says "Saved" when it isn't. Returns true when saved.
+function change(next) {
+  if (!persist(next)) {
+    return false;
+  }
+  aiSettings = next;
+  notify();
+  return true;
+}
+
 export function setChosenHelper(id) {
+  // Picking a helper still works for this visit when it can't be saved.
   aiSettings = { ...aiSettings, chosenId: id };
   persist();
   notify();
@@ -884,9 +895,10 @@ function renderManage(focusSelector = null) {
               setMessage(result.error);
               return;
             }
-            aiSettings = { ...aiSettings, services: result.list };
-            persist();
-            notify();
+            if (!change({ ...aiSettings, services: result.list })) {
+              setMessage(setupMessage("listSaveFailed"));
+              return;
+            }
             manage = { id: item.id, mode: null, message: "Saved." };
             renderManage("#rename-open");
           }, { primary: true }),
@@ -919,10 +931,16 @@ function renderManage(focusSelector = null) {
     );
     if (manage.mode === "forget") {
       root.append(confirmRow(`Forget the key for ${item.label}? You'll need to paste it again. Ask whoever gave it to you if you don't have it.`, "Yes, forget it", async () => {
-        await deleteKey(item.id);
-        aiSettings = { ...aiSettings, services: updateService(aiSettings.services, item.id, { keyReady: false, keyHint: "" }) };
-        persist();
-        notify();
+        if (!(await deleteKey(item.id))) {
+          setMessage("Couldn't forget the key here. Try again.");
+          return;
+        }
+        // The key is gone even if the list can't be saved: the next start finds no key and says so.
+        const next = { ...aiSettings, services: updateService(aiSettings.services, item.id, { keyReady: false, keyHint: "" }) };
+        if (!change(next)) {
+          aiSettings = next;
+          notify();
+        }
         manage = { id: item.id, mode: null, message: `Forgot the key for ${item.label}.` };
         renderManage("#manage-back");
       }));
@@ -952,10 +970,9 @@ function renderManage(focusSelector = null) {
       pick.append(el("option", { value, text: labels[value], selected: value === item.effort }));
     }
     pick.addEventListener("change", () => {
-      aiSettings = { ...aiSettings, services: updateService(aiSettings.services, item.id, { effort: pick.value }) };
-      persist();
-      notify();
-      setMessage("Saved.");
+      const saved = change({ ...aiSettings, services: updateService(aiSettings.services, item.id, { effort: pick.value }) });
+      if (!saved) pick.value = service(item.id)?.effort ?? pick.value;
+      setMessage(saved ? "Saved." : setupMessage("listSaveFailed"));
     });
     root.append(
       el("div", { class: "manage-row" }, el("p", {}, el("label", { for: "effort-pick", text: "How hard should the AI think?" }), " ", pick), el("p", { class: "hint", text: google ? googleEffortHint(item.model) : "Low is a good balance. Not every AI supports this; if it doesn't, it uses its own setting." })),
@@ -964,11 +981,13 @@ function renderManage(focusSelector = null) {
 
   if (manage.mode === "remove") {
     root.append(confirmRow(`Remove ${item.label}? You can add it again later.`, "Yes, remove", async () => {
-      await deleteKey(item.id);
+      // The list first: if it can't be saved, the helper and its key both stay.
       const chosenId = choiceAfterRemove(aiSettings.services, item.id, aiSettings.chosenId);
-      aiSettings = { services: removeService(aiSettings.services, item.id), chosenId };
-      persist();
-      notify();
+      if (!change({ services: removeService(aiSettings.services, item.id), chosenId })) {
+        setMessage(setupMessage("listSaveFailed"));
+        return;
+      }
+      await deleteKey(item.id);
       manage = { id: null, mode: null, message: "" };
       renderList(`Removed ${item.label}.`, "#add-helper");
     }));
@@ -1028,13 +1047,15 @@ export function initSettings({ screen: screenEl, showScreen: showScreenFn, openB
   openButton.addEventListener("click", openSettingsScreen);
   keyStatesPromise = loadKeyStates();
   onOtherTabSaved(() => {
-    const before = JSON.stringify(aiSettings);
-    aiSettings = loadAiSettings();
-    if (JSON.stringify(aiSettings) === before) return;
+    // Whether a key is there is checked, not saved, so it is left out when looking for a real change.
+    const plain = (all) => JSON.stringify({ ...all, services: all.services.map((item) => ({ ...item, keyReady: false })) });
+    const now = loadAiSettings();
+    if (plain(now) === plain(aiSettings)) return;
+    aiSettings = { ...now, services: now.services.map((item) => ({ ...item, keyReady: service(item.id)?.keyReady ?? item.keyReady })) };
     notify();
     keyStatesPromise = loadKeyStates();
     // Redraw what is on screen, unless a helper is being set up here.
-    if (screen.hidden || flow !== null) return;
+    if (screen.hidden || flow !== null || manage.mode === "rename" || views.list.querySelector("input[type=password]")) return;
     if (!views.list.hidden) renderList();
     else if (!views.manage.hidden) {
       if (service(manage.id)) keyStatesPromise.then(() => { if (!views.manage.hidden && service(manage.id)) renderManage(); });

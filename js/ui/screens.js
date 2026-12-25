@@ -40,6 +40,16 @@ export function setStepsPreviewOpen(open) {
   stepsPreviewOpen = open;
 }
 
+export function stepsPreviewIsOpen() {
+  return stepsPreviewOpen;
+}
+
+// Shows or hides the preview where it is, without scrolling or moving the keyboard.
+export function placeStepsPreview(open) {
+  stepsPreviewOpen = open;
+  stepsScreen.hidden = !(open && currentScreen === "home");
+}
+
 export function showScreen(name) {
   currentScreen = name;
   stopVoice(); // leaving a screen stops the voice and the microphone (design/voice.md)

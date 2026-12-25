@@ -5,6 +5,7 @@ import { emptyProfile, normalizeProfile } from "./logic/profile.js";
 import { normalizeServices } from "./logic/ai-services.js";
 import { normalizeAssignment } from "./logic/assignment.js";
 import { normalizeWork } from "./logic/work.js";
+import { normalizeDraft } from "./logic/draft.js";
 import { normalizeClassLabel } from "./logic/class-label.js";
 import { normalizeHandledOn } from "./logic/return-visit.js";
 import { normalizeParked, normalizeRecall } from "./logic/work-extras.js";
@@ -28,7 +29,7 @@ export const CHATS_BACKUP_KEY = "focusapp.v1.chats.backup";
 export const SCHEMA_VERSION = 1;
 
 // Sections that stay on this device when a copy is loaded (see importSections).
-const THIS_DEVICE_SECTIONS = ["ai", "voice", "deviceAi", "deviceAiPick", "deviceAiTalk", "lookbackGoal", "lookbackGoalAi", "installHint"];
+const THIS_DEVICE_SECTIONS = ["ai", "voice", "deviceAi", "deviceAiPick", "deviceAiTalk", "lookbackGoal", "lookbackGoalAi", "installHint", "useAiForSteps", "draft"];
 
 function defaultStorage() {
   try {
@@ -334,6 +335,31 @@ export function loadWork(storage = defaultStorage()) {
 
 export function saveWork(work, savedOn = new Date().toISOString(), storage = defaultStorage()) {
   return saveSection("work", work === null ? null : { steps: work.steps, nextId: work.nextId, savedOn, ...(work.kind ? { kind: work.kind } : {}), ...(normalizeClassLabel(work.classLabel) ? { classLabel: normalizeClassLabel(work.classLabel) } : {}), ...(normalizeAssignment(work.assignment) ? { assignment: normalizeAssignment(work.assignment) } : {}) }, storage);
+}
+
+// What the saved steps look like right now, to notice when another tab changed them. "" when none are saved.
+export function workStamp(storage = defaultStorage()) {
+  if (!storage) {
+    return "";
+  }
+  return JSON.stringify(readSection(storage, "work") ?? "");
+}
+
+// The assignment not started yet (design/keep-data-safe.md, "Half-finished work"). Null when there is none; saving null
+// removes it. This browser only: not in a saved copy.
+export function loadDraft(storage = defaultStorage()) {
+  if (!storage) {
+    return null;
+  }
+  try {
+    return normalizeDraft(readSection(storage, "draft"));
+  } catch {
+    return null;
+  }
+}
+
+export function saveDraft(draft, storage = defaultStorage()) {
+  return saveSection("draft", normalizeDraft(draft), storage);
 }
 
 // The day the weekly look-back card was last dealt with (Take a look, Not now, or the first visit).

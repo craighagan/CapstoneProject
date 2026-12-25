@@ -177,6 +177,12 @@ function backFromProfile() {
     if (status) announce(status, "You have changes that aren't saved. Press Save first, or press Back to home again to leave.");
     return;
   }
+  if (dirty) {
+    // Leaving without saving: the changes are really dropped, so a later save does not bring them in.
+    profile = base;
+    dirty = false;
+    saveMessage = "";
+  }
   showScreen("home");
   openProfile.focus();
 }

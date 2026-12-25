@@ -84,6 +84,7 @@ export const CHOICE_LINE = "Your assignment gives you a choice. Which one are yo
 // Shown in bold at the top of suggested steps, the same words in both apps (Swift: Words.madeByAI, Words.madeWithoutAI).
 export const BY_AI = "Made by AI";
 export const WITHOUT_AI = "Made without AI";
+export const SOME_AI = "Some steps are from AI"; // the student took an idea into their own list
 export const MADE_LINE = "These use words from your assignment. Change anything you like.";
 
 // The doing word put in front of a job the teacher wrote without one ("note cards" becomes "Make: note cards").

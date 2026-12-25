@@ -121,6 +121,9 @@ function clearTitleIfNoMessage() {
 function saveChat() {
   clearTitleIfNoMessage();
   const stored = loadChats();
+  if (deletedElsewhere(stored)) {
+    startOver(); // deleted in another tab while the reply was coming: only what was just said is kept, as a new chat
+  }
   if (!hasContent(chat.items)) {
     return stored.some((c) => c.id === chat.id) ? saveChats(deleteChat(stored, chat.id)) : true;
   }
@@ -131,7 +134,27 @@ function saveChat() {
   const saved = { id: chat.id, kind: chat.kind, title: chat.title, startedOn: chat.startedOn, usedOn: chat.usedOn, items: trimItems(items) };
   const next = upsertChat(stored, saved, new Date());
   chat.usedOn = next[0].usedOn;
-  return saveChats(next);
+  const ok = saveChats(next);
+  chat.stored = chat.stored || ok;
+  return ok;
+}
+
+// chat.stored (memory only): this chat has been in My chats. If it isn't there now, another tab deleted it.
+function deletedElsewhere(stored = loadChats()) {
+  return chat.stored === true && !stored.some((c) => c.id === chat.id);
+}
+
+// A new chat that keeps only the newest message and its reply.
+function startOver() {
+  const from = chat.items.map((item) => item.who).lastIndexOf("you");
+  chat = { ...blankChat(chat.kind), step: chat.step, useAssignment: chat.useAssignment, items: from === -1 ? [] : chat.items.slice(from) };
+}
+
+// Words written in the box and not sent, or sent and not answered, when the student left Talk. In memory only.
+let unsentWords = "";
+
+function wordsInBox() {
+  return [chat?.giveBack ?? "", chatParts?.input.value ?? ""].filter((text) => text.trim() !== "").join("\n");
 }
 
 function saveChatAndWarn() {
@@ -158,11 +181,15 @@ function openChatScreen() {
   chatView = "chat";
   const [recent] = loadChats();
   if (recent && isToday(recent.usedOn)) {
-    chat = { ...recent, items: recent.items.map((item) => ({ ...item })), useAssignment: true };
+    chat = { ...recent, items: recent.items.map((item) => ({ ...item })), useAssignment: true, stored: true };
     chatCarry = null;
   } else {
     chat = blankChat(defaultChatKind());
     chatCarry = recent ?? null;
+  }
+  if (unsentWords !== "") {
+    chat.giveBack = unsentWords;
+    unsentWords = "";
   }
   showChat();
   chatHeading.focus();
@@ -170,6 +197,7 @@ function openChatScreen() {
 
 function leaveChat() {
   resetChat();
+  unsentWords = [unsentWords, wordsInBox()].filter((text) => text !== "").join("\n");
   chat = null;
   chatCarry = null;
   chatParts = null;
@@ -178,7 +206,12 @@ function leaveChat() {
 }
 
 function closeChat() {
+  const step = chatBack?.work;
   leaveChat();
+  if (step) {
+    step.close(); // the chat came from a step: close that too, so home shows where the student is now
+    return;
+  }
   showScreen("home");
   document.getElementById("open-chat").focus();
 }
@@ -198,7 +231,8 @@ export function chatReady() {
 
 // Opens a fresh chat about one step (the Stuck view's "Talk about this step"). The step is kept in memory
 // for this chat only. focusAfter runs when the student comes back.
-export function openChatAboutStep(stepText, kind, focusAfter) {
+// work: { close, end } of the step screen behind this chat, for leaving to home instead of back to the step.
+export function openChatAboutStep(stepText, kind, focusAfter, work = null) {
   resetChat();
   chatSearch = false;
   effortLineShown = false;
@@ -208,7 +242,7 @@ export function openChatAboutStep(stepText, kind, focusAfter) {
   chat = blankChat(kind ?? defaultChatKind());
   chat.step = cleanStep(stepText);
   chatCarry = recent ?? null;
-  chatBack = { focusAfter };
+  chatBack = { focusAfter, work };
   showChat();
   chatHeading.focus();
 }
@@ -220,7 +254,7 @@ function openSavedChat(id) {
   }
   resetChat();
   chatSearch = false;
-  chat = { ...found, items: found.items.map((item) => ({ ...item })) };
+  chat = { ...found, items: found.items.map((item) => ({ ...item })), stored: true };
   chatCarry = null;
   chatView = "chat";
   showChat();
@@ -243,6 +277,8 @@ function newChat() {
 
 function showChatList() {
   resetChat();
+  const words = wordsInBox();
+  if (words !== "") chat.giveBack = words;
   chatCarry = null;
   chatParts = null;
   chatView = "list";
@@ -300,6 +336,7 @@ function refreshUseSteps() {
       setChatStatus(EDITOR_BUSY_LINE);
       return;
     }
+    chatBack?.work?.end(); // the step behind this chat is saved; its countdown stops
     leaveChat(); // the home screen is showing, with the editor open
   });
   use.id = "chat-use-steps";
@@ -537,7 +574,9 @@ function renderChatList(ask = null, focusKey = null, message = "") {
   // Takes a deleted chat out of the open view too, so it cannot come back on the next message.
   const afterDelete = () => {
     if (!loadChats().some((c) => c.id === chat.id)) {
+      const words = chat.giveBack;
       chat = blankChat(defaultChatKind() ?? chat.kind);
+      if (words) chat.giveBack = words;
     }
   };
   const confirmRow = (label, onYes, onKeep, yesKey) => {
@@ -647,6 +686,12 @@ async function sendChat() {
   if (chat.kind === null) {
     setChatStatus("Tap the kind of work it is, then send again.");
     return;
+  }
+  if (deletedElsewhere()) {
+    // Another tab deleted this chat: the old messages are not sent or saved again.
+    chat = { ...blankChat(chat.kind), step: chat.step, useAssignment: chat.useAssignment };
+    buildChat();
+    chatParts.input.value = text;
   }
   const ai = chatAi();
   if (ai?.device) {

@@ -19,11 +19,12 @@ import { normalizeLearner, recordToSave } from "./learner-record.js";
 
 export const FILE_APP = "focus-app-copy";
 export const FILE_VERSION = 1;
-export const MAX_FILE_BYTES = 2000000;
-export const MAX_CALENDAR_ITEMS = 500;
+// Well above what a browser lets the app save (about 5 million characters), so a copy the app made always loads.
+export const MAX_FILE_BYTES = 20000000;
+export const MAX_CALENDAR_ITEMS = 20000;
 export const MAX_COUNT_DAYS = 4000;
 export const MAX_ID_LENGTH = 100;
-export const MAX_LINK_LENGTH = 500;
+export const MAX_LINK_LENGTH = 8000;
 export const MAX_CHAT_TITLE = 100;
 const MAX_DATE_TEXT = 40;
 

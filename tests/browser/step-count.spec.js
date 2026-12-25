@@ -59,11 +59,12 @@ test("the two-minute start keeps the picked count", async ({ page }) => {
   await expect(page.locator("#steps li").first()).toContainText("Set a timer for 2 minutes");
 });
 
-test("a refresh goes back to 5 steps; the pick is not saved", async ({ page }) => {
+test("a refresh keeps the picked count and the text", async ({ page }) => {
   await paste(page, LIST);
   await page.getByLabel("3 steps").check();
   await page.reload();
-  await expect(page.getByLabel("5 steps")).toBeChecked();
+  await expect(page.getByLabel("3 steps")).toBeChecked();
+  await expect(page.locator("#assignment-text")).toHaveValue(LIST);
 });
 
 test("the good-step card is folded, opens, and Got it hides it for good; Show step tips brings it back", async ({ page }) => {

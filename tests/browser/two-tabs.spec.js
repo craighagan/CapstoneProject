@@ -93,3 +93,75 @@ test("what is typed for a new assignment is not hidden by another tab", async ({
   await expect(first.locator("#assignment-text")).toBeVisible();
   await expect(first.locator("#assignment-text")).toHaveValue("half typed");
 });
+
+// Two tabs on the same steps. Returns both work screens.
+async function bothWorking(context, assignment = "OLD") {
+  const first = await open(context);
+  await first.evaluate(async (text) => (await import("/js/storage.js")).saveWork({ steps: ["a", "b", "c"].map((step, id) => ({ id, text: step, done: false })), nextId: 3, assignment: text }), assignment);
+  await first.reload();
+  const second = await open(context);
+  for (const page of [first, second]) await page.locator("#pickup-start").click();
+  return [first, second];
+}
+const work = (page) => page.evaluate(async () => (await import("/js/storage.js")).loadWork().work);
+
+test("a tab waiting on Stuck does not undo steps finished in the other", async ({ context }) => {
+  const [first, second] = await bothWorking(context);
+  await first.getByRole("button", { name: "Stuck", exact: true }).click();
+  await second.getByRole("button", { name: "Done", exact: true }).click();
+  await second.waitForTimeout(450);
+  await second.getByRole("button", { name: "Done", exact: true }).click();
+  await first.getByRole("button", { name: "Back to the step" }).click();
+  await first.getByRole("button", { name: "Still working" }).click();
+  expect((await work(second)).steps.map((s) => s.done)).toEqual([true, true, false]);
+  await expect(first.locator("#work-screen")).toContainText("These steps changed in another tab");
+  await expect(first.locator(".current-step")).toHaveText("c");
+});
+
+test("an older tab does not replace or clear a newer assignment, or bring back deleted steps", async ({ context }) => {
+  const [first, second] = await bothWorking(context);
+  await second.evaluate(async () => (await import("/js/storage.js")).saveWork({ steps: [{ id: 0, text: "new step", done: false }], nextId: 1, assignment: "NEW" }));
+  await first.getByRole("button", { name: "Done", exact: true }).click();
+  expect((await work(second)).assignment).toBe("NEW");
+  await expect(first.locator("#pickup-step")).toHaveText("new step");
+  await first.locator("#pickup-start").click();
+  await second.evaluate(async () => (await import("/js/storage.js")).deleteAllSaved());
+  await first.getByRole("button", { name: "Done", exact: true }).click();
+  expect(await work(second)).toBeNull();
+});
+
+test("a chat deleted in one tab is not sent or saved again by the other", async ({ context }) => {
+  const first = await open(context);
+  await addHelper(first, helper("h1", "First"));
+  await first.evaluate(async () => (await import("/js/storage.js")).saveChats([{ id: "c1", kind: "reading", title: "old", startedOn: new Date().toISOString(), usedOn: new Date().toISOString(), items: [{ who: "you", text: "private thing" }, { who: "ai", text: "ok" }] }]));
+  await first.reload();
+  const sent = [];
+  await first.route("https://api.example.com/**", async (route) => {
+    sent.push(route.request().postData());
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: JSON.stringify({ choices: [{ message: { content: "What is unclear?" }, finish_reason: "stop" }] }) });
+  });
+  await first.locator("#tab-talk").click();
+  await expect(first.locator(".chat-log")).toContainText("private thing");
+  const second = await open(context);
+  await second.evaluate(async () => (await import("/js/storage.js")).deleteAllChats());
+  await first.getByLabel("Your message").fill("next message");
+  await first.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(first.locator(".chat-log")).toContainText("What is unclear?");
+  const chats = JSON.stringify(await second.evaluate(async () => (await import("/js/storage.js")).loadChats()));
+  expect(chats).toContain("next message");
+  expect(chats + sent.join()).not.toContain("private thing");
+});
+
+test("another tab saving something else leaves AI settings as they are", async ({ context }) => {
+  const first = await open(context);
+  await addHelper(first, helper("h1", "First"));
+  await first.reload();
+  await first.evaluate(() => globalThis.document.getElementById("open-settings").click());
+  await first.locator("#manage-h1").click();
+  await first.locator("#rename-open").click();
+  await first.locator("#rename-input").fill("Half typed");
+  const second = await open(context);
+  await second.evaluate(async () => (await import("/js/storage.js")).saveShowGoal(false));
+  await first.waitForTimeout(400);
+  await expect(first.locator("#rename-input")).toHaveValue("Half typed");
+});
