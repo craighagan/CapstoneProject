@@ -8,7 +8,7 @@ import { suggestKind, findRequirements } from "../logic/heuristics.js";
 import { makeSteps } from "../logic/step-maker.js";
 import { CHOICE_LINE, MADE_LINE, VAGUE_LINE } from "../logic/step-words.js";
 import { normalizeStepCount, DEFAULT_PICKED_COUNT } from "../logic/step-count.js";
-import { loadWork, loadParked, loadCourses, loadLookbackCardDate, saveLookbackCardDate, takeSkipLookbackClock, loadAbout, loadDeviceAi, loadDevicePicked, saveDevicePicked } from "../storage.js";
+import { loadWork, loadParked, loadCourses, loadLookbackCardDate, saveLookbackCardDate, takeSkipLookbackClock, loadAbout, loadDeviceAi, loadDevicePicked, saveDevicePicked, loadUseAiForSteps, saveUseAiForSteps } from "../storage.js";
 import { courseFor, offerLine, offerButton } from "../logic/courses.js";
 import { normalizeClassLabel, classLine, CLASS_LABEL_TITLE, CLASS_LABEL_HINT } from "../logic/class-label.js";
 import {
@@ -332,7 +332,11 @@ function refreshPasteHint() {
 }
 
 const aiUse = document.getElementById("ai-use");
-aiUse.addEventListener("change", refreshPasteHint);
+aiUse.checked = loadUseAiForSteps();
+aiUse.addEventListener("change", () => {
+  saveUseAiForSteps(aiUse.checked);
+  refreshPasteHint();
+});
 const aiUseLabel = document.getElementById("ai-use-label");
 
 // The AI button shows only when the chosen helper is ready (it has a key and an AI picked).

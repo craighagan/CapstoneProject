@@ -8,7 +8,7 @@ Status: draft 2026-12-25. Written in a cloud workspace with no Swift compiler. *
 4. When nothing is found, the starter steps show, as before.
 5. Give me an idea offers the next of these steps the student does not have.
 
-6. When there is an AI, a switch, Use the AI to suggest steps, sits above Suggest some to start. Off means steps and ideas are made with no AI. It is on at first and is not saved, like the web app's box. (Parent, 2026-12-25.)
+6. A switch, Use AI to suggest steps, is always at the top of the assignment screen, with a line saying which way it is set or that no AI is ready. Off means steps and ideas are made with no AI. It is on at first and is saved (`Settings.useAIForSteps`), like the web app's box. (Parent, 2026-12-25; moved up the same day because he could not find it.)
 
 ## Research link
 Splitting work into steps: `research/00-knowledge-summary.md`. How well this step maker does it is untested with students.
@@ -17,7 +17,7 @@ Splitting work into steps: `research/00-knowledge-summary.md`. How well this ste
 `Shared/step-maker.js` is the web app's step maker, packed into one file. `ScriptStepMaker` runs it in JavaScriptCore, on the phone, with text in and JSON out. Any failure gives nil and the starter steps. `Services.stepMaker` is none by default, so tests and previews keep the starter steps. UI tests turn it on with `-focus-step-maker`.
 
 ## What it stores
-Nothing new.
+The switch, on or off. Nothing else new.
 
 ## What leaves the phone
 Nothing. The script has no network.

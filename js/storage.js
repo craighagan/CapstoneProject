@@ -235,6 +235,22 @@ export function saveStepTipsHidden(hidden, storage = defaultStorage()) {
   return saveSection("tips", hidden === true ? { stepTipsHidden: true } : null, storage);
 }
 
+// "Use an AI helper to suggest steps" on the paste screen. On unless it was turned off.
+export function loadUseAiForSteps(storage = defaultStorage()) {
+  if (!storage) {
+    return true;
+  }
+  try {
+    return readSection(storage, "useAiForSteps")?.off !== true;
+  } catch {
+    return true;
+  }
+}
+
+export function saveUseAiForSteps(on, storage = defaultStorage()) {
+  return saveSection("useAiForSteps", on ? null : { off: true }, storage);
+}
+
 // Whether the weekly look-back shows the student's goal ("Show my goal here", design/reflection-ai-reply.md). On unless it
 // was turned off: anything that is not exactly false loads as on. Only the off state is stored.
 export function loadShowGoal(storage = defaultStorage()) {

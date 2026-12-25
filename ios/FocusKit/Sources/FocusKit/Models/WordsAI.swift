@@ -55,7 +55,10 @@ extension Words {
 }
 
 extension Words {
-  public static let useAIForSteps = "Use the AI to suggest steps"
+  public static let useAIForSteps = "Use AI to suggest steps"
+  public static let stepsWithAI = "On: an AI suggests your steps."
+  public static let stepsWithoutAI = "Off: steps come from your assignment, with no AI."
+  public static let stepsNoAIReady = "No AI is ready, so steps come from your assignment."
   public static let aiSuggestedLabel = "Suggested by the AI. Change any you like."
   public static let coachFallback =
     "The AI's steps weren't usable, so these are starter steps. Change any you like."

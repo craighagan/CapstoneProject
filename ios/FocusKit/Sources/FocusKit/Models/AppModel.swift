@@ -91,6 +91,7 @@ public final class AppModel {
     self.planner = PlannerModel(content: content, store: store, clock: clock, draft: draft)
     self.planner.coach = StepCoach(model: switcher, content: content)
     self.planner.stepMaker = services.stepMaker
+    self.planner.useAI = { [weak self] in self?.settings.useAIForSteps ?? true }
     self.planner.nudgeMove = CoachMove(model: switcher, content: content)
     self.planner.ownServiceLabel = { [weak self] in self?.ownAI.chosen?.label }
     self.planner.aboutWork = { [weak self] in

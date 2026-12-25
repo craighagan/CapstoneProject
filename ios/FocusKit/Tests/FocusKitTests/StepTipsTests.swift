@@ -42,6 +42,14 @@ import Testing
     #expect(again.me.stepTipsHidden)
   }
 
+  @Test func theAIForStepsSwitchIsOnAtFirstAndIsSaved() {
+    #expect(Settings().useAIForSteps)
+    app().me.setUseAIForSteps(false)
+    #expect(!app().me.useAIForSteps)
+    store.plant("settings.json", Data(#"{"version":1,"value":{"useAIForSteps":7}}"#.utf8))
+    #expect(store.load(Settings.self).value?.useAIForSteps == true)
+  }
+
   @Test func anOlderOrDamagedFileLoadsWithTheTipsShowing() {
     store.plant("settings.json", Data(#"{"version":1,"value":{"readAloud":false}}"#.utf8))
     #expect(store.load(Settings.self).value?.stepTipsHidden == false)

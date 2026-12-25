@@ -189,6 +189,8 @@ public struct Settings: Storable {
   public var sendGoalToAI: Bool
   /// Hide the "what makes a step easy to start" card on the editor (R6). Shown at first.
   public var stepTipsHidden: Bool
+  /// "Use AI to suggest steps", on the assignment screen. On unless the student turns it off.
+  public var useAIForSteps: Bool
   /// The student's own words about how they work and an example (HOW1). Never copied anywhere else.
   public var aboutWork: String
   public var aboutExample: String
@@ -205,7 +207,7 @@ public struct Settings: Storable {
     ownAIServices: [OwnAIService] = [], chosenServiceId: String? = nil,
     showGoalInLookBack: Bool = true, sendGoalToAI: Bool = false, stepTipsHidden: Bool = false,
     aboutWork: String = "", aboutExample: String = "", useAboutInAI: Bool = false,
-    shareAssignmentInTalk: Bool = false
+    shareAssignmentInTalk: Bool = false, useAIForSteps: Bool = true
   ) {
     self.readAloud = readAloud
     self.talk = talk
@@ -225,13 +227,14 @@ public struct Settings: Storable {
     self.aboutExample = aboutExample
     self.useAboutInAI = useAboutInAI
     self.shareAssignmentInTalk = shareAssignmentInTalk
+    self.useAIForSteps = useAIForSteps
   }
 
   private enum CodingKeys: String, CodingKey {
     case readAloud, talk, voiceMode, headphonesOnly, voiceId, speechRate, guides, lengths
     case howILikeToWork, includeInBackup, ownAIServices, chosenServiceId, lastReflectionHandled
     case showGoalInLookBack, sendGoalToAI, stepTipsHidden
-    case aboutWork, aboutExample, useAboutInAI, shareAssignmentInTalk
+    case aboutWork, aboutExample, useAboutInAI, shareAssignmentInTalk, useAIForSteps
     // Build 5's single service. Read, never written.
     case ownAIOn, ownAIEndpoint, ownAIModelId, ownAIChosen
   }
@@ -265,6 +268,7 @@ public struct Settings: Storable {
     self.useAboutInAI = (try? c.decodeIfPresent(Bool.self, forKey: .useAboutInAI)) ?? false
     self.shareAssignmentInTalk =
       (try? c.decodeIfPresent(Bool.self, forKey: .shareAssignmentInTalk)) ?? false
+    self.useAIForSteps = (try? c.decodeIfPresent(Bool.self, forKey: .useAIForSteps)) ?? true
     let listed = try? c.decodeIfPresent([LossyService].self, forKey: .ownAIServices)
     if let listed {
       self.ownAIServices = listed.compactMap(\.service)
@@ -319,6 +323,7 @@ public struct Settings: Storable {
     try c.encode(aboutExample, forKey: .aboutExample)
     try c.encode(useAboutInAI, forKey: .useAboutInAI)
     try c.encode(shareAssignmentInTalk, forKey: .shareAssignmentInTalk)
+    try c.encode(useAIForSteps, forKey: .useAIForSteps)
   }
 
   public func limited(by limits: Content.Limits) -> Settings {

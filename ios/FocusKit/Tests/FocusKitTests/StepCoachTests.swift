@@ -186,8 +186,8 @@ import Testing
     let model = app(Services(languageModel: self.model))
     model.planner.setText("Some work")
     #expect(model.planner.hasAI)
-    #expect(model.planner.useAI)
-    model.planner.useAI = false
+    #expect(model.me.useAIForSteps)
+    model.me.setUseAIForSteps(false)
     await model.planner.suggest()
     #expect(model.planner.draft.stage == .editor)
     #expect(!model.planner.draft.fromAI)
