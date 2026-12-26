@@ -40,6 +40,8 @@ public struct Draft: Storable {
   public var mixedAI: Bool
   /// The line saying where steps made with no AI came from. Nil for steps made another way.
   public var madeLine: String?
+  /// The kind of work picked under "Not quite? Switch to:". Nil for the app's own guess.
+  public var switchedTo: String?
   /// The class label, if the student typed one (cut to 40; nil when blank).
   public var course: String?
   /// The class whose kept steps the AI started from, when it used them. Shown in the editor label.
@@ -58,7 +60,7 @@ public struct Draft: Storable {
     stepCount: Int = 5, steps: [DraftStep] = [], nextId: Int = 0, nudgeDismissed: [Int] = [],
     truncated: Bool = false, fromAI: Bool = false, course: String? = nil, aiClass: String? = nil,
     plannedOn: Date? = nil, suggested: Bool = false, reusedFromClass: String? = nil,
-    mixedAI: Bool = false, madeLine: String? = nil
+    mixedAI: Bool = false, madeLine: String? = nil, switchedTo: String? = nil
   ) {
     self.stage = stage
     self.text = text
@@ -76,11 +78,12 @@ public struct Draft: Storable {
     self.reusedFromClass = reusedFromClass
     self.mixedAI = mixedAI
     self.madeLine = madeLine
+    self.switchedTo = switchedTo
   }
 
   private enum CodingKeys: String, CodingKey {
     case stage, text, kindId, stepCount, steps, nextId, nudgeDismissed, truncated, fromAI, course,
-      aiClass, plannedOn, suggested, reusedFromClass, mixedAI, madeLine
+      aiClass, plannedOn, suggested, reusedFromClass, mixedAI, madeLine, switchedTo
   }
 
   public init(from decoder: Decoder) throws {
@@ -102,6 +105,7 @@ public struct Draft: Storable {
     reusedFromClass = (try? values.decodeIfPresent(String.self, forKey: .reusedFromClass)) ?? nil
     mixedAI = (try? values.decodeIfPresent(Bool.self, forKey: .mixedAI)) ?? false
     madeLine = (try? values.decodeIfPresent(String.self, forKey: .madeLine)) ?? nil
+    switchedTo = (try? values.decodeIfPresent(String.self, forKey: .switchedTo)) ?? nil
   }
 
   public static let empty = Draft()

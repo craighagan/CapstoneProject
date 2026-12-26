@@ -140,7 +140,7 @@ export function problemLists(given) {
 
 // ---------------------------------------------------------------- reading
 
-const PLACE = "(?:chapters?|chp?s?\\.?|pages?|pp?\\.|pgs?\\.?|sections?|sec\\.|acts?|scenes?|parts?|books?)";
+const PLACE = "(?:chapters?|chp?s?\\.?|pages?|pp?\\.|pgs?\\.?|sections?|sec\\.|acts?|scenes?|parts?|books?|modules?)";
 const PLACE_NUMBER = "(?:\\d+(?:\\.\\d+)*|[IVX]+\\b)";
 const PLACES = `\\b${PLACE}\\s*${PLACE_NUMBER}(?:\\s*(?:-|–|to|through|thru|,\\s*and|,|and|&)\\s*${PLACE_NUMBER})*`;
 

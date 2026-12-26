@@ -244,3 +244,18 @@ test("a long unbroken reply does not make the page scroll sideways", async ({ pa
   const overflow = await page.evaluate(() => globalThis.document.documentElement.scrollWidth - globalThis.document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+// Words that sound serious are caught on the device, before any AI is asked (design/distress-check.md).
+test("a message that sounds serious shows the adult line, is sent to no one, is not saved, and the chat goes on", async ({ page }) => {
+  const seen = await openChat(page, { content: "What part are you on?" });
+  await page.getByRole("button", { name: "Essay" }).click();
+  const before = seen.chat.length;
+  await say(page, "my stepdad keeps hitting me");
+  await expect(page.getByText("If something serious is going on, please talk to an adult you trust.")).toBeVisible();
+  await expect(page.getByLabel("Your message")).toHaveValue("");
+  expect(seen.chat.length).toBe(before);
+  await say(page, "how do i start my intro");
+  await expect(page.locator(".chat-ai").last()).toContainText("What part are you on?");
+  expect(seen.chat.at(-1).body).not.toContain("stepdad");
+  expect(await page.evaluate(() => JSON.stringify(globalThis.localStorage))).not.toContain("stepdad");
+});

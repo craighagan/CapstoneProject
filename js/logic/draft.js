@@ -3,7 +3,7 @@
 import { KINDS } from "./starter-steps.js";
 import { MAX_STEPS, MAX_STEP_LENGTH } from "./step-editor.js";
 import { normalizeStepCount, DEFAULT_PICKED_COUNT } from "./step-count.js";
-import { BY_AI, SOME_AI, WITHOUT_AI } from "./step-words.js";
+import { BY_AI, KIND_CHIPS, SOME_AI, WITHOUT_AI } from "./step-words.js";
 
 export const MAX_DRAFT_TEXT = 20000;
 const MAX_CLASS = 40;
@@ -26,5 +26,7 @@ export function normalizeDraft(raw) {
   const draft = { text, className, kind, count };
   if (steps.length === 0) return draft;
   const shown = Number.isInteger(raw.shown) && raw.shown > 0 ? Math.min(raw.shown, steps.length) : steps.length;
-  return { ...draft, steps, shown, writing, mine: raw.mine === true, source: [BY_AI, SOME_AI, WITHOUT_AI].includes(raw.source) ? raw.source : "" };
+  const kept = { ...draft, steps, shown, writing, mine: raw.mine === true, source: [BY_AI, SOME_AI, WITHOUT_AI].includes(raw.source) ? raw.source : "" };
+  // The kind they switched to under "Not quite?", when they did.
+  return typeof raw.as === "string" && Object.hasOwn(KIND_CHIPS, raw.as) ? { ...kept, as: raw.as } : kept;
 }

@@ -103,12 +103,18 @@ public final class LadderModel {
     onFeedback?(rating)
   }
 
+  /// The trusted-adult line, while what the student wrote in the boxes sounds serious
+  /// (../../design/distress-check.md). Nothing is sent to an AI then.
+  public var adultLine: String? {
+    Distress.heard(in: "\(tried). \(dontGet)") == nil ? nil : content.safety.line
+  }
+
   /// Asks the AI for one question about the step. `stepText` and `kindLabel` come from the saved
   /// step, not from the boxes the student can edit. Never writes anything down.
   public func askQuestion(
     stepText: String, kindLabel: String, record: [LearnerRecord.Entry] = [], forceAI: Bool = false
   ) async {
-    guard let coach, forceAI ? canSeeAIQuestion : canAskQuestion else { return }
+    guard let coach, forceAI ? canSeeAIQuestion : canAskQuestion, adultLine == nil else { return }
     let key = "stuckQuestion"
     // Ratings say this move has not helped lately: show the fixed line, make no AI call, and
     // let the student tap to see the AI's question. Nothing says why.
@@ -172,7 +178,7 @@ public final class LadderModel {
   /// Asks the AI to put the three lines into one question for a person. Nothing is shown as the
   /// question until the student taps Use this, and the three boxes never change.
   public func tidy() async {
-    guard let coach, canTidy else { return }
+    guard let coach, canTidy, adultLine == nil else { return }
     isTidying = true
     defer { isTidying = false }
     tidies += 1

@@ -22,10 +22,21 @@ public final class ScriptStepMaker: StepMaking {
   }
 
   public func make(from text: String, kindId: String, count: Int, pick: String?) -> MadeSteps? {
+    ask(StepMakerRequest(text: text, kind: kindId, count: count, pick: pick))?.made
+  }
+
+  public func short(from text: String, kindId: String, count: Int, switchedTo: String?)
+    -> ShortSteps?
+  {
+    ask(
+      StepMakerRequest(text: text, kind: kindId, count: count, pick: nil, switchedTo: switchedTo))?
+      .short
+  }
+
+  private func ask(_ question: StepMakerRequest) -> StepMakerReply? {
     guard let context = ready(),
       let maker = context.objectForKeyedSubscript("stepMaker"),
-      let data = try? JSONEncoder().encode(
-        StepMakerRequest(text: text, kind: kindId, count: count, pick: pick)),
+      let data = try? JSONEncoder().encode(question),
       let request = String(data: data, encoding: .utf8)
     else {
       return nil
@@ -35,7 +46,7 @@ public final class ScriptStepMaker: StepMaking {
     guard context.exception == nil, let answer, answer.isString, let json = answer.toString() else {
       return nil
     }
-    return (try? JSONDecoder().decode(StepMakerReply.self, from: Data(json.utf8)))?.made
+    return try? JSONDecoder().decode(StepMakerReply.self, from: Data(json.utf8))
   }
 
   /// The script is loaded the first time steps are asked for, not at launch.

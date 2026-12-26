@@ -26,6 +26,8 @@ Made on 2026-12-25 from both apps' notes, not from a side-by-side check. **It is
 | Reading an AI's reply (tidying, the words a step may start with, the answer checks) | Built and tested | Built, not run | Waiting: the iPhone tests on a Mac |
 | Steps made from the assignment, with no AI | Built and tested | Built; logic tests pass on a Mac at GitHub; screens tried only by hand | Waiting: the iPhone UI tests (`ios/checks/check.sh`), then Ben's go-ahead |
 | The steps past the number picked | Show more steps, all at once | Give me an idea, one at a time | Waiting: Ben to say if this is fine or should match |
+| "Not quite? Switch to:" after a few words | Built and tested. Under the steps | Written, not compiled. Above the steps, in the editor | Waiting: a build and the logic tests on a Mac |
+| The trusted-adult line with no AI | Built and tested. In Talk the student's message stays on screen, unsaved | Written, not compiled. In Talk the message is taken off the screen, as before | Waiting: a build and the logic tests on a Mac |
 | Apple's on-device AI | Chrome's own AI, or a model to download, where the device can run it; otherwise no AI | Apple's model on iPhone 15 Pro and later with iOS 26 | Can't |
 | Calendar | Its own calendar in Plan, and a calendar file to download. A due date in the assignment opens its add form filled in, or Google's new-event page | Built, and tried by the parent on his iPhone: Apple's event sheet, filled in with a due date or a time to work | Can't: a website cannot open the phone's calendar sheet. Waiting on the wording (Ben and the parent) |
 | Keeping data safe | Save a copy and Load a copy | The phone's own backup, with a switch | Can't |

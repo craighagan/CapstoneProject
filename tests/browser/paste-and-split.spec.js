@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { WITHOUT_AI, CHOICE_LINE, MADE_LINE, VAGUE_LINE } from "../../js/logic/step-words.js";
+import { WITHOUT_AI, CHOICE_LINE, MADE_LINE, SHORT_LINE } from "../../js/logic/step-words.js";
 
 const ASSIGNMENT = [
   "Your task:",
@@ -131,7 +131,7 @@ test("a vague ask gets a small start and a line that asks for more details", asy
   await page.getByRole("button", { name: "Suggest some to start" }).click();
   await expect(page.locator("#steps li")).toHaveCount(3);
   await expect(page.locator("#steps li").first()).toHaveText("List 3 things you know or wonder about the color blue");
-  await expect(page.locator("#message")).toHaveText(VAGUE_LINE);
+  await expect(page.locator("#message")).toHaveText(SHORT_LINE);
   await page.getByRole("button", { name: "Show more steps" }).click();
   await expect(page.locator("#steps")).toContainText("Write the rest");
 });

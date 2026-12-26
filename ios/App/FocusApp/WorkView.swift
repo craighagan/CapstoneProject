@@ -13,6 +13,8 @@ struct WorkView: View {
   @State private var recallText = ""
   @State private var parkText = ""
   @State private var parkedNote = false
+  /// The trusted-adult line for the thought just saved, when it sounded serious.
+  @State private var parkedAdult: String?
   @State private var timerEnds: Date?
   /// The block length of the countdown running now, so the end can ask about it.
   @State private var timerMinutes: Int?
@@ -305,7 +307,9 @@ struct WorkView: View {
           .font(Theme.Typography.body)
           .accessibilityIdentifier("park-text")
         Button("Save") {
+          let adult = model.adultLine(for: parkText)
           if model.park(parkText) {
+            parkedAdult = adult
             parkText = ""
             parkedNote = true
             parkFailed = false
@@ -318,6 +322,11 @@ struct WorkView: View {
       }
       if parkedNote {
         Text(Words.parkSaved).font(Theme.Typography.small).foregroundStyle(Theme.Palette.quiet)
+        if let parkedAdult {
+          Text(verbatim: parkedAdult).font(Theme.Typography.body)
+            .foregroundStyle(Theme.Palette.ink)
+            .accessibilityIdentifier("park-adult")
+        }
       }
       if parkFailed { notSaved }
     }

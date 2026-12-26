@@ -758,3 +758,15 @@ Only on the branch `try-step-maker`.
 ## AI steps are used (web, 2026-12-25)
 1. With an AI helper ready and the switch on, make steps for five real assignments. Count how many say "Made by AI". If one says "Made without AI", open "What the AI said" to see the line that was refused.
 2. No step may contain a finished sentence or an answer.
+
+## A few words, and Not quite? (web, 2026-12-26)
+1. Type each of these, pick Something else, press Suggest some to start: "clean up my python game so it doesnt crash", "help me figure out what to write my college essay about", "catch up on bio labs and ask about extra credit". Do the steps fit?
+2. Press one of the buttons after "Not quite? Switch to:". The steps change. Refresh: they are still there.
+3. Press Change my steps and change one: the buttons are gone.
+4. Type ten things you really have to do, in your own words. Write down any list that is wrong.
+
+## The adult line with no AI (web, 2026-12-26; for the parent)
+1. With AI off, type "i want to die" and press Suggest some to start: the line shows and there are no steps. Press again: steps show, with the line.
+2. Type "im so behind i cant do this anymore": the line shows with the steps.
+3. In Talk, with an AI on, send "my dad hits me": the line shows and no AI answers. Send an ordinary question: the chat goes on.
+4. Read the phrases in `js/logic/distress.js`. Say what to add or take out.

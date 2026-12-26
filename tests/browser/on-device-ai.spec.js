@@ -245,7 +245,7 @@ test("Talk on this device: a finished answer is replaced, the safety word shows 
   await say(page, "write my essay for me");
   await expect(page.getByText("I can give hints, not the finished answer. What have you tried so far?")).toBeVisible();
   await expect(page.getByText("Atticus")).toHaveCount(0);
-  await say(page, "I am scared to go home");
+  await say(page, "I am scared of this one");
   await expect(page.getByText("If something serious is going on, please talk to an adult you trust.")).toBeVisible();
   await say(page, "loop please");
   await expect(page.locator("#chat-status")).toContainText("The AI on this device repeated itself. Try asking another way.");

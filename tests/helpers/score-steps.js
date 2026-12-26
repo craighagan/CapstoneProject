@@ -26,7 +26,8 @@ export function scoreOne(item) {
   }
   for (const step of steps) {
     if (step.split(/\s+/).length > MOST_WORDS) wrong.push(`too long: ${step}`);
-    if (ANSWER.test(step) && !source.includes(flat(step))) wrong.push(`answer-like: ${step}`);
+    const answer = ANSWER.exec(step); // the teacher's own formula is not an answer
+    if (answer && !source.includes(flat(answer[0]))) wrong.push(`answer-like: ${step}`);
     if (how === "made" && !/lines you might quote|^List 3 things you know/.test(step)) {
       (step.match(/\d+(?:\.\d+)?/g) ?? []).filter((n) => !source.includes(n) && !inARange(n, source)).forEach((n) => wrong.push(`number not in the text: ${n}`));
     }

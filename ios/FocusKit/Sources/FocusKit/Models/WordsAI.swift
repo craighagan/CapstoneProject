@@ -66,6 +66,11 @@ extension Words {
   public static let someFromAI = "Some steps are from AI"
   public static let someFromAINote =
     "You wrote this list and took an idea from the AI. Change any you like."
+  /// `SWITCH_LINE` on the website.
+  public static let switchKind = "Not quite? Switch to:"
+  /// After the trusted-adult line, when the words may be the assignment's.
+  public static let adultGoOn =
+    "If these words are from your assignment, tap Suggest some to start again."
   public static let stoppedForChange =
     "You changed the assignment, so I stopped. Tap Suggest some to start when you're ready."
   public static let aiSuggestedLabel = "Suggested by the AI. Change any you like."

@@ -396,6 +396,12 @@ public final class AppModel {
     LadderModel(content: content)
   }
 
+  /// The trusted-adult line when words the student wrote sound serious, or nil
+  /// (../../design/distress-check.md). Nothing is kept or counted.
+  public func adultLine(for words: String) -> String? {
+    Distress.heard(in: words) == nil ? nil : content.safety.line
+  }
+
   // MARK: Parked thoughts and recall
 
   @discardableResult
@@ -736,6 +742,11 @@ public final class AppModel {
           source: .student))
     }
     saveLearner()
+    // What they wrote sounds serious: the line, and nothing goes to an AI.
+    if let adult = adultLine(for: "\(helped). \(next). \(toward)") {
+      reflectionReply = ReflectionReply(line: adult, fixed: true)
+      return
+    }
     let fixed = ReflectionReply(line: Words.reflectionFixed, fixed: true)
     let move = CoachMove(model: switcher, content: content)
     guard move.isAvailable else {

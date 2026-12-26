@@ -79,3 +79,11 @@ test("a line left under the questions is gone after going to What the app rememb
   await expect(page.getByRole("heading", { name: "Two questions for this week" })).toBeVisible();
   await expect(page.locator("#reflect-reply")).toHaveText("");
 });
+
+test("an answer that sounds serious is saved as the student's own, and the adult line shows instead of Noted", async ({ page }) => {
+  await openWhatIDid(page);
+  await page.getByLabel("What helped this week?").fill("nothing. i hate myself");
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.locator("#reflect-reply")).toHaveText("If something serious is going on, please talk to an adult you trust.");
+  expect(await saved(page)).toHaveLength(1);
+});

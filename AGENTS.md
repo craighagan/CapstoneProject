@@ -61,9 +61,10 @@ What a new agent needs that the code does not show. As of 2026-12-26; `PROGRESS.
 
 **Shared code, in this order after a change:**
 1. Step maker (`js/logic/step-maker.js` and the files it loads): `node scripts/build-ios-steps.mjs`, which rewrites the iPhone's copy and its cases.
-2. Its score: `node scripts/score-steps.mjs open`, then `locked`. On 2026-12-26: open 61% clean and 83% of jobs found, locked 36% and 71%. **Never read `locked.json` or `vague-locked.json`**, or fix a case in them; only the totals count.
-3. Anything both apps work out the same way: change `ios/Shared/cases/*.json` and both apps' code together. The website's tests run those cases too, which is the only check on the iPhone's behaviour without a Mac.
-4. Last, always: `node scripts/set-version.mjs`. A logic test fails without it.
+2. Its score: `node scripts/score-steps.mjs open`, then `locked`. On 2026-12-26: open 69% clean and 86% of jobs found, locked 40% and 72%. **Never read `locked.json` or `vague-locked.json`**, or fix a case in them; only the totals count.
+3. The distress phrases (`js/logic/distress.js`): the same change in `ios/FocusKit/Sources/FocusKit/Logic/Distress.swift`, and a case in `ios/Shared/cases/distress.json`. The parent decides which phrases count.
+4. Anything both apps work out the same way: change `ios/Shared/cases/*.json` and both apps' code together. The website's tests run those cases too, which is the only check on the iPhone's behaviour without a Mac.
+5. Last, always: `node scripts/set-version.mjs`. A logic test fails without it.
 
 **Testing in a Linux workspace.** `npm ci`, then `npm run lint` and `npm run test:logic`. For the browser tests, if Playwright's own browser cannot be downloaded, make a `pw.local.config.mjs` that copies `playwright.config.js` and points `launchOptions.executablePath` at an installed Chrome with `--no-sandbox`, and never commit it. Then `npx playwright test -c pw.local.config.mjs --project=desktop --workers=2 --timeout 15000`, about 6 minutes; `TEST_PORT` picks the port. Many phone-width tests fail in some Chrome builds because of touch emulation, not the app (`design/step-maker.md`, "Browser test results"). Swift cannot be compiled there.
 

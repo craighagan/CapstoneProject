@@ -149,16 +149,26 @@ const DOING_WORDS = [
   [/\b(?:presentation|seminar|debate|demo|discussion|speech|interview|performance|gallery walk|critique)\b/i, "Get ready for the"],
   [/\b(?:scales?|measures?|monologue|routine|playing test)\b/i, "Practice"],
   [/\b(?:study guide|worksheets?|wksht|ws|wb|packet|pkt|workbook|exercises?|activit(?:y|ies)|problems?|proofs?|ixl|khan|delta ?math|quizlet|desmos|edpuzzle|duolingo|skills?|frqs?|mc|modules?|lesson|odds?|evens?|questions?|corrections?|survey|quiz(?:let)?|assessment|set)\b/i, "Do"],
+  [/\b(?:soapstone|graphic organi[sz]er|venn diagram|kwl|cornell notes|t-chart)\b/i, "Fill out the"],
+  [/\b(?:efficiency|ratio|percent (?:error|yield)|slope|mean|median|averages?)\b/i, "Work out the"],
+  [/\b(?:evidence|materials|supplies)\b/i, "Gather"],
+  [/\b(?:workouts?|laps|reps|stretches|warm-?ups?)\b/i, "Do"],
+  [/\b(?:decision matrix|spreadsheet|budget)\b/i, "Make"],
+  [/\b(?:goals?|artist(?:'s)? statement)\b/i, "Write"],
   [/\b(?:passages?|quotes?|quotations?)\b/i, "Mark"],
   [/\b(?:sources?|articles? to use|examples?|images?|pictures?)\b/i, "Find"],
   [/\b(?:poster|model|map|graphs?|tables?|charts?|diagrams?|slides?|slideshow|timeline|dictionary|drawings?|sketch(?:es)?|collage|mask|menu|brochure|flyer|logo|prototype|playlist|cover|scrapbook|storyboard|website|video|podcast|recording)\b/i, "Make"],
   [/\b(?:scales?|measures?|lines|monologue|song|scene|pronunciation|routine|piece)\b/i, "Practice"],
   [/\b(?:chapters?|ch\b|(?:pages?|pgs?|pp?)\.?\s*\d|article|reading|novel|textbook|act\b)(?!.*\b(?:outline|notes|summary)\b)/i, "Read"],
-  [/\b(?:essay|paper|paragraphs?|reflection|response|statement|summary|journal|log|entr(?:y|ies)|annotations?|bibliography|conclusion|introduction|hypothesis|analysis|claim|thesis|outline|draft|script|letter|report|notes?|sentences?|post|proposal|topic|function|method|class|constructor|caption|title|plan|definition|abstract|conclusions?|procedure|purpose|results|discussion)\b/i, "Write"],
+  [/\b(?:essay|paper|paragraphs?|reflection|response|statement|summary|journal|log|entr(?:y|ies)|annotations?|bibliography|conclusion|introduction|hypothesis|analysis|claim|thesis|outline|draft|script|letter|report|notes?|sentences?|post|proposal|topic|function|method|constructor|caption|title|plan|definition|abstract|conclusions?|procedure|purpose|results|discussion)\b/i, "Write"],
+  // "Rectangle class" is code to write. "end of class" is a time.
+  [/^(?!.*\b(?:of|in|this|next|for|after|before|during|by|our|to) class\b).*\bclass\b/i, "Write"],
   [/\b(?:signature|signed|permission|form)\b/i, "Get"],
 ];
 
 // Shown with the steps for a vague ask, so the student knows what would make them better.
+// The kind of work was clear from a few words.
+const SHORT_LINE = "Starting steps from what you typed. If your teacher gave more details, paste them too for better steps.";
 const VAGUE_LINE = "There wasn't much to go on. If your teacher gave more details, paste them too for better steps.";
 
 // Steps for asks that say almost nothing (vague-asks.js). Each list starts with something small enough to do without a
@@ -225,6 +235,37 @@ const VAGUE_WORDS = {
   language: ["Get the page or your notes in front of you", "Read it once and mark words you don't know", "Look up only those", "Do the first part", "Say your answers out loud once"],
 };
 
+// The kinds of work a short ask can be (short-ask.js), and the words on the buttons that switch between them.
+const KIND_CHIPS = {
+  write: "Write", research: "Research", read: "Read", problems: "Problems", study: "Study", make: "Make", fix: "Fix", present: "Present",
+  plan: "Plan", creative: "Story or poem", admin: "Catch up", unclear: "Find directions",
+};
+const SWITCH_LINE = "Not quite? Switch to:";
+
+// Steps for a kind of work when nothing narrower fits. Same rules as above.
+const KIND_WORDS = {
+  write: ["Write what it has to say or answer, in your own words", "List 3 things you could say about it", "Circle the one you could say the most about", "Write one paragraph about it. It can be messy", "Write the rest", "Read it once and fix one thing"],
+  dbq: ["Underline what the question asks you to judge", "Read the documents and mark the 2 or 3 you understand best", "Write your main point in one sentence", "Write one paragraph that uses those documents", "Write the rest", "Read it once and fix one thing"],
+  read: ["Get what you are reading and find your place", "Read or watch the first small part", "Say what it was about in one sentence", "Do the same with the next part", "Write down one question you have"],
+  problems: ["Open it and find the easiest one", "Do that one", "Do the next two", "Skip any you are stuck on, and mark them to ask about", "Check one of them a different way"],
+  study: ["List what it covers. Check your notes or ask if you're not sure", "Mark the part you know least", "Look over your notes on that part", "Explain it out loud without looking", "Check what you missed", "Do the same with the next part"],
+  studyTopic: ["Write what you already know about {topic}, without looking", "Check your notes and mark what you missed", "Try one problem or question on it", "Explain it out loud, as if to a friend", "Go over only the parts you missed"],
+  cheatSheet: ["Get your notes, and check what the test covers", "Star the things you forget most", "Write those down first, in your own words and as short as you can", "Add one tiny example next to each", "Cover the sheet and see what you remember", "Add only what you missed"],
+  make: ["Check what it has to show or include", "Sketch it quickly on paper", "List what you need for it", "Make the easiest part first", "Make the rest", "Check it against what was asked"],
+  podcast: ["Write what it is about, in one sentence", "List what happens at the start, the middle and the end", "Record a short test and listen to it", "Record the first part", "Record the rest", "Listen once and fix one thing"],
+  comic: ["Write what happens, in 3 or 4 short lines", "Draw one box for each line", "Sketch stick figures in each box first", "Add the words people say or think", "Go over the lines you want to keep"],
+  fix: ["Say exactly what goes wrong, in one sentence", "Find the first spot where it goes wrong", "Change one thing there", "Try it again and write down what happened", "Still stuck? Show someone what you tried"],
+  corrections: ["Get the test and mark the ones you missed", "Pick one and find where it went wrong", "Look for one like it in your notes", "Do it again without looking at your old work", "Do the next one the same way"],
+  creative: ["Pick one person, place or thing to start from", "Write 5 quick words about it", "Write the part you can see best first. It can be messy", "Write what comes before and after it", "Read it out loud and change one thing"],
+  creativeWords: ["Get the word list and circle 3 words you like", "Think of one person, place or thing those words could fit", "Write one messy sentence with the first word", "Add the other two, then as many as you need", "Read it out loud and change one thing"],
+  venn: ["Draw two circles that overlap, and name them", "Put what is the same in the middle and the rest on each side", "Check it against what was asked"],
+  partner: ["Decide together who does which part"],
+  pickOne: ["Write down two you could pick", "Circle one. Either is fine"],
+  pickTopic: ["Check if there is a list you have to pick from", "List 3 things you like, or that bother you", "Pick the one you could say the most about", "Write one question you have about it"],
+  afterTopic: ["Write your main point about it in one sentence", ...DRAFT],
+  newToIt: ["Look over your notes or the book on it for five minutes", "Write down the one part that confuses you most, to ask about"],
+};
+
 // Everyday jobs (common-jobs.js). Same rules as above: the first step is small, and nothing here does the student's
 // thinking. {what} is the student's own words for the thing.
 const JOB_WORDS = {
@@ -286,7 +327,7 @@ const JOB_WORDS = {
   readThis: ["Get {what} and find your place", "Read the first few pages, then stop", "Say what happened or what it said, in one sentence", "Keep reading. Stop to do that after each part", "Mark where you stopped and pick when to go on"],
 };
 
-return { WORDS, CHOICE_LINE, BY_AI, WITHOUT_AI, SOME_AI, MADE_LINE, DOING_WORDS, VAGUE_LINE, VAGUE_WORDS, JOB_WORDS };
+return { WORDS, CHOICE_LINE, BY_AI, WITHOUT_AI, SOME_AI, MADE_LINE, DOING_WORDS, SHORT_LINE, VAGUE_LINE, VAGUE_WORDS, KIND_CHIPS, SWITCH_LINE, KIND_WORDS, JOB_WORDS };
 })();
 files["line-sorter-weights"] = (() => {
 // Made by training on lines of made-up assignments; do not edit by hand (design/step-maker.md, "Training the line sorter").
@@ -549,7 +590,7 @@ function problemLists(given) {
 
 // ---------------------------------------------------------------- reading
 
-const PLACE = "(?:chapters?|chp?s?\\.?|pages?|pp?\\.|pgs?\\.?|sections?|sec\\.|acts?|scenes?|parts?|books?)";
+const PLACE = "(?:chapters?|chp?s?\\.?|pages?|pp?\\.|pgs?\\.?|sections?|sec\\.|acts?|scenes?|parts?|books?|modules?)";
 const PLACE_NUMBER = "(?:\\d+(?:\\.\\d+)*|[IVX]+\\b)";
 const PLACES = `\\b${PLACE}\\s*${PLACE_NUMBER}(?:\\s*(?:-|–|to|through|thru|,\\s*and|,|and|&)\\s*${PLACE_NUMBER})*`;
 
@@ -852,7 +893,7 @@ const JOBS = [
   [/^(?:i have |there'?s |i'?ve got )?(?:a lot of|so much|too much|tons of|a ton of) (?:home)?(?:work|stuff|to do|things)\b.*$|^(?:do )?(?:everything|all my (?:home)?work)$|\boverwhelmed\b/i, "tooMuch"],
   [/^(?:write |send )?(?:an? )?(?:e-?mail|message|dm|text)(?: to)? (?:my |the |a )?(?:[\w']+ )?(?:teacher|professor|counselor|coach|boss|principal|mr\.?|ms\.?|mrs\.?|dr\.?)\b.*$/i, "message"],
   [/\bthank(?:s| ?-?you) (?:note|card|letter|e-?mail)s?\b/i, "thanks"],
-  [/^write (?:a |my |the )?letter to .+$/i, "letter"],
+  [/^write (?:an? |my |the )?(?:[\w-]+ )?letter to .+$/i, "letter"],
   [/^(?:write|make|update|fix|do|finish)?\s*(?:a |my |the )?(?:resume|résumé|cv)$/i, "resume"],
   [/\b(?:college essay|personal statement|common app essay|application essay)\b/i, "collegeEssay"],
   [/^(?:fix|debug|repair)\b.*\b(?:code|program|script|app|website|bugs?|function)\b.*$|^debug\b.*$/i, "fixCode"],
@@ -871,7 +912,8 @@ const JOBS = [
   [/^(?:get ready|prepare|prep|study|practice|review)? ?(?:for )?(?:my |the |an? )?(?:p?sat|act|ap (?:[\w-]+ )?(?:exam|test)|ged|driver'?s (?:test|license)|permit test|regents|mcas|state test)s?$/i, "bigTest"],
   [/^(?:get ready|prepare|prep|practice|study)(?: for)? (?:my |the |an? )?(?:[\w-]+ )?(?:spelling|vocab(?:ulary)?|geography) (?:bee|words|list)$/i, "memorize", "the word list"],
   [/^(?:get ready|prepare|prep|practice|rehearse)(?: for)? (?:my |the |an? |our )?(?:[\w-]+ )?(?:presentation|speech|talk|slides|oral report)$/i, "rehearse"],
-  [/^(?:get ready|prepare|prep|practice|write|do|have)?(?: for)? ?(?:my |the |an? |our )?(?:[\w-]+ )?debate(?: (?:about|on|over) .+)?$/i, "debate"],
+  [/^(?:get ready|prepare|prep|practice|write|do|have)?(?: for)? ?(?:my |the |an? |our )?(?:[\w-]+ )?debate(?: prep)?(?: (?:about|on|over) .+)?$/i, "debate"],
+  [/^(?:study|learn|review|practice) (?:my |the )?(?:chapter|ch\.?|unit|lesson|list|week) ?\d+ (?:vocab(?:ulary)?|words|terms)$/i, "cards"],
   [/^(?:study|review|go over) (?:for )?(?:my |the )?((?:chapter|unit|section|lesson|ch\.?) ?\d+|(?:my |the )?notes)$/i, "studyThis"],
   [/^(?:memorize|learn) (?:all )?((?:my |the |a |an |some )?(?:lines|poem|speech|monologue|periodic table|state capitals|capitals|states|countries|presidents|multiplication tables|times tables|formulas?|dates|song|lyrics|verse|preamble|gettysburg address|elements|alphabet)\b.{0,30})$/i, "memorize"],
   [/^memorize (.+)$/i, "memorize"],
@@ -896,9 +938,10 @@ const JOBS = [
   [/^(?:draw|sketch|make|create) (?:a |an |the )?(?:(?:[\w-]+ ){0,2}(?:cycle|cell|diagram|atom|food (?:web|chain)|heart|skeleton|solar system)|map of .+|diagram of .+)$/i, "diagram"],
   [/^(?:make|do|set up|write) (?:a |my |the )?(?:[\w-]+ )?budget$/i, "budget"],
   [/^(?:plan|organi[sz]e) (?:out )?my (?:week|day|time|weekend|month|semester|homework)$|^(?:make|set up|fill out|do|write) (?:a |my |the )?(?:[\w-]+ )?(?:schedule|planner|calendar|to-?do list)$/i, "week"],
-  [/^(?:choose|pick|sign up for|select) (?:my |some )?(?:classes|courses|electives|schedule)\b.*$/i, "classes"],
+  [/^(?:choose|pick|sign up for|select|figure out(?: what| which)?) (?:my |some )?(?:classes|courses|electives|schedule)\b.*$/i, "classes"],
   [/^(?:fill (?:out|in)|complete|do|finish) (?:my |the |an? )?(?:[\w-]+ )?(?:form|forms|fafsa|application|paperwork|registration)$/i, "form"],
-  [/^(?:turn in|hand in|submit|return|get (?:my|the) .* signed|sign|bring(?: in| back)?) (.+)$/i, "turnIn"],
+  [/^get (?:my |the |a )?(.{3,40}?) signed\b.*$/i, "turnIn"],
+  [/^(?:turn in|hand in|submit|return|sign(?! up)|bring(?: in| back)?) (.+)$/i, "turnIn"],
   [/^(?:do |finish )?(?:my |the |some )?(?:chores|laundry|dishes)$/i, "chores"],
   [/^(?:write |do )?(?:a |my |the )?review (?:of|for|on) .+$/i, "review"],
   [/^(?:write |make |do )?(?:a |an |some |my |the )?(?:rap|song|lyrics)(?: for a song)?(?: (?:about|on) (.+))?$/i, "song", "it"],
@@ -958,7 +1001,7 @@ const SUBJECT = "math|maths|algebra|geometry|calc(?:ulus)?|science|bio(?:logy)?|
 const SLIPS = [
   [/\babt\b/gi, "about"], [/\b(?:tmrw|tmr|tomorow|tommorow|tommorrow)\b/gi, "tomorrow"], [/\b(?:smth|sth|somthing)\b/gi, "something"], [/\bur\b/gi, "your"],
   [/\b(?:reserch|resarch|reasearch)\b/gi, "research"], [/\b(?:essey|esay|eassy)\b/gi, "essay"], [/\b(?:presentaion|presintation|presentashun)\b/gi, "presentation"],
-  [/\bwrit\b/gi, "write"], [/\b(?:paragragh|pargraph|paragrph)\b/gi, "paragraph"], [/\b(?:hmwk|hmwrk|homewrok)\b/gi, "homework"], [/\bw\/(?=\s|\w)/gi, "with "], [/\bgotta\b/gi, "have to"],
+  [/\bwrit\b/gi, "write"], [/\breadng\b/gi, "reading"], [/\banotate\b/gi, "annotate"], [/\b(?:paragragh|pargraph|paragrph)\b/gi, "paragraph"], [/\b(?:hmwk|hmwrk|homewrok)\b/gi, "homework"], [/\bw\/(?=\s|\w)/gi, "with "], [/\bgotta\b/gi, "have to"],
   [/^(?:(?:so|ok|okay|ugh|um+|uh|idk|i guess|like|please|pls|hw|homework)\b[\s:,-]*(?=\w))+/i, ""], [/^(?:i|we) (?:have to|need to|got to|must|should|am supposed to)\s+/i, ""],
   [/^(.{0,30}\b(?:essay|report|paper|project|poster|presentation|paragraph|poem|story)) ?[.:,\n-]+ ?(?!(?:pick|choose|due)\b)(.+)$/i, "$1 about $2"],
 ];
@@ -967,7 +1010,10 @@ const SLIPS = [
 const REMARK = /\b(?:i|i'm|im|ive|i've|me|we|he|she|they|it|its|it's|this|that|there|but|because|cuz|so|and then|then|like|whatever|idk|idc|kinda|sorta|stuff|something|anything|thing|things|or|need|needs|have|has|had|gotta|want|wants|said|says|do|does|did|didn't|didnt|don't|dont|doesn't|doesnt|can't|cant|is|are|was|were|will|write|make|find|read|turn|finish|start|use|due|please|lol|ugh)\b|[?!:"]/i;
 const isThing = (words) => words !== null && words !== "" && words.split(" ").length <= 6 && !REMARK.test(words);
 
-const fill = (words, values) => words.map((line) => line.replace(/\{(\w+)\}/g, (_, name) => values[name]));
+// Quick typing put right, for reading the ask only.
+const fixSlips = (text) => SLIPS.reduce((so, [slip, word]) => so.replace(slip, word), text);
+
+const fill = (words, values) => words.map((line) => line.replace(/\{(\w+)\}/g, (_, name) => values[name].replace(/\bmy\b/gi, "your")));
 
 function after(pattern, text) {
   const match = pattern.exec(text);
@@ -993,7 +1039,7 @@ function vagueSteps(rawText) {
     return null; // page code, or a line about the class that asks for nothing
   }
   let text = tidy(String(rawText).replace(/\s+/g, " ").trim());
-  text = tidy(SLIPS.reduce((so, [slip, word]) => so.replace(slip, word), text));
+  text = tidy(fixSlips(text));
   // "the SAT" is a test, not Saturday.
   text = /\b(?:the|my) p?sat$/i.test(text) ? text : tidy(text.replace(DUE, ""));
   // "i have a history paper" is about the history paper. "i have a lot of homework" is about having a lot.
@@ -1060,7 +1106,7 @@ function vagueSteps(rawText) {
   if (is(/\bself[- ]portrait\b/i)) {
     return fill(V.selfPortrait, {});
   }
-  if (is(/\b(?:about|on) (?:me|myself|yourself|my life|your life|who (?:i am|you are)|(?:my|your) (?:[\w-]+ )?(?:summer|weekend|vacation|break|family|day|hero|pet|dog|cat|friend|hobby|hobbies|goals?|name|culture|memory|holiday|birthday|trip))\b/i) && !is(/\b(?:slides?|poster|front of|speech)\b/i)) {
+  if (is(/\b(?:about|on) (?:me|myself|yourself|my life|your life|who (?:i am|you are)|(?:my|your) (?:[\w-]+ )?(?:summer|weekend|vacation|break|family|day|hero|pet|dog|cat|friend|hobby|hobbies|goals?|name|culture|memory|holiday|birthday|trip))\b/i) && !is(/\b(?:slides?|slide ?show|presentation|video|poster|front of|speech)\b/i)) {
     return fill(V.personal, {});
   }
   if (is(/\bcurrent events?\b|\bnews article\b/i)) {
@@ -1197,7 +1243,344 @@ function smallStart(rawText, only = null) {
   return only.startsWith("Do this part") || /\b(?:i|im|i'm|me|we|idk|thing|stuff|something)\b/i.test(only) ? fill(V.unknown, {}) : fill(V.oneJob, { job: only });
 }
 
-return { isBroad, vagueSteps, smallStart };
+return { isThing, fixSlips, isBroad, vagueSteps, smallStart };
+})();
+files["short-ask"] = (() => {
+// Steps for what a student types in a few of their own words (design/no-ai-steps-v2.md, "As built").
+//
+// Two questions are answered apart: what kind of work is it, and where is the student stuck? The steps come from both.
+// Plain rules only: no trained sorter, and nothing leaves the device. The narrow recipes in vague-asks.js and
+// common-jobs.js still go first when they fit. This file cleans up what they are given, keeps both halves of
+// "do this and do that", and takes over where they used to end in "Find the directions: check Canvas".
+//
+// Rules: a step never holds subject content (AGENTS.md rule 1), and the student's own words go into a step only when they
+// are short and clean. Otherwise the step is worded without them.
+const { JOB_WORDS: J, KIND_CHIPS, KIND_WORDS: K, VAGUE_WORDS: V } = files["step-words"];
+const { tidy } = files["assignment-lines"];
+const { fixSlips, isThing, smallStart, vagueSteps } = files["vague-asks"];
+
+const MOST_WORDS = 40;
+const MOST_LETTERS = 280;
+
+// A few words of the student's own, not a pasted assignment: short, not a list, and no page or problem numbers.
+function isShortAsk(rawText) {
+  const text = String(rawText ?? "").trim();
+  return (
+    /[a-z]{2}/i.test(text) && text.length <= MOST_LETTERS && text.split(/\s+/).length <= MOST_WORDS && text.split(/\n+/).length <= 2 && !/[<>{}]/.test(text) &&
+    !/^\s*(?:[-*•]|\d+[.)])\s/m.test(text) && !/#\s*\d|\b(?:pgs?|pp?|pages?|ch(?:apters?)?|problems?|questions?|numbers?)\.? ?\d|\d\s*[-–]\s*\d|\b\d+ ?(?:pts|points)\b/i.test(text) &&
+    (text.match(/[.!?]+(?=\s+\S)/g) ?? []).length <= 2
+  );
+}
+
+// ---------------------------------------------------------------- tidying what was typed
+
+const LEADS = [
+  /^(?:(?:can|could|will) (?:you|u) (?:please )?|please |pls )?(?:help me(?: out)?|i need (?:some )?help|need help|help)(?: with| to)?\s+(?=\w)/i,
+  /^(?:i|we) (?:really |just |also |still )*(?:have to|need to|got to|must|should|am supposed to|want to|gotta|have)\s+(?=(?!to\b)\w)/i,
+  /^(?:i'?m |i am )?(?:trying|supposed|going) to\s+/i,
+  /^make sure (?:that )?i\s+/i,
+  /^(?:try|start|remember) to\s+/i,
+];
+const DAY = "(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sun)(?:day)?|saturday";
+const TAILS = [
+  new RegExp(`[,.]?\\s*\\b(?:by|before|for|on|this|next|until)\\s+(?:the\\s+)?(?:(?:end|start) of\\s+)?(?:(?:(?:\\d+(?:st|nd|rd|th)|first|second|third|fourth|last|next|this)\\s+)?(?:period|hour|block|class|week|month)|lunch|dinner|bed(?:time)?|${DAY}|tomorrow|tonight|today|morning)(?:\\s+(?:morning|night|afternoon))?[.!]*$`, "i"),
+  /[,.]?\s*\bbefore school[.!]*$/i,
+  /\s+(?:for|in) (?:my |our )?(?:[\w-]+ ){1,2}class[.!]*$/i,
+  /\s+for (?:history|english|ela|science|math|bio(?:logy)?|chem(?:istry)?|physics|art|spanish|french|health|civics|gov|econ)[.!]*$/i,
+  /\s+with my (?:mom|dad|sister|brother|family|tutor|teacher|grandma|grandpa)[.!]*$/i,
+  /\s+(?:with|using) (?:some |good )?(?:sources|citations|pictures|images)[.!]*$/i,
+  /[,.]?\s*\b(?:in|within) (?:\d+|an?|one|two|three) (?:min\w*|hours?|days?|weeks?)[.!]*$/i,
+  new RegExp(`[,.]?\\s*\\b(?:tomorrow|tonight|today|right now|asap|rn|${DAY})(?: (?:morning|night))?[.!]*$`, "i"),
+  /[,.]?\s*\b(?:is |its |it's |thats |that's )?due\b(?!\s+to\b)[^,;]*$/i,
+  /\s+\b(?:on|in) (?:canvas|google classroom|schoology|powerschool)[.!]*$/i,
+  /\s+to (?:my|a) (?:little |younger |older |big )?(?:brother|sister|friend|mom|dad|kid|parents|grandma|grandpa)[.!]*$/i,
+  /\s+\b(?:on|in|using|with) (?:google (?:slides|docs?|drawings?|classroom)|canva|powerpoint|word|keynote|paper)[.!]*$/i,
+];
+const VENN = /\s+(?:in|on|with|using|as) (?:a |the )?venn diagram[.!]*$/i;
+// "with jamie", "with my group". The name itself is never used.
+const PARTNER = /\s+with (?:(?:my|a|our) (?:partner|group|friends?|team|classmates?)|(?:[A-Z][a-z]+)(?: and [A-Z][a-z]+)?)[.!]*$/;
+const MAYBE_NAME = /^(?:plan|film|record|meet|present|make|do|work on|finish)\b.*\s+with ([a-z]{3,12})[.!]*$/i;
+const NOT_A_NAME = /^(?:paper|clay|legos?|paint|wood|code|python|scratch|sources?|quotes?|evidence|examples?|details?|pictures?|images?|music|water|numbers|friends|others|help|notes|labels?|colou?rs?|fabric|cardboard|citations?|dialogue|props|captions?|people|kids|them|him|her|this|that|it)$/i;
+
+// { text, venn, partner }: the ask without its "when" and "with whom", which only get in the way inside a step.
+function cleanAsk(rawText) {
+  let text = tidy(fixSlips(String(rawText ?? "").replace(/\s+/g, " ").trim()));
+  const ask = { venn: false, partner: false };
+  for (let round = 0; round < 3; round += 1) {
+    for (const lead of LEADS) {
+      const shorter = text.replace(lead, "");
+      if (shorter.split(" ").length >= 2) text = shorter;
+    }
+    if (/\b(?:the|my) p?sat$/i.test(text)) break; // a test, not a day
+    for (const tail of TAILS) {
+      const shorter = text.replace(tail, "");
+      if (shorter.trim().split(" ").length >= 2) text = shorter;
+    }
+    if (VENN.test(text)) {
+      ask.venn = true;
+      text = text.replace(VENN, "");
+    }
+    const name = MAYBE_NAME.exec(text);
+    if (PARTNER.test(text) || (name !== null && !NOT_A_NAME.test(name[1]))) {
+      ask.partner = true;
+      text = text.replace(/\s+with (?:(?:my|a|our) )?[\w-]+(?: and [A-Z][a-z]+)?[.!]*$/i, "");
+    }
+  }
+  return { ...ask, text: tidy(text) };
+}
+
+// ---------------------------------------------------------------- what kind of work
+
+const MAKING = "posters?|flyers?|brochures?|infographics?|slides?|slide ?show|power ?points?|podcasts?|videos?|movies?|models?|dioramas?|comics?|collages?|diagrams?|websites?|costumes?|props?|scrapbooks?|drawings?|paintings?|prototypes?|bridges?|time ?lines?";
+const FAILING = /\b(?:crash(?:es|ing|ed)?|freez(?:es|ing)|bugs?|glitch(?:es|y|ing)?|errors?|broken|debug(?:ging)?|not (?:working|running|loading)|(?:doesn'?t|won'?t|isn'?t|not|stopped|never) (?:work(?:ing)?|run(?:ning)?|load(?:ing)?|open(?:ing)?|compil(?:e|ing)|crash(?:ing)?|break(?:ing)?|turn on)|keeps? (?:breaking|crashing|falling|freezing|failing|tipping)|falls? (?:apart|over|down)|fix)\b/i;
+const CODE = /\b(?:code|coding|program|python|java(?:script)?|js|html|css|scratch|script|function|loop|app|website|game|turtle|repl)\b/i;
+
+// How much each word says about the kind of work. The highest total wins; a tie goes to the one listed first.
+const CUES = [
+  ["fix", FAILING, 4], ["fix", /^(?:cut|shorten|trim)\b/i, 4], ["fix", /\b(?:revise|rewrite|redo|correct(?:ions?)?|improve|proofread)\b/i, 4],
+  ["present", /\b(?:speech|present(?:ation|ing)?|debate|audition|monologue|mock trial|mock un|recital|perform(?:ance|ing)?|pitch|out loud|in front of)\b/i, 3],
+  ["study", /\b(?:stud(?:y|ying)|test|quiz(?:zes)?|exam|midterms?|finals?|memori[sz]e|flash ?cards?|cheat ?sheet|review(?:ing)?|understand|learn|get better at)\b/i, 3], ["study", /\bvocab(?:ulary)?\b/i, 2],
+  ["study", /^(?:study|review|memori[sz]e|quiz|understand)\b/i, 2],
+  ["research", /\b(?:research(?:ing)?|sources?|look up|find out(?: about)?|biograph(?:y|ies)|bibliography|articles? about)\b/i, 3],
+  ["creative", /\b(?:creative|stor(?:y|ies)|poems?|poetry|songs?|rap|lyrics|skit|fiction|fan ?fic|haiku)\b/i, 3],
+  ["make", new RegExp(`\\b(?:${MAKING})\\b`, "i"), 3], ["make", /^(?:make|build|design|draw|create|sew|paint|cook|bake|film|record|edit)\b/i, 2],
+  ["write", /\b(?:essays?|dbq|leq|paragraphs?|papers?|response|reflection|write[- ]?up|thesis|letter|journal|draft|summary|analysis)\b/i, 3], ["write", /^write\b/i, 2],
+  ["problems", /^solve\b/i, 3], ["problems", /\b(?:problems?|worksheets?|packets?|equations?|homework|exercises?|proofs?|corrections?|algebra|geometry|calc(?:ulus)?|math)\b/i, 2],
+  ["read", /\b(?:read(?:ing)?|book|novel|chapters?|article)\b/i, 2], ["read", /^(?:read|watch|listen)\b/i, 1],
+  ["admin", /\b(?:missing|late|overdue|catch(?:ing)? up|make ?up|extra credit|turn (?:it |them )?in|hand in|submit|e-?mail|message|permission|signed?|sign up|extension)\b/i, 3], ["admin", /^(?:ask|tell|e-?mail|message|text|talk to)\b/i, 2],
+  ["plan", /\b(?:plan(?:ning)?|organi[sz]e|schedule|event|fundraiser|club|trip|budget|apply|application)\b/i, 2],
+];
+
+function kindTotals(raw) {
+  const text = raw.replace(/\b(?:see|check|look at|on) (?:the |my )?(?:slides?|canvas|board|syllabus|classroom)\b\.?/gi, " ").trim(); // where to look, not what to make
+  const totals = new Map();
+  for (const [kind, pattern, points] of CUES) {
+    if (pattern.test(text)) totals.set(kind, (totals.get(kind) ?? 0) + points);
+  }
+  // What it is about says little about what to do: "an essay about my broken phone" is writing.
+  const about = /^(.*?)\s(?:about|on)\s+\S/i.exec(text);
+  if (about !== null && CUES.some(([, pattern]) => pattern.test(about[1]))) {
+    for (const [kind, pattern, points] of CUES) {
+      if (pattern.test(text) && !pattern.test(about[1])) totals.set(kind, totals.get(kind) - points + 0.5);
+    }
+  }
+  return [...totals].sort((a, b) => b[1] - a[1]);
+}
+
+// The kind of work, or null when nothing says.
+function kindOf(text) {
+  const [best] = kindTotals(text);
+  return best !== undefined && best[1] >= 2 ? best[0] : null;
+}
+
+// ---------------------------------------------------------------- where the student is stuck
+
+const NEEDS_TOPIC =
+  /\b(?:figure out|decide|think of|come up with|don'?t know|not sure|no (?:idea|clue)|idk|can'?t (?:think of|decide))\b.{0,12}\bwhat to (?:write|draw|make|say|talk|do (?:my|the|a|an)\b.{0,30}\b(?:on|about))\b|\b(?:figure out|decide on|think of|come up with|brainstorm|need|find|pick|choose)\b (?:an? |some |my |a good )?(?:topics?|ideas?|subject)\b|\bwhat should i (?:write|do my|make|draw)\b|^brainstorm\b/i;
+const NEW_TO_IT = /\b(?:(?:barely|hardly|don'?t) (?:really )?(?:know|remember|understand)(?: (?:much|anything))?|never (?:learned|learnt|read)|didn'?t (?:read|do the reading|go over)|haven'?t (?:read|learned)|forgot (?:everything|all))\b/i;
+const FINISHING = /^(?:finish(?: up)?|almost (?:done|finished) with|keep working on|wrap up)\s+(?:my |the |our |this )?(.+)$/i;
+
+// ---------------------------------------------------------------- putting steps together
+
+const topicOf = (text) => {
+  const found = /\babout\s+(.+)$/i.exec(text) ?? /\b(?:on|understand|get better at|learn|research|study|review|practice|go over)\s+(?!how\b|to\b|for\b)(.+)$/i.exec(text);
+  const topic = found === null ? null : tidy(found[1].replace(/\s+(?:for|in|before|from)\s+(?:the|my|a|an|our)\s.*$/i, "").replace(/\s+so (?:i|we|it)\b.*$/i, ""));
+  return topic !== null && isThing(topic) && topic.split(" ").length <= 5 ? topic : null;
+};
+const fill = (words, topic) => words.map((line) => line.replaceAll("{topic}", topic));
+
+// The steps for one kind of work, from the student's words when they are clean enough.
+function planFor(kind, { text, partner }) {
+  const topic = topicOf(text);
+  const has = (pattern) => pattern.test(text);
+  const withGroup = (steps) => (partner ? [steps[0], K.partner[0], ...steps.slice(1)] : steps);
+  if (kind === "fix") return has(CODE) ? J.fixCode : has(/\b(?:essay|paper|draft|paragraph|story|speech|report|summary|intro(?:duction)?|conclusion|thesis|sentences?)\b/i) ? J.revise : has(/\btest\b|\bquiz\b|\bcorrections?\b/i) ? K.corrections : K.fix;
+  if (kind === "study") return has(/\bcheat ?sheet|note ?sheet|formula sheet\b/i) ? K.cheatSheet : topic !== null && !has(/^(?:stud(?:y|ying)|test|quiz)\b.*\b(?:test|quiz|exam)$/i) ? fill(K.studyTopic, topic) : K.study;
+  if (kind === "write") return has(/\bdbq\b/i) ? K.dbq : has(/\b(?:something|a time|someone|a person|a place|a moment) (?:that|when|who|where|you|i)\b/i) ? V.personal : topic !== null ? fill(V.essay, topic) : K.write;
+  if (kind === "research") {
+    if (has(/^(?:find|get|look for)\b.*\b(?:sources?|articles?|evidence)\b/i)) return J.sources;
+    const who = /^(?:research|look up|find out about)\s+((?:an?|any|some)\s+[\w' -]{3,60})$/i.exec(text);
+    if (who !== null && who[1].split(" ").length <= 8 && !/\b(?:paper|project|report|essay)\b/i.test(who[1])) {
+      return [...K.pickOne, ...withGroup(fill(V.report, "it"))];
+    }
+    return withGroup(topic !== null ? fill(V.report, topic) : fill(V.report, "it"));
+  }
+  if (kind === "make") return withGroup(has(/\bpodcast\b/i) ? K.podcast : has(/\bcomics?\b/i) ? K.comic : K.make);
+  if (kind === "present") return withGroup(J.rehearse);
+  if (kind === "creative") return has(/\bvocab|\bwords\b/i) ? K.creativeWords : K.creative;
+  if (kind === "admin") return has(/\b(?:e-?mail|message|ask|tell|text|talk to|extension)\b/i) ? J.message : V.missing;
+  if (kind === "plan") return withGroup(V.oneJob);
+  return kind === "unclear" ? V.unknown : K[kind];
+}
+
+// The follow-on steps wait under "Show more steps" when the student only asked for a topic.
+const only = (steps, show) => ({ steps, show });
+
+function topicPlan(ask, kind) {
+  if (/\b(?:college essay|personal statement|common app|application essay)\b/i.test(ask.text)) {
+    return only(J.collegeEssay, 4);
+  }
+  const base = kind === null || kind === "admin" || kind === "plan" || kind === "study" ? "write" : kind;
+  const after = base === "write" ? K.afterTopic : planFor(base, { ...ask, text: "" }).filter((step) => !K.pickTopic.includes(step));
+  return only([...K.pickTopic, ...after], K.pickTopic.length);
+}
+
+const isUnknown = (steps) => steps !== null && steps[0] === V.unknown[0];
+
+// One ask on its own: { steps, show? }, or null when only the step maker can tell.
+function planOne(ask) {
+  const { text } = ask;
+  const kind = kindOf(text);
+  if (/^(?:ask|tell|e-?mail|message|talk to)\s+\w/i.test(text)) {
+    return { steps: J.message };
+  }
+  if (/^(?:understand|get better at|know)\s+\w/i.test(text) && kind === "study" && topicOf(text) !== null) {
+    return { steps: fill(K.studyTopic, topicOf(text)) };
+  }
+  if (/^(?:apply|sign up|register)\b/i.test(text)) {
+    return { steps: V.apply };
+  }
+  if (/\b(?:\d|two|three|four|five|so many|a bunch of) (?:big |different )?(?:tests|exams|quizzes|finals)\b/i.test(text)) {
+    return { steps: J.finals };
+  }
+  if (/\bso (?:stressed|overwhelmed|much to do)\b/i.test(text) && kind === null) {
+    return { steps: J.tooMuch };
+  }
+  if (kind === "make" && /\bcomics?\b/i.test(text)) {
+    return { steps: K.comic };
+  }
+  if (/\bscience fair\b/i.test(text)) {
+    return { steps: V.scienceFair };
+  }
+  if (NEEDS_TOPIC.test(text) && !/\b(?:argue|opinion)\b/i.test(text)) {
+    return topicPlan(ask, kind);
+  }
+  if (kind === "fix" && FAILING.test(text) && !/^(?:write|read|research|study|draw|present|fix)\b/i.test(text)) {
+    return { steps: planFor("fix", ask) };
+  }
+  const sheet = /^(?:do|finish|complete|work on|start)\b.{0,20}\b(worksheet|packet|problem set|handout)\b/i.exec(text);
+  if (sheet !== null) {
+    return { steps: V.sheet.map((step) => step.replaceAll("{thing}", sheet[1].toLowerCase())) };
+  }
+  if (/\b(?:cheat ?sheet|note ?sheet|formula sheet)\b/i.test(text)) {
+    return { steps: K.cheatSheet };
+  }
+  if (NEW_TO_IT.test(text) && ["write", "study", "present", "research"].includes(kind) && !/\bhow (?:to|do)\b/i.test(text)) {
+    return { steps: [...K.newToIt, ...planFor(kind, { ...ask, text: /\bdbq\b/i.test(text) ? "dbq" : "" })] };
+  }
+  const left = FINISHING.exec(text);
+  if (left !== null) {
+    const thing = left[1].split(" ").slice(0, 4).join(" ");
+    if (new RegExp(`\\b(?:${MAKING}|presentation)\\b`, "i").test(thing)) return { steps: J.finishMaking };
+    if (/\b(?:essay|paper|report|paragraph|draft|story|speech|article|letter)\b/i.test(thing)) return { steps: J.finishWriting };
+  }
+  const known = vagueSteps(text);
+  if (known !== null && !isUnknown(known)) {
+    if (ask.venn && known.length > 3 && /^List 3 things about /.test(known[0])) {
+      return { steps: [...known.slice(0, 3), ...K.venn] };
+    }
+    return { steps: ask.partner && /^(?:make|present)$/.test(kind ?? "") ? [known[0], K.partner[0], ...known.slice(1)] : known };
+  }
+  // Cleaned up, it still names nothing the recipes know: the kind of work, then "Find the directions".
+  return known === null ? null : (fromKind(ask) ?? { steps: known });
+}
+
+// Where the old rules found nothing: the kind of work alone is enough to start on.
+function fromKind(ask) {
+  const kind = kindOf(ask.text);
+  return kind === null ? null : { steps: planFor(kind, ask) };
+}
+
+// ---------------------------------------------------------------- two asks in one
+
+const DOING = "ask|e-?mail|message|make|build|write|read|finish|catch up|study|research|watch|turn in|hand in|fix|draw|practice|bring|print|create|design|present|review|memori[sz]e|clean|plan|record|film|start|learn|edit|fill out";
+const AND = new RegExp(`\\s*(?:[;,.]|,?\\s+(?:and then|and also|and|then|also|plus))\\s+(?:also\\s+|then\\s+)?(?:(?:i|we) )?(?:also )?(?:(?:have|need|got|gotta|want) (?:to )?)?(?=(?:${DOING})\\s+\\w)`, "i");
+
+// "catch up on bio labs and ask about extra credit": two asks, or null. "Compare X and Y" is one.
+function twoAsks(text) {
+  const found = AND.exec(text);
+  if (found === null || found.index < 5 || /^(?:compare|contrast)\b/i.test(text)) {
+    return null;
+  }
+  const first = tidy(text.slice(0, found.index));
+  const second = tidy(text.slice(found.index + found[0].length));
+  const enough = (part) => part.split(" ").length >= 2 && part.split(" ").length <= 14;
+  // "write about it" leans on the first half, so the two belong together.
+  if (!enough(first) || !enough(second) || /\b(?:it|them|this|that)$/i.test(second) || /^\w+ (?:it|them)\b/i.test(second) || !new RegExp(`^(?:${DOING}|do|get|answer)\\b`, "i").test(first)) {
+    return null;
+  }
+  return [first, second];
+}
+
+function named(part) {
+  const words = part.replace(/\bmy\b/gi, "your").replace(/[.!]+$/, "");
+  return words.split(" ").length <= 7 && !/\b(?:i|im|i'm|me|we|idk)\b|["?]/i.test(words) ? words.charAt(0).toLowerCase() + words.slice(1) : null;
+}
+
+function bothAsks(parts, wanted) {
+  const plans = parts.map((part) => cleanAsk(part)).map((ask) => planOne(ask) ?? fromKind(ask));
+  if (plans.some((plan) => plan === null)) {
+    return null;
+  }
+  const [most, rest] = wanted <= 3 ? [2, 2] : wanted >= 8 ? [6, 4] : [5, 3];
+  const next = plans[1].steps.slice(0, rest);
+  const name = named(parts[1]);
+  const lead = name === null ? next[0] : `Then ${name}. ${next[0]}`;
+  const steps = [...plans[0].steps.slice(0, most), lead, ...next.slice(1)];
+  return only(steps, steps.length);
+}
+
+// ---------------------------------------------------------------- what the app calls
+
+// Which kinds to offer under "Not quite? Switch to:", nearest first. "Find directions" is always last.
+const NEAR = {
+  write: ["research", "creative", "read", "plan"], research: ["write", "make", "read", "present"], read: ["write", "study", "research", "problems"],
+  problems: ["study", "fix", "read", "admin"], study: ["problems", "read", "make", "write"], make: ["plan", "present", "research", "fix"],
+  fix: ["make", "write", "problems", "plan"], present: ["write", "make", "study", "research"], plan: ["make", "admin", "write", "study"],
+  creative: ["write", "make", "read", "present"], admin: ["problems", "plan", "write", "study"], unclear: ["write", "make", "study", "fix"],
+};
+
+function switchChoices(rawText, as = null) {
+  const { text } = cleanAsk(rawText);
+  const now = (Object.hasOwn(KIND_CHIPS, as ?? "") ? as : kindOf(text)) ?? "unclear";
+  const guesses = kindTotals(text).map(([kind]) => kind);
+  const ids = [...new Set([...guesses, ...NEAR[now]])].filter((id) => id !== now && id !== "unclear").slice(0, 4);
+  return { now, choices: [...ids, ...(now === "unclear" ? [] : ["unclear"])].map((id) => ({ id, label: KIND_CHIPS[id] })) };
+}
+
+// Short, and not a teacher talking to the class ("Pick a topic you like").
+function isOwnWords(rawText) {
+  return isShortAsk(rawText) && !(/\byou(?:r|'re|'ll)?\b/i.test(rawText) && !/\b(?:i|im|i'm|my|me|we|our)\b/i.test(rawText));
+}
+
+// { steps, show? } for a short ask, or null when the step maker should read it instead.
+//   as: the kind the student switched to. It wins over every guess.
+function shortPlan(rawText, wanted, as = null) {
+  if (!isShortAsk(rawText)) {
+    return null;
+  }
+  const ask = cleanAsk(rawText);
+  if (as !== null && Object.hasOwn(KIND_CHIPS, as)) {
+    return { steps: planFor(as, ask) };
+  }
+  if (!isOwnWords(rawText)) {
+    return null; // a teacher's own words, copied: the step maker keeps every job in them
+  }
+  const parts = twoAsks(ask.text);
+  return (parts === null ? null : bothAsks(parts, wanted)) ?? planOne(ask);
+}
+
+// The last resort (see smallStart). The kind of work comes before "Find the directions".
+function lastStart(rawText, step = null) {
+  const small = smallStart(rawText, step);
+  // One whole step made from a longer line is the assignment's own job, and it stays.
+  if (!isShortAsk(rawText) || (small === null && step !== null && String(rawText).trim().split(/\s+/).length > 14)) {
+    return small;
+  }
+  return fromKind(cleanAsk(rawText))?.steps ?? small;
+}
+
+return { isShortAsk, cleanAsk, kindOf, twoAsks, switchChoices, isOwnWords, shortPlan, lastStart };
 })();
 files["step-maker"] = (() => {
 // Makes first-draft steps from the student's own assignment, with no AI service (design/step-maker.md).
@@ -1218,8 +1601,9 @@ files["step-maker"] = (() => {
 const { piecesOf, tidy } = files["assignment-lines"];
 const { startsDoing, HAS_SOURCES, NO_SOURCES, clausesOf, problemLists, readingIn, workIn, choiceIn, lengthIn, countOf, partsIn, topicIn, } = files["assignment-parts"];
 const { sortLine } = files["line-sorter"];
-const { WORDS, DOING_WORDS, VAGUE_WORDS } = files["step-words"];
-const { vagueSteps, smallStart, isBroad } = files["vague-asks"];
+const { WORDS, DOING_WORDS, VAGUE_WORDS, MADE_LINE, SHORT_LINE, VAGUE_LINE } = files["step-words"];
+const { vagueSteps, isBroad } = files["vague-asks"];
+const { isOwnWords, isShortAsk, lastStart, shortPlan, switchChoices } = files["short-ask"];
 const { normalizeStepCount } = files["step-count"];
 
 const MAX_MADE_STEPS = 16;
@@ -1300,7 +1684,7 @@ const LEAD_INS = [
   /^(?:please|you (?:may|can)|u (?:need to|have to|gotta|must)|your (?:first|next|last) (?:step|job|task) is to|i (?:will|'ll) (?:be looking|look) for|be sure to|make sure (?:to|you|that you)|remember to|don'?t forget to|you may want to|your (?:task|job|assignment|goal) is to|i (?:want|need|would like|'?d like) you to|you(?:'ll| will|'re going to| are going to| must| should| need to| have to)(?: also| then)?|students (?:will|must|should)|we(?:'ll| will)|come (?:(?:to class )?with|(?:ready|prepared) (?:to|with))|be ready to|be prepared to|as you go,?|before you draft,?|at home,?)\s+/i,
 ];
 const WHEN_TAIL =
-  /\s*[-–—,(]*\s*\b(?:due|by|before|on|for|this|next|every)\s+(?:(?:next|this|the end of|following|class|start of)\s+)*(?:mon|tue|wed|thu|fri|sat|sun|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|class|week|\d{1,2}\/\d{1,2})[a-z]*\b[^,;]*$|\s*\((?:due|\d+\s*(?:pts?|points?|min(?:utes)?))[^)]*\)|\s*[-–—,]\s*\d+\s*(?:pts?|points?)\b.*$|\s+[-–—]\s+due\b.*$|\s+due\b.*$/i;
+  /\s*[-–—,(]*\s*\b(?:due|by|before|on|for|this|next|every)\s+(?:(?:next|this|the end of|following|class|start of)\s+)*(?:mon|tue|wed|thu|fri|sat|sun|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|class|week|\d{1,2}\/\d{1,2})[a-z]*\b[^,;]*$|\s*\((?:due|\d+\s*(?:pts?|points?|min(?:utes)?))[^)]*\)|\s*[-–—,]\s*\d+\s*(?:pts?|points?)\b.*$|\s+[-–—]\s+due\b.*$|\s+due\b.*$|\s+(?:performances?|presentations?|speeches) (?:start|begin|are)\b.*$/i;
 
 function plainJob(text) {
   let line = tidy(text);
@@ -1358,7 +1742,7 @@ function asStep(text) {
   if (!found) {
     return say("asWritten", { what: line }).text;
   }
-  const calm = line.replace(/\b[A-Z]{4,}\b/g, (word) => (/^(?:IXL|MLA|APA|FRQS?|NASA|STEM)$/.test(word) ? word : word.toLowerCase()));
+  const calm = line.replace(/\b[A-Z]{4,}\b/g, (word) => (/^(?:IXL|MLA|APA|FRQS?|NASA|STEM|SMART)$/.test(word) ? word : word.toLowerCase()));
   const rest = /^[A-Z][a-z]/.test(calm) && !/^[A-Z][\w']*\s+[A-Z]/.test(calm) ? calm.charAt(0).toLowerCase() + calm.slice(1) : calm;
   const article = found[1].endsWith("the") ? "" : /^(?:peer|final|rough|first|short|detailed|narrowed|decision|dimensioned|lab|study|chapter)\b/i.test(rest) && !/s\b/.test(rest.split(" ").slice(0, 3).pop()) ? "the " : "";
   return `${found[1]} ${article}${found[1].endsWith("the") ? rest.replace(/^(?:an?|the)\s+/i, "") : rest}`;
@@ -1516,6 +1900,9 @@ function sorted(pieces) {
     if (GRADING.test(piece.text) || (/:\W*$/.test(piece.text) && !isTest(piece.text))) {
       return { ...piece, label: "info" };
     }
+    if (/^(?:it'?s |this is |both |all )?due\b/i.test(piece.text)) {
+      return { ...piece, label: "info" }; // "due end of class tmrw" says when, not what
+    }
     if ((NOT_ASKED.test(piece.text) && !isTest(piece.text)) || /^complete sentences\b/i.test(piece.text)) {
       return { ...piece, label: "detail" };
     }
@@ -1536,13 +1923,16 @@ function sorted(pieces) {
     }
     return { ...piece, share: share.job, label: share.job >= JOB_SHARE ? "job" : label === "job" ? (share.detail > share.info ? "detail" : "info") : label };
   });
+  // "DISCUSSION: To Kill a Mockingbird ch 12-15" is a title and names the reading too, unless another line does.
+  const readsAlready = pieces.some((piece) => /\b(?:re-?)?read\b/i.test(piece.text) && readingIn(piece.text).length > 0);
+  const reading = (piece) => (!readsAlready && /\b(?:reading|discussion|read|pages?|pgs?|pp)\b/i.test(piece.text) && !/\b(?:notes|outline|problems?|worksheet|review|test|quiz)\b/i.test(piece.text) ? readingIn(piece.text) : []);
   // A title at the top ("Physics - Kinematics Problem Set") is not a job when the jobs are spelled out under it.
   return labelled.map((piece, i) => {
     const title = i < 2 && piece.label === "job" && !piece.bullet && !/\bdue\b/i.test(piece.text) && (!startsDoing(plainJob(piece.text)) || /^[^a-z]+$/.test(plainJob(piece.text))) && piece.text.split(" ").length <= 9 && !/[.!?]$/.test(piece.text) && !isTest(piece.text) && problemLists(piece.text).lists.length === 0;
     if (title && (asStep(plainJob(piece.text)) ?? "").startsWith("Do this part") && !/\d/.test(piece.text) && labelled.some((other, k) => k > i && other.label === "job")) {
-      return { ...piece, title: true }; // no words that say what to do, and other jobs follow: "Intro to Business"
+      return { ...piece, title: true, reading: reading(piece) }; // no words that say what to do, and other jobs follow: "Intro to Business"
     }
-    return title && labelled.some((other, k) => k > i && other.label === "job" && !HAND_IN.test(plainJob(other.text)) && (startsDoing(plainJob(other.text)) || other.bullet)) ? { ...piece, title: true } : piece;
+    return title && labelled.some((other, k) => k > i && other.label === "job" && !HAND_IN.test(plainJob(other.text)) && (startsDoing(plainJob(other.text)) || other.bullet)) ? { ...piece, title: true, reading: reading(piece) } : piece;
   });
 }
 
@@ -1612,21 +2002,37 @@ function withoutRepeats(steps) {
 
 // Up to three short requirements that can be ticked off by looking: "at least 3 sources; MLA format; graphite only".
 // Anything else is left to the box that shows what the assignment says.
-const CAN_CHECK = /^(?:at least|at most|no more than|exactly|min(?:imum)?|max(?:imum)?|\d|one\b|two\b|three\b|four\b|five\b|six\b|double[- ]spaced|typed|handwritten|no outside|no online)|\bonly$/i;
+const CAN_CHECK = /^(?:show (?:all |your )*work|box(?:ed)? (?:your |all |the )*answers?|(?:all |your )*work shown|two-column|paragraph proofs?|(?:a |one )?counter-?argument|complete sentences|in ink|in pencil|no (?:wikipedia|calculators?)|at least|at most|no more than|exactly|min(?:imum)?|max(?:imum)?|\d|one\b|two\b|three\b|four\b|five\b|six\b|double[- ]spaced|typed|handwritten|no outside|no online)|\bonly$/i;
 
-function checkList(pieces, a) {
+// Requirements that often sit in the middle of a line. Said the same short way each time.
+const ALSO_CHECK = [
+  [/\b(?:show|include) (?:all |your |ur |of )*(?:work|wrk|steps)\b|\b(?:all |your )?work (?:must be |should be |is )?shown\b/i, "your work shown"],
+  [/\bbox(?:ed)? (?:your |all |the |ur |final )*answers?\b/i, "answers boxed"],
+  [/\bcounter-?arguments?\b/i, "a counterargument"],
+  [/\btwo-column proofs?\b/i, "two-column proofs"],
+  [/\bparagraph proofs?\b/i, "a paragraph proof"],
+];
+
+function checkList(pieces, a, steps) {
   const chosen = [];
   const style = /\b(MLA|APA|Chicago)\b/.exec(pieces.filter((piece) => piece.label !== "info").map((piece) => piece.text).join(" "));
   if (style) {
     chosen.push(`${style[1]} format`);
   }
-  for (const piece of pieces.filter((p) => p.label === "detail" && !NOT_ASKED.test(p.text.replace(/^no (?:outside|online)/i, "")))) {
+  for (const piece of pieces.filter((p) => p.label === "detail" && !NOT_ASKED.test(p.text.replace(/^no (?:outside|online|wikipedia|calculators?)\b/i, "")))) {
     for (const clause of clausesOf(piece.text)) {
       const text = tidy(plainJob(clause).replace(/^(?:(?:please )?(?:include|use|cite|have|add|address|show|support it with)|(?:it |they )?(?:must|should) (?:be|have|include|use))\s+/i, "").replace(/\s*\([^)]*\)/g, ""));
       const size = text.split(" ").length;
       if (CAN_CHECK.test(text) && size <= 8 && chosen.length < 3 && !/\b(?:MLA|APA|pts?|points?|credit|late)\b/i.test(text) && !(a.length !== null && lengthIn(text) === a.length)) {
         chosen.push(/^[A-Z][a-z]/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text);
       }
+    }
+  }
+  const all = pieces.map((piece) => piece.text).join(". ");
+  const said = [...chosen, ...steps].join(". ");
+  for (const [pattern, words] of ALSO_CHECK) {
+    if (chosen.length < 4 && pattern.test(all) && !pattern.test(said) && !/\b(?:no need to|do not|don'?t) show\b/i.test(all)) {
+      chosen.push(words);
     }
   }
   return chosen.join("; ");
@@ -1656,8 +2062,13 @@ function onlyPicked(text, [first, second], picked) {
     : text.slice(0, from).replace(/\b(?:(?:either|an?|one|the|your)\s+)+$/i, "") + text.slice(to);
 }
 
-function vagueList(steps, wanted, kind) {
-  return steps === null ? null : { steps, show: Math.min(steps.length, wanted), kind, vague: true };
+// now and choices: the kind of work the app took it for, and the ones to offer instead ("Not quite? Switch to:").
+function vagueList(steps, wanted, kind, rawText, { show = null, as = null } = {}) {
+  if (steps === null) {
+    return null;
+  }
+  const list = { steps, show: Math.min(steps.length, show ?? wanted), kind, vague: true };
+  return isShortAsk(rawText) ? { ...list, ...switchChoices(rawText, as) } : list;
 }
 
 const THE_END = [WORDS.checkFor.split("{")[0], WORDS.checkWork, WORDS.turnIn];
@@ -1688,11 +2099,17 @@ function withPlan(made) {
   return null;
 }
 
+// The line shown with the steps: where they came from, or what would make them better.
+function lineFor(made) {
+  return !made.vague ? MADE_LINE : (made.now ?? "unclear") === "unclear" ? VAGUE_LINE : SHORT_LINE;
+}
+
 // Steps for the pasted assignment.
 //   kind: the kind button the student tapped, or null. count: 3, 5 or 8. pick: the label of the choice they made.
+//   as: the kind of work they switched to for a short ask (short-ask.js), or null.
 // Returns { steps, show } (show: how many to put on screen first), or { choice: [label, label] } when the
 // assignment offers different kinds of work, or null when it finds no job.
-function makeSteps(rawText, { kind = null, count, pick = null } = {}) {
+function makeSteps(rawText, { kind = null, count, pick = null, as = null } = {}) {
   const wanted = normalizeStepCount(count);
   let pieces = piecesOf(rawText);
   const choice = choiceIn(pieces);
@@ -1706,14 +2123,21 @@ function makeSteps(rawText, { kind = null, count, pick = null } = {}) {
       ? pieces.map((piece, i) => (i === choice.cue ? { ...piece, text: onlyPicked(piece.text, choice.options, picked).replace(/\beither\s+/i, ""), chosen: true } : piece))
       : pieces.filter((_, i) => i !== choice.cue && !others.some((option) => option.pieces.includes(i)));
   }
-  const vague = choice === null ? vagueSteps(rawText) : null;
+  const short = choice === null ? shortPlan(rawText, wanted, as) : null;
+  if (short !== null) {
+    return vagueList(short.steps, wanted, kind, rawText, { show: short.show ?? null, as });
+  }
+  let vague = choice === null && !isOwnWords(rawText) ? vagueSteps(rawText) : null; // short asks were read above
+  if (vague !== null && vague[0] === VAGUE_WORDS.unknown[0]) {
+    vague = lastStart(rawText) ?? vague; // the kind of work, when a word names it, before "Find the directions"
+  }
   if (vague !== null) {
-    return vagueList(vague, wanted, kind);
+    return vagueList(vague, wanted, kind, rawText);
   }
   pieces = sorted(pieces);
   const jobs = pieces.filter((piece) => piece.label === "job");
   if (jobs.length === 0) {
-    return vagueList(smallStart(rawText), wanted, kind);
+    return vagueList(lastStart(rawText), wanted, kind, rawText);
   }
 
   const a = detailsOf(pieces);
@@ -1774,7 +2198,7 @@ function makeSteps(rawText, { kind = null, count, pick = null } = {}) {
         continue;
       }
     }
-    if (/^(?:re-?|finish )?read/i.test(text) || (!startsDoing(text) && !/\b(?:workbook|wb|ws|activit|exercise|worksheet|outline|notes?|questions?|review|summary|vocab|project|packet)/i.test(text) && readingIn(text).length > 0 && text.split(" ").length <= 6)) {
+    if (/^(?:(?:re-?|finish )?read|(?:sit with|skim|look over|go through|go over)\b)/i.test(text) && readingIn(text).length > 0 || /^(?:re-?|finish )?read/i.test(text) || (!startsDoing(text) && !/\b(?:workbook|wb|ws|activit|exercise|worksheet|outline|notes?|questions?|review|summary|vocab|project|packet)/i.test(text) && readingIn(text).length > 0 && text.split(" ").length <= 6)) {
       const parts = readingIn(text);
       if (parts.length > 0) {
         const reading = parts.map((what) => say("readPart", { what }, true));
@@ -1847,6 +2271,10 @@ function makeSteps(rawText, { kind = null, count, pick = null } = {}) {
   // Problem lists get the room that is left, shared out. Each gets at least one step.
   const room = Math.max(0, wanted - steps.filter((step) => step.need).length);
   let seen = 0;
+  const inTitle = jobs.find((job) => job.title && job.reading.length > 0);
+  if (inTitle && !steps.some((step) => /^(?:Re-?read|Read)\b/.test(step.text ?? ""))) {
+    steps.unshift(...inTitle.reading.map((what) => say("readPart", { what }, true)));
+  }
   const readFirst = pieces.map((piece) => /\bafter (?:you(?:'ve| have)? )?(?:read|reading|watch|watching|watched)\s+((?:the|this|an?|your)\s+.{3,70}?)(?:,|\.|$)/i.exec(piece.text)).find((match) => match !== null);
   if (readFirst) {
     steps.unshift({ need: true, text: `${/watch/i.test(readFirst[0]) ? "Watch" : "Read"} ${shorten(readFirst[1])}` });
@@ -1870,7 +2298,7 @@ function makeSteps(rawText, { kind = null, count, pick = null } = {}) {
   flat.push(...last);
 
   // What the finished work must have, in the assignment's own words, as one last check.
-  const details = checkList(pieces, a);
+  const details = checkList(pieces, a, flat.map((step) => step.text ?? ""));
   if (details !== "") {
     flat.push(say("checkFor", { details }, true));
   } else if (work !== null) {
@@ -1890,25 +2318,26 @@ function makeSteps(rawText, { kind = null, count, pick = null } = {}) {
   if (planned !== null) {
     return { steps: planned, show: Math.min(planned.length, wanted + EXTRA), kind };
   }
-  const small = choice !== null || made.length > 1 ? null : smallStart(rawText, made[0] ?? null);
+  const small = choice !== null || made.length > 1 ? null : lastStart(rawText, made[0] ?? null);
   if (small !== null) {
-    return vagueList(small, wanted, kind);
+    return vagueList(small, wanted, kind, rawText);
   }
   return made.length === 0 ? null : { steps: made, show: Math.min(made.length, wanted + EXTRA), kind };
 }
 
-return { MAX_MADE_STEPS, makeSteps };
+return { MAX_MADE_STEPS, lineFor, makeSteps };
 })();
 
 // Text in and out, so the Swift side needs no JavaScript objects.
 return {
   make: (request) => {
-    const { text, kind, count, pick } = JSON.parse(request);
-    const made = files["step-maker"].makeSteps(text, { kind, count, pick });
-    const { CHOICE_LINE, MADE_LINE, VAGUE_LINE } = files["step-words"];
+    const { text, kind, count, pick, as } = JSON.parse(request);
+    const { makeSteps, lineFor } = files["step-maker"];
+    const made = makeSteps(text, { kind, count, pick, as });
+    const { CHOICE_LINE } = files["step-words"];
     if (made === null) return "{}";
     if (made.choice) return JSON.stringify({ choice: made.choice, line: CHOICE_LINE });
-    return JSON.stringify({ steps: made.steps, show: made.show, line: made.vague ? VAGUE_LINE : MADE_LINE });
+    return JSON.stringify({ steps: made.steps, show: made.show, line: lineFor(made), choices: made.choices });
   },
 };
 })();

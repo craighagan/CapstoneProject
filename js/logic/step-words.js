@@ -98,16 +98,26 @@ export const DOING_WORDS = [
   [/\b(?:presentation|seminar|debate|demo|discussion|speech|interview|performance|gallery walk|critique)\b/i, "Get ready for the"],
   [/\b(?:scales?|measures?|monologue|routine|playing test)\b/i, "Practice"],
   [/\b(?:study guide|worksheets?|wksht|ws|wb|packet|pkt|workbook|exercises?|activit(?:y|ies)|problems?|proofs?|ixl|khan|delta ?math|quizlet|desmos|edpuzzle|duolingo|skills?|frqs?|mc|modules?|lesson|odds?|evens?|questions?|corrections?|survey|quiz(?:let)?|assessment|set)\b/i, "Do"],
+  [/\b(?:soapstone|graphic organi[sz]er|venn diagram|kwl|cornell notes|t-chart)\b/i, "Fill out the"],
+  [/\b(?:efficiency|ratio|percent (?:error|yield)|slope|mean|median|averages?)\b/i, "Work out the"],
+  [/\b(?:evidence|materials|supplies)\b/i, "Gather"],
+  [/\b(?:workouts?|laps|reps|stretches|warm-?ups?)\b/i, "Do"],
+  [/\b(?:decision matrix|spreadsheet|budget)\b/i, "Make"],
+  [/\b(?:goals?|artist(?:'s)? statement)\b/i, "Write"],
   [/\b(?:passages?|quotes?|quotations?)\b/i, "Mark"],
   [/\b(?:sources?|articles? to use|examples?|images?|pictures?)\b/i, "Find"],
   [/\b(?:poster|model|map|graphs?|tables?|charts?|diagrams?|slides?|slideshow|timeline|dictionary|drawings?|sketch(?:es)?|collage|mask|menu|brochure|flyer|logo|prototype|playlist|cover|scrapbook|storyboard|website|video|podcast|recording)\b/i, "Make"],
   [/\b(?:scales?|measures?|lines|monologue|song|scene|pronunciation|routine|piece)\b/i, "Practice"],
   [/\b(?:chapters?|ch\b|(?:pages?|pgs?|pp?)\.?\s*\d|article|reading|novel|textbook|act\b)(?!.*\b(?:outline|notes|summary)\b)/i, "Read"],
-  [/\b(?:essay|paper|paragraphs?|reflection|response|statement|summary|journal|log|entr(?:y|ies)|annotations?|bibliography|conclusion|introduction|hypothesis|analysis|claim|thesis|outline|draft|script|letter|report|notes?|sentences?|post|proposal|topic|function|method|class|constructor|caption|title|plan|definition|abstract|conclusions?|procedure|purpose|results|discussion)\b/i, "Write"],
+  [/\b(?:essay|paper|paragraphs?|reflection|response|statement|summary|journal|log|entr(?:y|ies)|annotations?|bibliography|conclusion|introduction|hypothesis|analysis|claim|thesis|outline|draft|script|letter|report|notes?|sentences?|post|proposal|topic|function|method|constructor|caption|title|plan|definition|abstract|conclusions?|procedure|purpose|results|discussion)\b/i, "Write"],
+  // "Rectangle class" is code to write. "end of class" is a time.
+  [/^(?!.*\b(?:of|in|this|next|for|after|before|during|by|our|to) class\b).*\bclass\b/i, "Write"],
   [/\b(?:signature|signed|permission|form)\b/i, "Get"],
 ];
 
 // Shown with the steps for a vague ask, so the student knows what would make them better.
+// The kind of work was clear from a few words.
+export const SHORT_LINE = "Starting steps from what you typed. If your teacher gave more details, paste them too for better steps.";
 export const VAGUE_LINE = "There wasn't much to go on. If your teacher gave more details, paste them too for better steps.";
 
 // Steps for asks that say almost nothing (vague-asks.js). Each list starts with something small enough to do without a
@@ -172,6 +182,37 @@ export const VAGUE_WORDS = {
   lab: ["Get your lab notes and data in front of you", "Check what is left to do", "Write what you did, in order", "Put your numbers in a table", "Write what you found, in two sentences"],
   verbs: ["Get the list of verbs or your chart in front of you", "Do one verb while looking at the chart", "Do the next one without looking, then check", "Mark any ending you missed", "Do 3 more"],
   language: ["Get the page or your notes in front of you", "Read it once and mark words you don't know", "Look up only those", "Do the first part", "Say your answers out loud once"],
+};
+
+// The kinds of work a short ask can be (short-ask.js), and the words on the buttons that switch between them.
+export const KIND_CHIPS = {
+  write: "Write", research: "Research", read: "Read", problems: "Problems", study: "Study", make: "Make", fix: "Fix", present: "Present",
+  plan: "Plan", creative: "Story or poem", admin: "Catch up", unclear: "Find directions",
+};
+export const SWITCH_LINE = "Not quite? Switch to:";
+
+// Steps for a kind of work when nothing narrower fits. Same rules as above.
+export const KIND_WORDS = {
+  write: ["Write what it has to say or answer, in your own words", "List 3 things you could say about it", "Circle the one you could say the most about", "Write one paragraph about it. It can be messy", "Write the rest", "Read it once and fix one thing"],
+  dbq: ["Underline what the question asks you to judge", "Read the documents and mark the 2 or 3 you understand best", "Write your main point in one sentence", "Write one paragraph that uses those documents", "Write the rest", "Read it once and fix one thing"],
+  read: ["Get what you are reading and find your place", "Read or watch the first small part", "Say what it was about in one sentence", "Do the same with the next part", "Write down one question you have"],
+  problems: ["Open it and find the easiest one", "Do that one", "Do the next two", "Skip any you are stuck on, and mark them to ask about", "Check one of them a different way"],
+  study: ["List what it covers. Check your notes or ask if you're not sure", "Mark the part you know least", "Look over your notes on that part", "Explain it out loud without looking", "Check what you missed", "Do the same with the next part"],
+  studyTopic: ["Write what you already know about {topic}, without looking", "Check your notes and mark what you missed", "Try one problem or question on it", "Explain it out loud, as if to a friend", "Go over only the parts you missed"],
+  cheatSheet: ["Get your notes, and check what the test covers", "Star the things you forget most", "Write those down first, in your own words and as short as you can", "Add one tiny example next to each", "Cover the sheet and see what you remember", "Add only what you missed"],
+  make: ["Check what it has to show or include", "Sketch it quickly on paper", "List what you need for it", "Make the easiest part first", "Make the rest", "Check it against what was asked"],
+  podcast: ["Write what it is about, in one sentence", "List what happens at the start, the middle and the end", "Record a short test and listen to it", "Record the first part", "Record the rest", "Listen once and fix one thing"],
+  comic: ["Write what happens, in 3 or 4 short lines", "Draw one box for each line", "Sketch stick figures in each box first", "Add the words people say or think", "Go over the lines you want to keep"],
+  fix: ["Say exactly what goes wrong, in one sentence", "Find the first spot where it goes wrong", "Change one thing there", "Try it again and write down what happened", "Still stuck? Show someone what you tried"],
+  corrections: ["Get the test and mark the ones you missed", "Pick one and find where it went wrong", "Look for one like it in your notes", "Do it again without looking at your old work", "Do the next one the same way"],
+  creative: ["Pick one person, place or thing to start from", "Write 5 quick words about it", "Write the part you can see best first. It can be messy", "Write what comes before and after it", "Read it out loud and change one thing"],
+  creativeWords: ["Get the word list and circle 3 words you like", "Think of one person, place or thing those words could fit", "Write one messy sentence with the first word", "Add the other two, then as many as you need", "Read it out loud and change one thing"],
+  venn: ["Draw two circles that overlap, and name them", "Put what is the same in the middle and the rest on each side", "Check it against what was asked"],
+  partner: ["Decide together who does which part"],
+  pickOne: ["Write down two you could pick", "Circle one. Either is fine"],
+  pickTopic: ["Check if there is a list you have to pick from", "List 3 things you like, or that bother you", "Pick the one you could say the most about", "Write one question you have about it"],
+  afterTopic: ["Write your main point about it in one sentence", ...DRAFT],
+  newToIt: ["Look over your notes or the book on it for five minutes", "Write down the one part that confuses you most, to ask about"],
 };
 
 // Everyday jobs (common-jobs.js). Same rules as above: the first step is small, and nothing here does the student's
