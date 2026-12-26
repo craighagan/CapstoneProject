@@ -8,10 +8,11 @@ The memory between sessions for the **website**, and for work that spans both ap
 
 | | State |
 |---|---|
-| `main` | Version `2026-12-25.10`. Tested |
+| `main` | Version `2026-12-25.11`. Tested on the website; compiled and logic-tested on the iPhone |
 | The live website | `2026-12-25.10`, put up by the parent on 2026-12-25. The about page is at `about/` |
 | `testflight` (iPhone releases) | `2026-12-25.10`, without the about page, which is only for the website |
-| Pull request 9, branch `ai-steps-used` | **Open.** Version `2026-12-25.11`. Uses more of an AI's good steps, in both apps. Website tested; **iPhone not compiled**. The parent is trying it |
+| Newest change, `.11` (pull request 9) | Uses more of an AI's good steps, in both apps (`design/rejected-steps-view.md`). Merged 2026-12-26. **Not yet on the live website or in `testflight`, and not tried with a real AI** |
+| The original repository, `GreenDemond/CapstoneProject` | Last updated 2026-12-12. The parent wants everything on `main` sent there by pull request (2026-12-26) |
 | Ben | Has not signed off on anything from December. The parent said he will have Ben try the site on his Chromebook |
 
 If this table and GitHub disagree, GitHub is right: `git fetch`, then look at the branches and open pull requests.
@@ -33,8 +34,9 @@ Everything older (chat, helpers, profile, calendar, coaching moves, voice, on-de
 
 ## Tests, last run 2026-12-26 on this branch
 
-- `npm run lint`: clean. Logic tests: 971 of 971. (Pull request 9 has 973.)
-- Browser tests, desktop size, in Linux Chrome: 544 of 545. The one failure was the test looking at the page while it reloaded, not the app; the test was fixed and then passed 10 times in a row. Pull request 9 alone: 545 of 545 on 2026-12-25.
+- `npm run lint`: clean. Logic tests: 973 of 973.
+- Browser tests, desktop size, in Linux Chrome: 545 of 545.
+- iPhone logic tests, on the parent's Mac: 851 of 851.
 
 ## Not checked
 
@@ -44,7 +46,7 @@ Everything older (chat, helpers, profile, calendar, coaching moves, voice, on-de
 
 ## Known problems
 
-- **An AI's steps are all or nothing.** One line that fails the check and none are used, so the student may see "Made without AI" with AI on. Pull request 9 makes this much rarer. "What the AI said" on the steps screen shows which line failed.
+- **An AI's steps are all or nothing.** One line that fails the check and none are used, so the student may see "Made without AI" with AI on. Version `.11` should make this much rarer; it was checked with made-up replies only. "What the AI said" on the steps screen shows which line failed.
 - **The answer check is partial.** It refuses "Explain that courage is acting despite fear" but not "Explain how heat makes magma rise". The rules sent to the AI are the main control.
 - **The step maker still needs the student's edits.** On assignments nobody tuned for, 36% of lists have nothing missed and nothing wrong. Weak spots: reports on unusual topics, and prompts that are not schoolwork.
 - **"Put it on my calendar" may mislead on the website.** It saves only to this app's calendar, with no reminder. If Ben expects it on his phone, rename it to "Add to Plan".
@@ -61,14 +63,14 @@ Everything older (chat, helpers, profile, calendar, coaching moves, voice, on-de
 4. His comparison of old and new steps on 10 of his own assignments (the pass mark is 7). The parent has the private page for it.
 
 **The parent**
-1. Pull request 9: build the iPhone app, count how many lists say "Made by AI" in both apps, then say whether to merge.
+1. With a real AI on, make steps for five real assignments in each app. Count how many say "Made by AI", and report any step that gives away an answer. Then deploy `.11`.
 2. Confirm the draft T8 rows in `DECISIONS.md`. Run the answer-giving and distress checks before any classmate uses an AI part. Teacher approval and written parent permission come first too.
 3. Whether to turn on Look it up (`LOOKUP_ENABLED` in `js/lookup-config.js`).
 4. `design/deploy.md` shows an old server address. He chose to leave it for now (2026-12-25). Ask him for the current one; don't guess.
 
 ## Next, in order
 
-1. Finish pull request 9 with what the parent finds. If lists say "Made by AI" but look like the built-in ones, improve what is sent to the AI (`STEP_RULES` in `js/logic/step-coach.js`, `stepCoach.rules` in `ios/Shared/content.json`; keep them the same).
+1. Act on what the parent finds with a real AI. A step that gives away an answer comes first. If lists say "Made by AI" but look like the built-in ones, improve what is sent to the AI (`STEP_RULES` in `js/logic/step-coach.js`, `stepCoach.rules` in `ios/Shared/content.json`; keep them the same).
 2. Fix what Ben reports from his Chromebook. Add his assignments to `tests/fixtures/step-maker/open.json` with names taken out, only if he agrees. This repository is public.
 3. **Backlog, the parent decides when: a check for distressing text that needs no AI**, in both apps. Today the "talk to an adult you trust" line shows only when an AI raises it. Settle this before classmates use either app.
 4. Put the coaching memory in Save a copy.
