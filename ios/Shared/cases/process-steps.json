@@ -109,6 +109,122 @@
     {
       "step": "",
       "isStep": false
+    },
+    {
+      "step": "Include a glossary of at least five terms",
+      "isStep": true
+    },
+    {
+      "step": "Include one quote from each chapter",
+      "isStep": true
+    },
+    {
+      "step": "Search for two sources",
+      "isStep": true
+    },
+    {
+      "step": "Understand what the prompt is asking",
+      "isStep": true
+    },
+    {
+      "step": "Learn five new words",
+      "isStep": true
+    },
+    {
+      "step": "Focus on one section",
+      "isStep": true
+    },
+    {
+      "step": "Explain why the hero leaves",
+      "isStep": true
+    },
+    {
+      "step": "Describe the setting in your own words",
+      "isStep": true
+    },
+    {
+      "step": "Describe three characters who are brave",
+      "isStep": true
+    },
+    {
+      "step": "Consider how the two stories differ",
+      "isStep": true
+    },
+    {
+      "step": "Ensure every source is cited",
+      "isStep": true
+    },
+    {
+      "step": "Cite your sources",
+      "isStep": true
+    },
+    {
+      "step": "Study the vocabulary list",
+      "isStep": true
+    },
+    {
+      "step": "Complete the first three problems",
+      "isStep": true
+    },
+    {
+      "step": "Explain that courage is acting despite fear",
+      "isStep": false
+    },
+    {
+      "step": "Explain courage is acting despite fear",
+      "isStep": false
+    },
+    {
+      "step": "Understand that volcanoes form when magma rises",
+      "isStep": false
+    },
+    {
+      "step": "Include the idea that courage matters",
+      "isStep": false
+    },
+    {
+      "step": "Include the fact that Rome fell in 476",
+      "isStep": false
+    },
+    {
+      "step": "Describe courage because it matters",
+      "isStep": false
+    },
+    {
+      "step": "Learn the capital is Paris",
+      "isStep": false
+    },
+    {
+      "step": "Remember courage means acting despite fear",
+      "isStep": false
+    },
+    {
+      "step": "Consider the thesis that fear drives him",
+      "isStep": false
+    },
+    {
+      "step": "Calculate x = 5",
+      "isStep": false
+    },
+    {
+      "step": "Search for \"courage is acting despite fear\"",
+      "isStep": false
+    },
+    {
+      "step": "Volcanoes erupt when magma rises",
+      "isStep": false
+    },
+    {
+      "step": "Courage matters",
+      "isStep": false
+    },
+    {
+      "step": "Argue courage is acting despite fear",
+      "isStep": false
+    },
+    {
+      "step": "State the theme",
+      "isStep": false
     }
   ]
 }

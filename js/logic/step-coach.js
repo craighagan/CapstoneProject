@@ -2,7 +2,7 @@
 // wording, and its checks on the reply (ios/Shared/content.json stepCoach.rules; StepCoach.swift suggest and
 // parse). Pure logic: no screen, no network. design/prompt-comparison.md rows 1 to 12.
 import { cleanGuide } from "./chat.js";
-import { isProcessStep, whyNotStep, looksLikeAnswerContent } from "./chat-steps.js";
+import { isProcessStep, whyNotStep, looksLikeAnswerContent, startsWithDoingWord } from "./chat-steps.js";
 import { KINDS } from "./starter-steps.js";
 import { normalizeClassLabel } from "./class-label.js";
 import { normalizeStepCount } from "./step-count.js";
@@ -92,6 +92,8 @@ export const MAX_SHOWN_REPLY = 3000; // characters of the raw reply shown in "Wh
 // A closing line addressed to the student, and an opening line that only introduces the list.
 const CLOSING_LINE = /^(?:let me know|i hope|hope (?:this|that|it)|good luck|feel free|happy to help)\b/i;
 const INTRO_LINE = /^(?:here(?:'s| is| are)\b|sure\b|okay\b|certainly\b|below\b)/i;
+// "First, read the prompt" is the step "Read the prompt".
+const ORDER_WORD = /^(?:first|second|third|fourth|fifth|next|then|finally|lastly|now|after that)\b[,:]?\s+(?!time\b)/i;
 const DASHES = [" - ", " \u2013 ", " \u2014 ", ": "];
 
 function wordCount(text) {
@@ -110,6 +112,10 @@ function cleanReplyLine(raw) {
       .replace(/^\d{1,2}[.)]\s*/, "")
       .replace(/^step\s*\d{1,2}\s*[:.)\-\u2013\u2014]?\s*/i, "")
       .trim();
+  }
+  const rest = line.replace(ORDER_WORD, "");
+  if (rest !== line && startsWithDoingWord(rest)) {
+    line = rest.charAt(0).toUpperCase() + rest.slice(1);
   }
   let cut = -1;
   let used = "";
@@ -131,7 +137,8 @@ function cleanReplyLine(raw) {
 }
 
 // The lines of a reply as candidate steps, read forgivingly: code fences and thinking text removed, marks taken
-// off, an opening line that only introduces the list and closing remarks at the end dropped. The answer checks
+// off, an opening line that only introduces the list and closing remarks at the end dropped. The iPhone does the same
+// (StepCoach.replyLines); both run ios/Shared/cases/ai-replies.json. The answer checks
 // (isProcessStep) are not relaxed: this only decides which lines are candidates and what a line is.
 export function readReplyLines(content) {
   if (typeof content !== "string") {

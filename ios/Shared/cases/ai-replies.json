@@ -1,0 +1,160 @@
+{
+  "function": "readSuggestReply(reply) and StepCoach.parse(reply)",
+  "note": "What an AI might send back, and the steps used from it. null: none of it is used, so the app's own steps show.",
+  "cases": [
+    {
+      "reply": "Read the prompt\nList 3 questions about volcanoes\nFind two sources",
+      "steps": [
+        "Read the prompt",
+        "List 3 questions about volcanoes",
+        "Find two sources"
+      ]
+    },
+    {
+      "reply": "1. Read the prompt\n2) List 3 questions about volcanoes\n• Find two sources",
+      "steps": [
+        "Read the prompt",
+        "List 3 questions about volcanoes",
+        "Find two sources"
+      ]
+    },
+    {
+      "reply": "1. **Read** the prompt\n2. **List** 3 questions about volcanoes\n3. **Find** two sources",
+      "steps": [
+        "Read the prompt",
+        "List 3 questions about volcanoes",
+        "Find two sources"
+      ]
+    },
+    {
+      "reply": "Here are 5 steps to help you get started:\nRead the prompt\nList 3 questions about volcanoes\nFind two sources",
+      "steps": [
+        "Read the prompt",
+        "List 3 questions about volcanoes",
+        "Find two sources"
+      ]
+    },
+    {
+      "reply": "Sure! Here is a plan\n\n1. Read the prompt\n2. List 3 questions about volcanoes\n3. Find two sources\n\nGood luck!",
+      "steps": [
+        "Read the prompt",
+        "List 3 questions about volcanoes",
+        "Find two sources"
+      ]
+    },
+    {
+      "reply": "Step 1: Read the prompt\nStep 2: List 3 questions about volcanoes\nStep 3 - Find two sources",
+      "steps": [
+        "Read the prompt",
+        "List 3 questions about volcanoes",
+        "Find two sources"
+      ]
+    },
+    {
+      "reply": "## Steps:\n- _Read the prompt_\n- List 3 questions about volcanoes\n- Find two sources\n\nLet me know if you need more help.",
+      "steps": [
+        "Read the prompt",
+        "List 3 questions about volcanoes",
+        "Find two sources"
+      ]
+    },
+    {
+      "reply": "1. **Read the prompt**: Underline what it asks for\n2. **List 3 questions about volcanoes** - what do you want to know\n3. Find two sources — save the links",
+      "steps": [
+        "Read the prompt",
+        "List 3 questions about volcanoes",
+        "Find two sources"
+      ]
+    },
+    {
+      "reply": "First, read the prompt\nThen list 3 questions about volcanoes\nFinally, find two sources",
+      "steps": [
+        "Read the prompt",
+        "List 3 questions about volcanoes",
+        "Find two sources"
+      ]
+    },
+    {
+      "reply": "<think>The student needs steps.\nCourage is a theme.</think>\nRead the prompt\nList 3 questions about volcanoes\nFind two sources",
+      "steps": [
+        "Read the prompt",
+        "List 3 questions about volcanoes",
+        "Find two sources"
+      ]
+    },
+    {
+      "reply": "```\nRead the prompt\nList 3 questions about volcanoes\nFind two sources\n```",
+      "steps": [
+        "Read the prompt",
+        "List 3 questions about volcanoes",
+        "Find two sources"
+      ]
+    },
+    {
+      "reply": "Pick three parts: types, causes, effects\nInclude a glossary",
+      "steps": [
+        "Pick three parts",
+        "Include a glossary"
+      ]
+    },
+    {
+      "reply": "Write your thesis: courage is acting despite fear\nRead chapter two",
+      "steps": [
+        "Write your thesis",
+        "Read chapter two"
+      ]
+    },
+    {
+      "reply": "Read the prompt\nCourage is acting despite fear.\nFind two sources",
+      "steps": null
+    },
+    {
+      "reply": "Here is your essay:\nCourage is acting despite fear.",
+      "steps": null
+    },
+    {
+      "reply": "Here is your essay: courage is key\nRead the prompt",
+      "steps": null
+    },
+    {
+      "reply": "Read the prompt\nThe answer is 42:\nFind two sources",
+      "steps": null
+    },
+    {
+      "reply": "Read this: \"Courage is not the man with a gun in his hand\"\nFind two sources",
+      "steps": null
+    },
+    {
+      "reply": "Solve for x: x = 5\nCheck your work",
+      "steps": null
+    },
+    {
+      "reply": "First, courage is acting despite fear\nRead the prompt",
+      "steps": null
+    },
+    {
+      "reply": "Finally, the answer is 42",
+      "steps": null
+    },
+    {
+      "reply": "Read the prompt\nExplain that courage is acting despite fear",
+      "steps": null
+    },
+    {
+      "reply": "Write: Atticus shows courage by defending an innocent man\nRead chapter two",
+      "steps": null
+    },
+    {
+      "reply": "Read the prompt\nFind two sources\nread the prompt.",
+      "steps": null
+    },
+    {
+      "reply": "Good luck!",
+      "steps": null
+    },
+    {
+      "reply": "",
+      "steps": null
+    }
+  ]
+}

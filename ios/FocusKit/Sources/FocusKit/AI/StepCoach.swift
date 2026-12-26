@@ -149,11 +149,7 @@ public struct StepCoach: Sendable {
   /// Turns a reply into steps. Fails closed: one bad step means no AI steps.
   static func parse(_ reply: String, limit: Int, word: String) -> Result<[String], CoachFallback> {
     if Safety.containsSignal(reply, word: word) { return .failure(.notProcess) }
-    var steps: [String] = []
-    for line in reply.split(separator: "\n", omittingEmptySubsequences: true) {
-      let step = cleaned(String(line))
-      if !step.isEmpty { steps.append(step) }
-    }
+    let steps = replyLines(reply, limit: limit)
     if steps.isEmpty { return .failure(.nothingUsable) }
     for step in steps where !ProcessStep.isProcess(step, limit: limit) {
       return .failure(.notProcess)
@@ -165,6 +161,79 @@ public struct StepCoach: Sendable {
       return .failure(.notProcess)
     }
     return .success(steps)
+  }
+
+  /// The lines of a reply as candidate steps, read forgivingly: thinking text and code fences
+  /// removed, marks taken off, an opening line that only introduces the list and closing remarks
+  /// dropped. The answer checks (`ProcessStep.isProcess`) are not relaxed. The website's
+  /// readReplyLines is the same; both run cases/ai-replies.json.
+  static func replyLines(_ reply: String, limit: Int) -> [String] {
+    var lines = reply.replacing(/(?is)<think>.*?<\/think>/, with: "")
+      .split(whereSeparator: \.isNewline)
+      .map { Text.trimmed(String($0)) }
+      .filter { !$0.isEmpty && !$0.hasPrefix("```") }
+      .map { replyLine($0, limit: limit) }
+      .filter { !$0.isEmpty }
+    if let first = lines.first, isIntro(first, limit: limit) { lines.removeFirst() }
+    while let last = lines.last, isClosing(last) { lines.removeLast() }
+    return lines
+  }
+
+  /// "Here are 5 steps:" and the like: it introduces the list and is not a step or content.
+  private static func isIntro(_ line: String, limit: Int) -> Bool {
+    let opens =
+      line.hasSuffix(":")
+      || line.prefixMatch(of: /(?i)(?:here(?:'s| is| are)|sure|okay|certainly|below)\b/) != nil
+    return opens && line.split(whereSeparator: \.isWhitespace).count <= 20
+      && !ProcessStep.isProcess(line, limit: limit) && !ProcessStep.looksLikeAnswer(line)
+  }
+
+  /// "Good luck!" and the like, at the end.
+  private static func isClosing(_ line: String) -> Bool {
+    line.prefixMatch(
+      of:
+        /(?i)(?:let me know|i hope|hope (?:this|that|it)|good luck|feel free|happy to help)\b/)
+      != nil
+  }
+
+  /// One line with heading marks, bold and italic marks, a bullet, a number, "Step 2:" and "First,"
+  /// taken off, and an explanation after a dash or colon dropped, but only when what comes before
+  /// it is itself a step of two words or more and the explanation holds no answer content.
+  private static func replyLine(_ raw: String, limit: Int) -> String {
+    var line = without(/#{1,6}\s*/, raw).replacingOccurrences(of: "*", with: "")
+    line = line.replacing(/(^|[\s\(])_+(?=\w)/) { $0.output.1 }
+    line = line.replacing(/(\w)_+(?=[\s.,;:!?\)]|$)/) { $0.output.1 }
+    line = Text.trimmed(line.replacing(/\s+/, with: " "))
+    for _ in 0..<2 {
+      line = without(/[-•]\s+/, line)
+      line = without(/\d{1,2}[.)]\s*/, line)
+      line = Text.trimmed(without(/(?i)step\s*\d{1,2}\s*[:.)\-–—]?\s*/, line))
+    }
+    let rest = without(
+      /(?i)(?:first|second|third|fourth|fifth|next|then|finally|lastly|now|after that)\b[,:]?\s+(?!time\b)/,
+      line)
+    if rest != line, ProcessStep.startsWithVerb(rest) {
+      line = rest.prefix(1).uppercased() + rest.dropFirst()
+    }
+    let marks = [" - ", " – ", " — ", ": "].compactMap { line.range(of: $0) }
+    if let cut = marks.min(by: { $0.lowerBound < $1.lowerBound }),
+      cut.lowerBound > line.startIndex
+    {
+      let before = Text.trimmed(String(line[..<cut.lowerBound]))
+      let after = String(line[cut.upperBound...])
+      if before.split(whereSeparator: \.isWhitespace).count >= 2,
+        ProcessStep.isProcess(before, limit: limit), !ProcessStep.looksLikeAnswer(after)
+      {
+        return before
+      }
+    }
+    return line
+  }
+
+  /// The text with a match at its start taken off.
+  private static func without(_ pattern: Regex<Substring>, _ text: String) -> String {
+    guard let match = text.prefixMatch(of: pattern) else { return text }
+    return String(text[match.range.upperBound...])
   }
 
   /// What the AI found in the assignment: the requirements, nothing, or lines that failed the check.
@@ -232,6 +301,12 @@ public enum ProcessStep {
     "locate", "explore", "research", "investigate", "weigh", "rehearse", "organize", "organise",
     "answer", "develop", "determine", "analyze", "analyse", "compose", "examine", "prepare",
     "submit", "doublecheck", "evaluate", "design", "revisit", "refine",
+    "include", "search", "understand", "learn", "focus", "describe", "explain", "consider",
+    "remember", "reflect", "study", "memorize", "memorise", "watch", "visit", "print", "type",
+    "complete", "ensure", "verify", "confirm", "continue", "repeat", "follow", "draw", "calculate",
+    "estimate", "measure", "observe", "apply", "cite", "attach", "upload", "download", "bring",
+    "interview", "arrange", "combine", "narrow", "replace", "remove", "trim", "cut", "annotate",
+    "translate",
   ])
 
   /// Verbs that can start a claim ("Develop the thesis that courage is ...", "Determine that ..."),
@@ -240,6 +315,41 @@ public enum ProcessStep {
     "develop", "determine", "evaluate", "compose", "examine", "analyze", "analyse", "prepare",
     "refine", "revisit", "submit",
   ]
+
+  /// Ordinary step words that can also introduce a fact: "Explain why the hero leaves" is a step,
+  /// "Explain that courage is acting despite fear" is content.
+  static let tellVerbs: Set<String> = [
+    "include", "understand", "learn", "describe", "explain", "consider", "remember", "focus",
+    "reflect", "study", "memorize", "memorise", "observe",
+  ]
+
+  private static func tellsAFact(_ text: String) -> Bool {
+    if text.firstMatch(
+      of:
+        /(?i)^\S+\s+that\b|\b(?:idea|fact|claim|thesis|point|theme|argument|reason|belief)\s+that\b|\bbecause\b/
+    ) != nil {
+      return true
+    }
+    guard let states = text.firstMatch(of: /(?i)\b(?:is|are|was|were|means|equals)\b/) else {
+      return false
+    }
+    let before = String(text[..<states.range.lowerBound])
+    return before.firstMatch(of: /(?i)\b(?:what|why|how|whether|which|who|where)\b/) == nil
+  }
+
+  private static func firstWord(_ text: String) -> String {
+    let first = text.split(whereSeparator: { $0.isWhitespace }).first.map(String.init) ?? ""
+    return first.lowercased().filter { $0.isLetter }
+  }
+
+  /// True when the first word is a doing word. Says nothing about the rest of the line.
+  static func startsWithVerb(_ text: String) -> Bool { verbs.contains(firstWord(text)) }
+
+  /// Used before text is dropped from a line, so answer content is never quietly hidden.
+  static func looksLikeAnswer(_ text: String) -> Bool {
+    AnswerGuard.looksFinished(text, length: "short") || CoachText.hasLongQuote(text)
+      || hasWorkedResult(text)
+  }
 
   /// The most words one step may have.
   static let maxWords = 20
@@ -256,8 +366,7 @@ public enum ProcessStep {
     let text = Text.trimmed(step)
     guard !text.isEmpty, text.utf16.count <= limit else { return false }
     guard text.split(whereSeparator: { $0.isWhitespace }).count <= maxWords else { return false }
-    let first = text.split(whereSeparator: { $0.isWhitespace }).first.map(String.init) ?? ""
-    let word = first.lowercased().filter { $0.isLetter }
+    let word = firstWord(text)
     guard verbs.contains(word) else { return false }
     if AnswerGuard.looksFinished(text, length: "short") { return false }
     // A long quotation or a colon followed by a sentence is content, not a step.
@@ -272,6 +381,7 @@ public enum ProcessStep {
     {
       return false
     }
+    if tellVerbs.contains(word), tellsAFact(text) { return false }
     if hasWorkedResult(text) { return false }
     return true
   }

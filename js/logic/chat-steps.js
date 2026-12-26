@@ -32,6 +32,12 @@ const VERBS = new Set([
   "locate", "explore", "research", "investigate", "weigh", "rehearse", "organize", "organise",
   "answer", "develop", "determine", "analyze", "analyse", "compose", "examine", "prepare",
   "submit", "doublecheck", "evaluate", "design", "revisit", "refine",
+  "include", "search", "understand", "learn", "focus", "describe", "explain", "consider",
+  "remember", "reflect", "study", "memorize", "memorise", "watch", "visit", "print", "type",
+  "complete", "ensure", "verify", "confirm", "continue", "repeat", "follow", "draw", "calculate",
+  "estimate", "measure", "observe", "apply", "cite", "attach", "upload", "download", "bring",
+  "interview", "arrange", "combine", "narrow", "replace", "remove", "trim", "cut", "annotate",
+  "translate",
 ]);
 
 // Verbs that can start a claim ("Develop the thesis that courage is ..."), so a step starting with one may not say
@@ -39,6 +45,22 @@ const VERBS = new Set([
 const CLAIM_VERBS = new Set([
   "develop", "determine", "evaluate", "compose", "examine", "analyze", "analyse", "prepare", "refine", "revisit", "submit",
 ]);
+
+// Ordinary step words that can also introduce a fact: "Explain why the hero leaves" is a step, "Explain that courage is
+// acting despite fear" is content. The iPhone's ProcessStep.tellVerbs is the same.
+const TELL_VERBS = new Set([
+  "include", "understand", "learn", "describe", "explain", "consider", "remember", "focus",
+  "reflect", "study", "memorize", "memorise", "observe",
+]);
+const TELLS = /^\S+\s+that\b|\b(?:idea|fact|claim|thesis|point|theme|argument|reason|belief)\s+that\b|\bbecause\b/i;
+const STATES = /\b(?:is|are|was|were|means|equals)\b/i;
+const ASKS = /\b(?:what|why|how|whether|which|who|where)\b/i;
+
+function tellsAFact(text) {
+  if (TELLS.test(text)) return true;
+  const at = text.search(STATES);
+  return at !== -1 && !ASKS.test(text.slice(0, at));
+}
 
 // Wording that looks like finished work rather than a step.
 const FINISHED_PHRASES = [
@@ -70,7 +92,13 @@ export function whyNotStep(step, limit = MAX_OFFERED_LENGTH) {
   // Any colon other than the one in a time such as 3:30, and any quoted words, are content: "Compose: courage is bravery".
   if (text.replace(TIME_COLON, "").includes(":") || ANY_QUOTE.test(text)) return "finished";
   if (CLAIM_VERBS.has(first) && /\bthat\b/i.test(text)) return "finished";
+  if (TELL_VERBS.has(first) && tellsAFact(text)) return "finished";
   return WORKED_RESULT.test(text) ? "finished" : null;
+}
+
+// True when the first word is a doing word. Says nothing about the rest of the line.
+export function startsWithDoingWord(text) {
+  return VERBS.has((text.trim().split(/\s+/)[0] ?? "").toLowerCase().replace(/[^a-z\u00e0-\u00ff]/g, ""));
 }
 
 // True for a short line that starts with a doing word and holds no answer content.

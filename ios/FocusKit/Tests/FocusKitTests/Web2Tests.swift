@@ -70,6 +70,16 @@ import Testing
     }
   }
 
+  @Test("cases/ai-replies.json") func sameRepliesUsedAsOnTheWebsite() throws {
+    let word = try loadContent().safety.word
+    try CaseFile.run("ai-replies") { index, one in
+      let reply = try #require(one["reply"] as? String)
+      var used: [String]?
+      if case .success(let steps) = StepCoach.parse(reply, limit: 200, word: word) { used = steps }
+      expectCase(used, one["steps"] as? [String], file: "ai-replies", index: index)
+    }
+  }
+
   @Test func hyphenatedSizesCountAsANumberAndAUnit() {
     #expect(Heuristics.findRequirements("Write a 3-page essay.") == ["Write a 3-page essay."])
     #expect(
