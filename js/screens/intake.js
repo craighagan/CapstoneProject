@@ -49,6 +49,7 @@ function renderIntake() {
   const index = intakeView;
   const question = QUESTIONS[index];
   intakeBody.append(el("h3", question.text, { tabindex: "-1" }));
+  intakeBody.append(el("p", `Question ${index + 1} of ${QUESTIONS.length}`, { class: "hint" }));
   const choices = el("div", undefined, { class: "kind-buttons" });
   for (const option of question.options) {
     choices.append(
@@ -61,7 +62,6 @@ function renderIntake() {
   } else if (index > 0) {
     intakeBody.append(button("Back", () => showIntakeView(index - 1)));
   }
-  intakeBody.append(button("Back to home", closeIntake, "quiet"));
 }
 
 function showIntakeView(view) {

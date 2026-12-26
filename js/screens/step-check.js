@@ -3,8 +3,11 @@
 import { checkSteps, CHECK_BASIS, CHECK_ALL_COVERED, CHECK_QUESTION } from "../logic/step-check.js";
 import { el } from "../ui/dom.js";
 
-// Fills holder with the result, or leaves it empty when there is nothing to check.
-export function fillCheck(holder, lines, steps) {
+export const ADD_AS_STEP = "Add as a step";
+
+// Fills holder with the result, or leaves it empty when there is nothing to check. onAdd(line): the student chose to
+// add that line to their steps.
+export function fillCheck(holder, lines, steps, onAdd) {
   holder.replaceChildren();
   const result = checkSteps(lines, steps);
   if (result === null) {
@@ -16,7 +19,10 @@ export function fillCheck(holder, lines, steps) {
     const list = el("ul", undefined, { class: "check-list" });
     for (const line of result.open) {
       const item = el("li");
-      item.append(el("span", `The assignment says "${line}"`), el("br"), el("strong", CHECK_QUESTION));
+      item.append(el("span", `The assignment says "${line}"`), el("br"), el("strong", CHECK_QUESTION), " ");
+      const add = el("button", ADD_AS_STEP, { type: "button", class: "small", "aria-label": `${ADD_AS_STEP}: ${line}` });
+      add.addEventListener("click", () => onAdd(line));
+      item.append(add);
       list.append(item);
     }
     holder.append(list);

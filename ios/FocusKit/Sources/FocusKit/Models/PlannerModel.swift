@@ -134,15 +134,19 @@ public final class PlannerModel {
   /// True once the student has picked a kind in this run (a chip or Use this). Memory only: after
   /// a relaunch with the kind still "Something else", the suggestion may show again.
   public private(set) var kindPicked = false
-  @ObservationIgnored private var heuristicCache: (text: String, kind: String?, lines: [String])?
+  @ObservationIgnored private var heuristicCache:
+    (text: String, kind: String?, lines: [String], core: String?)?
 
-  private func heuristics() -> (kind: String?, lines: [String]) {
+  private func heuristics() -> (kind: String?, lines: [String], core: String?) {
     let text = PastedText.clean(draft.text)
-    if let cached = heuristicCache, cached.text == text { return (cached.kind, cached.lines) }
+    if let cached = heuristicCache, cached.text == text {
+      return (cached.kind, cached.lines, cached.core)
+    }
     let kind = Heuristics.suggestKind(text)
     let lines = Heuristics.findRequirements(text)
-    heuristicCache = (text, kind, lines)
-    return (kind, lines)
+    let core = Heuristics.coreTask(text)
+    heuristicCache = (text, kind, lines, core)
+    return (kind, lines, core)
   }
 
   /// The kind the pasted text clearly points at, only while the kind is still "Something else", the
@@ -168,6 +172,47 @@ public final class PlannerModel {
   /// Lines from the pasted text that say what the finished work must have, copied exactly. At most
   /// six. Empty when there are none. Not saved.
   public var requirementLines: [String] { heuristics().lines }
+
+  /// "The main thing": the first sentence when it starts with a task word, copied exactly, and only
+  /// when it is not already one of the requirement lines.
+  public var coreTaskLine: String? {
+    let found = heuristics()
+    guard let core = found.core, !found.lines.contains(core) else { return nil }
+    return core
+  }
+
+  @ObservationIgnored private var dueCache: (text: String, today: Date, found: [DueDates.Due])?
+
+  /// What the assignment says is due, for Apple's event sheet. Worked out again when the text or
+  /// the day changes. Not saved.
+  public var dueDates: [DueDates.Due] {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = .current
+    let text = PastedText.clean(draft.text)
+    let today = calendar.startOfDay(for: clock.now)
+    if let cached = dueCache, cached.text == text, cached.today == today { return cached.found }
+    let found = DueDates.find(text, now: clock.now, calendar: calendar)
+    dueCache = (text, today, found)
+    return found
+  }
+
+  /// True when the draft already has this line as a step (as it would be added). Worked out from
+  /// the draft each time, so deleting or replacing the step shows "Add as a step" again.
+  public func isAdded(_ line: String) -> Bool {
+    let wanted = Text.cut(Text.trimmed(line), to: content.limits.stepLength)
+    return !wanted.isEmpty && draft.steps.contains { Text.trimmed($0.text) == wanted }
+  }
+
+  /// "Add as a step": the student chose this line, so it is appended as a step, cut to the step
+  /// length. Only in the editor; a second tap on the same line does nothing.
+  @discardableResult
+  public func addRequirementAsStep(_ line: String) -> Bool {
+    let text = Text.trimmed(line)
+    guard draft.stage == .editor, !text.isEmpty, !isAdded(text),
+      addStep(Text.cut(text, to: content.limits.stepLength)) != nil
+    else { return false }
+    return true
+  }
 
   public func setStepCount(_ count: Int) {
     guard Self.stepCounts.contains(count) else { return }
@@ -550,10 +595,17 @@ public final class PlannerModel {
   /// The gentle nudge: the step has " and " in it, or is long. Not shown again after No.
   public func looksLikeTwo(_ id: Int) -> Bool {
     guard let step = draft.steps.first(where: { $0.id == id }),
-      !draft.nudgeDismissed.contains(id)
+      !draft.nudgeDismissed.contains(id),
+      // The app's own starter steps are never flagged, only what the student writes or edits.
+      !ownStepTexts.contains(Text.trimmed(step.text))
     else { return false }
     return Self.splitParts(Text.trimmed(step.text)) != nil
       && (Self.andRange(in: step.text) != nil || step.text.count > 90)
+  }
+
+  /// The exact words of the app's own steps: every kind's starter steps and the two-minute step.
+  private var ownStepTexts: Set<String> {
+    Set(content.kinds.flatMap(\.starterSteps).map { Text.trimmed($0) } + [content.twoMinuteStep])
   }
 
   /// The AI's question for this step in place of the fixed nudge line, while the text is unchanged.

@@ -107,7 +107,7 @@ public enum Words {
   public static let reflectionDone = "Done"
   public static let reflectionClose = "Close"
   public static let reflectionThinking = "Thinking about what you said"
-  public static let reflectionFixed = "Noted. Same two questions next week."
+  public static let reflectionFixed = "Noted. Same questions next week."
   public static let timerLearned = "suggested"
   public static let meRowDid = "What I did"
   public static let didLast30 = "This past month"

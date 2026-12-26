@@ -7,7 +7,7 @@ import {
 const NOW = "2026-12-03T10:00:00.000Z";
 
 test("the fixed reply is the iPhone's fallback line", () => {
-  assert.equal(REFLECT_FIXED_REPLY, "Noted. Same two questions next week.");
+  assert.equal(REFLECT_FIXED_REPLY, "Noted. Same questions next week.");
 });
 
 test("each answer with words becomes one line, newest first", () => {

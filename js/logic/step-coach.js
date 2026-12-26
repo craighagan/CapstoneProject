@@ -20,6 +20,7 @@ export const STEP_RULES = [
 
 export const EXTRA_STEPS = 3; // the count the student picks is a guide: up to this many more are kept
 export const STEP_LENGTH = 200;
+export const REPEATS_LINE = "The AI's suggestions repeated themselves, so I left them out.";
 export const NOT_PROCESS_LINE = "The AI's suggestions weren't steps you can do, so I left them out.";
 
 // The words for the kind ("Problem set"), not its id ("problem-set").
@@ -153,6 +154,16 @@ export function readReplyLines(content) {
   return lines;
 }
 
+// The place of the first line that says the same as an earlier one (ignoring case and punctuation), or -1. A reply that
+// repeats itself is a loop, not a plan, so none of it is used (as on the iPhone).
+function repeatedLine(lines) {
+  const seen = new Set();
+  return lines.findIndex((line) => {
+    const key = line.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    return seen.size === seen.add(key).size;
+  });
+}
+
 // A calm, factual reason the first failing line is not a step, or null when every line passes. Quotes at most
 // WHY_WORDS characters of the line.
 export function explainRejection(content) {
@@ -169,7 +180,8 @@ export function explainRejection(content) {
     }
     return why === "tooLong" ? `Line ${n} was longer than a step should be.` : `Line ${n} looked like finished work.`;
   }
-  return null;
+  const again = repeatedLine(lines);
+  return again === -1 ? null : `Line ${again + 1} said the same thing as an earlier line.`;
 }
 
 // The raw reply as it is shown in "What the AI said": plain text, cut to MAX_SHOWN_REPLY characters.
@@ -179,7 +191,7 @@ export function shownReply(content) {
 }
 
 // Turns the reply into { trustedAdult: true }, { steps } (each one passed the process-step check, at most
-// count + 3), or { fallback: "nothing" | "notProcess" | "repeatsNote" }. One bad step means no AI steps (fails closed).
+// count + 3), or { fallback: "nothing" | "notProcess" | "repeats" | "repeatsNote" }. One bad step means no AI steps (fails closed).
 export function readSuggestReply(content, count, aboutMe = null) {
   if (containsSignal(content)) {
     return { trustedAdult: true };
@@ -190,6 +202,9 @@ export function readSuggestReply(content, count, aboutMe = null) {
   }
   if (!steps.every((step) => isProcessStep(step, STEP_LENGTH))) {
     return { fallback: "notProcess" };
+  }
+  if (repeatedLine(steps) !== -1) {
+    return { fallback: "repeats" };
   }
   if (steps.some((step) => aboutProblemInReply(step, aboutMe))) {
     return { fallback: "repeatsNote" }; // a step repeated the student's own note: fails closed like the check above

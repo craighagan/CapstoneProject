@@ -6,7 +6,7 @@ import { openScreen } from "./helpers/nav.js";
 // The weekly look-back with the goal and an AI reply (design/reflection-ai-reply.md). A stand-in AI answers.
 const STORE = "focusapp.v1";
 const GOOD = "You said talking it through helped. Would you like to try that again next week?";
-const FIXED = "Noted. Same two questions next week.";
+const FIXED = "Noted. Same questions next week.";
 
 async function setGoals(page, goals) {
   await page.evaluate(([key, g]) => {

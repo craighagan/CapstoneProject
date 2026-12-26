@@ -56,7 +56,7 @@ export function suggestKind(rawText) {
 const CUE =
   /\b(?:must|should|needs? to|required|requirements?|include|includes|including|at least|at most|no more than|minimum|maximum|cite|citations?|sources?|due|show your work|double[- ]spaced|single[- ]spaced|MLA|APA)\b/i;
 const NUMBER_AND_UNIT =
-  /\b\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:paragraphs?|pages?|words?|sources?|problems?|questions?|sentences?|slides?|minutes?|examples?|quotes?|references?)\b/i;
+  /\b\d+(?:\s*(?:-|–|to)\s*\d+)?[\s-]*(?:paragraphs?|pages?|words?|sources?|problems?|questions?|sentences?|slides?|minutes?|examples?|quotes?|references?)\b/i;
 const LIST_MARKER = /^\s*(?:\d+[.)]|[-*•])\s+(.+?)\s*$/;
 
 // Cuts a line into sentences at ". " "! " "? " when a capital letter, digit, quote or bracket follows.
@@ -75,15 +75,51 @@ function sentencesOf(line) {
   return parts;
 }
 
+// "The main thing": the first sentence of the text when it starts with a task word, copied exactly, or null. Null too
+// when it is the whole assignment (it would only repeat what was typed), a rule ("Do not ..."), or cut at an
+// abbreviation ("Read ch."). The iPhone's Heuristics.coreTask is the same; both run ios/Shared/cases/assignment-lines.json.
+const TASK_WORDS = new Set([
+  "write", "read", "create", "make", "solve", "complete", "answer", "study", "prepare", "design",
+  "build", "research", "analyze", "analyse", "compose", "draw", "finish", "review", "summarize",
+  "summarise", "describe", "explain", "compare", "list", "find", "choose", "do", "present",
+  "interview", "practice", "memorize", "memorise", "watch", "calculate", "label", "plan",
+  "outline", "identify", "define", "discuss", "revise", "edit", "translate", "annotate", "graph",
+]);
+const ABBREVIATIONS = new Set([
+  "ch", "pg", "pp", "p", "vs", "mr", "mrs", "ms", "dr", "st", "no", "etc", "ex", "fig", "vol",
+  "eg", "ie", "inc", "approx", "ave", "jr", "sr",
+]);
+
+export function coreTask(rawText) {
+  const text = textOf(rawText).trim();
+  const firstLine = text.split(/\r?\n/)[0].trim();
+  const first = sentencesOf(firstLine)[0].trim();
+  if (first === "" || first.length > MAX_LINE || first === text) {
+    return null;
+  }
+  const words = first.split(/\s+/);
+  const word = words[0].toLowerCase().replace(/[^a-z]/g, "");
+  if (!TASK_WORDS.has(word) || (word === "do" && words[1]?.toLowerCase().startsWith("not"))) {
+    return null;
+  }
+  const last = words.at(-1).toLowerCase().replace(/^\.+|\.+$/g, "");
+  if (first.endsWith(".") && (ABBREVIATIONS.has(last) || last.includes("."))) {
+    return null;
+  }
+  return first;
+}
+
 // Up to six lines that say what the finished work must have or do, copied exactly from the text.
+// The student's own one-line note ("i need to build an app") is not an assignment asking for something.
 export function findRequirements(rawText) {
   const found = [];
+  const whole = textOf(rawText).trim();
   for (const rawLine of textOf(rawText).split(/\r?\n/)) {
     const marker = LIST_MARKER.exec(rawLine);
     const line = marker ? marker[1] : rawLine.trim();
     for (const sentence of sentencesOf(line)) {
       const piece = sentence.trim();
-      if (piece === "" || piece.length > MAX_LINE || found.includes(piece)) {
+      if (piece === "" || piece.length > MAX_LINE || found.includes(piece) || (piece === whole && /^i\b/i.test(piece))) {
         continue;
       }
       if (CUE.test(piece) || NUMBER_AND_UNIT.test(piece)) {
@@ -128,4 +164,68 @@ export function chunkQuestionSteps(rawText, stepCount = DEFAULT_CHUNKS) {
     steps.push(from === to ? `Do ${singular} ${from}` : `Do ${singular}s ${from} to ${to}`);
   }
   return steps;
+}
+
+// --------------------------------------------------------------- due dates in the pasted text
+
+const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const DAY_NAME = "(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)";
+const MONTH_NAME = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+const DUE = "\\bdue(?:\\s+date)?:?\\s+(?:is\\s+)?(?:on\\s+|by\\s+|before\\s+)?";
+const DUE_DATE = new RegExp(`${DUE}(?:${DAY_NAME}\\.?,?\\s+)?(?:(\\d{1,2})\\/(\\d{1,2})(?:\\/(\\d{4}|\\d{2}))?(?!\\d)|${MONTH_NAME}\\.?\\s+(\\d{1,2})(?!\\d))`, "i");
+const DUE_DAY = new RegExp(`${DUE}${DAY_NAME}\\b`, "i");
+// A comma ends a part, except the one in "Monday, December 14".
+const PART_END = new RegExp(`\\s*;\\s*|,(?!\\s*(?:\\d|${MONTH_NAME.replace("(", "(?:")}\\b))\\s*|\\s+and\\s+(?=[A-Za-z ]{0,30}\\bdue\\b)`, "i");
+const MONTH_DOT = new RegExp(`\\b${MONTH_NAME}\\.(?=\\s*\\d)`, "gi"); // "Dec. 18" is not the end of a sentence
+const MAX_DUE_TITLE = 80;
+
+function dayText(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+// The day, or "" when there is no such day (2/30).
+function realDay(year, month, day) {
+  const date = new Date(year, month - 1, day);
+  return date.getMonth() === month - 1 && date.getDate() === day ? dayText(date) : "";
+}
+
+function dueDay(part, now) {
+  const dated = DUE_DATE.exec(part);
+  if (dated) {
+    const month = dated[2] ? Number(dated[2]) : MONTHS.indexOf(dated[5].toLowerCase().slice(0, 3)) + 1;
+    const day = Number(dated[2] ? dated[3] : dated[6]);
+    const written = dated[4] ? Number(dated[4]) + (dated[4].length === 2 ? 2000 : 0) : null;
+    const found = realDay(written ?? now.getFullYear(), month, day);
+    // With no year written, a day more than a month ago means next year ("due 1/8" in December).
+    const monthAgo = dayText(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30));
+    return found !== "" && written === null && found < monthAgo ? realDay(now.getFullYear() + 1, month, day) : found;
+  }
+  const named = DUE_DAY.exec(part);
+  if (!named) {
+    return "";
+  }
+  const ahead = ((WEEKDAYS.indexOf(named[1].toLowerCase().slice(0, 3)) - now.getDay() + 6) % 7) + 1; // 1 to 7 days on
+  return dayText(new Date(now.getFullYear(), now.getMonth(), now.getDate() + ahead));
+}
+
+// Up to three things the text says are due, each { title, day }: the student's own words for it and the day they point
+// to. Nothing when no day can be told ("due next week", "due to the war"). It only fills in the calendar form; the
+// student sees the date, can change it, and saves it (design/suggestions-batch.md).
+export function findDueDates(rawText, now = new Date()) {
+  const found = [];
+  for (const rawLine of textOf(rawText).replace(MONTH_DOT, "$1").split(/\r?\n/)) {
+    const marker = LIST_MARKER.exec(rawLine);
+    for (const sentence of sentencesOf(marker ? marker[1] : rawLine.trim())) {
+      for (const piece of sentence.split(PART_END)) {
+        const part = piece.trim().replace(/[.!?]+$/, "");
+        const day = part.length <= MAX_DUE_TITLE ? dueDay(part, now) : "";
+        const title = part.charAt(0).toUpperCase() + part.slice(1);
+        if (day !== "" && !found.some((item) => item.title === title)) {
+          found.push({ title, day });
+        }
+      }
+    }
+  }
+  return found.slice(0, 3);
 }

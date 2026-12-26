@@ -19,11 +19,11 @@ public enum Heuristics {
   static let maxNumber = 100_000
   public static let defaultChunks = 5
 
-  private static func capped(_ text: String) -> String {
+  static func capped(_ text: String) -> String {
     text.utf16.count > maxText ? Text.cut(text, to: maxText) : text
   }
 
-  private static func regex(_ pattern: String) -> NSRegularExpression {
+  static func regex(_ pattern: String) -> NSRegularExpression {
     // The patterns below are fixed in this file; a bad one is a bug found by the first test.
     // swiftlint:disable:next force_try
     try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
@@ -101,15 +101,16 @@ public enum Heuristics {
     #"\b(?:must|should|needs? to|required|requirements?|include|includes|including|at least|at most|no more than|minimum|maximum|cite|citations?|sources?|due|show your work|double[- ]spaced|single[- ]spaced|MLA|APA)\b"#
   )
   private static let numberAndUnit = regex(
-    #"\b[0-9]+(?:\s*(?:-|–|to)\s*[0-9]+)?\s*(?:paragraphs?|pages?|words?|sources?|problems?|questions?|sentences?|slides?|minutes?|examples?|quotes?|references?)\b"#
+    #"\b[0-9]+(?:\s*(?:-|–|to)\s*[0-9]+)?[\s-]*(?:paragraphs?|pages?|words?|sources?|problems?|questions?|sentences?|slides?|minutes?|examples?|quotes?|references?)\b"#
   )
-  private static let listMarker = try! NSRegularExpression(
+  private static let ownNote = regex(#"^i\b"#)
+  static let listMarker = try! NSRegularExpression(
     pattern: #"^\s*(?:[0-9]+[.)]|[-*•])\s+(.+?)\s*$"#)
   private static let sentenceEnd = try! NSRegularExpression(
     pattern: #"[.!?]\s+(?=[A-Z0-9"“(])"#)
 
   /// Cuts a line into sentences at ". " "! " "? " when a capital, digit, quote or bracket follows.
-  private static func sentences(of line: String) -> [String] {
+  static func sentences(of line: String) -> [String] {
     let ns = line as NSString
     var parts: [String] = []
     var start = 0
@@ -123,9 +124,11 @@ public enum Heuristics {
   }
 
   /// Up to six lines that say what the finished work must have or do, copied exactly from the text.
-  /// A line that is too long is skipped, never cut.
+  /// A line that is too long is skipped, never cut. The student's own one-line note ("i need to
+  /// build an app") is not an assignment asking for something.
   public static func findRequirements(_ raw: String) -> [String] {
     var found: [String] = []
+    let whole = Text.trimmed(capped(raw))
     for rawLine in capped(raw).components(separatedBy: .newlines) {
       var line = Text.trimmed(rawLine)
       let ns = rawLine as NSString
@@ -138,10 +141,54 @@ public enum Heuristics {
       for sentence in sentences(of: line) {
         let piece = Text.trimmed(sentence)
         if piece.isEmpty || piece.utf16.count > maxLine || found.contains(piece) { continue }
+        if piece == whole, matches(ownNote, in: piece) { continue }
         if matches(cue, in: piece) || matches(numberAndUnit, in: piece) { found.append(piece) }
       }
     }
     return Array(found.prefix(maxRequirements))
+  }
+
+  // MARK: The main thing
+
+  /// Words a task sentence may start with. A first sentence that starts with one is "the main
+  /// thing". Anything else gives nothing.
+  private static let taskWords: Set<String> = [
+    "write", "read", "create", "make", "solve", "complete", "answer", "study", "prepare", "design",
+    "build", "research", "analyze", "analyse", "compose", "draw", "finish", "review", "summarize",
+    "summarise", "describe", "explain", "compare", "list", "find", "choose", "do", "present",
+    "interview", "practice", "memorize", "memorise", "watch", "calculate", "label", "plan",
+    "outline", "identify", "define", "discuss", "revise", "edit", "translate", "annotate", "graph",
+  ]
+
+  private static let abbreviations: Set<String> = [
+    "ch", "pg", "pp", "p", "vs", "mr", "mrs", "ms", "dr", "st", "no", "etc", "ex", "fig", "vol",
+    "eg", "ie", "inc", "approx", "ave", "jr", "sr",
+  ]
+
+  /// The first sentence of the text when it starts with a task word, copied exactly, or nil. One
+  /// short line, never rewritten. Nil too when it is the whole assignment, because it would only
+  /// repeat what was typed. The website's coreTask is the same (cases/assignment-lines.json).
+  public static func coreTask(_ raw: String) -> String? {
+    let text = Text.trimmed(capped(raw))
+    guard
+      let firstLine = text.components(separatedBy: .newlines).map({ Text.trimmed($0) }).first(
+        where: { !$0.isEmpty })
+    else { return nil }
+    let first = Text.trimmed(sentences(of: firstLine).first ?? "")
+    guard !first.isEmpty, first != text, first.utf16.count <= maxLine else { return nil }
+    let word = first.split(whereSeparator: { $0.isWhitespace }).first.map {
+      String($0).lowercased().filter { $0.isLetter }
+    }
+    guard let word, taskWords.contains(word) else { return nil }
+    let words = first.split(whereSeparator: { $0.isWhitespace })
+    // "Do not copy from the internet." is a rule, not the main task.
+    if word == "do", words.count > 1, words[1].lowercased().hasPrefix("not") { return nil }
+    // A first sentence cut at an abbreviation ("Read ch." or "...the U.S.") is not a whole task.
+    if let last = words.last {
+      let bare = String(last).lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
+      if first.hasSuffix("."), abbreviations.contains(bare) || bare.contains(".") { return nil }
+    }
+    return first
   }
 
   // MARK: Numbered ranges

@@ -442,7 +442,7 @@
           "does"
         ],
         "maxWords": 40,
-        "fallback": "Noted. Same two questions next week.",
+        "fallback": "Noted. Same questions next week.",
         "sees": [],
         "minWord": 3
       }

@@ -52,6 +52,9 @@ export function bucketFor(due, now) {
   return "later";
 }
 
+// The time put in for work that is due on a day with no time named. Real calendars get it as the whole day.
+export const END_OF_DAY = "23:59";
+
 // "2026-11-17" and "15:30" to a local Date, or null if either is not valid.
 export function parseDue(day, time) {
   if (typeof day !== "string" || typeof time !== "string") {

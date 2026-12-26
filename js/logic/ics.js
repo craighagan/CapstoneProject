@@ -1,6 +1,6 @@
 // Builds a calendar file (.ics, RFC 5545) for one calendar item, so the student can open it in
 // their phone's calendar app. Pure logic: no browser APIs, nothing is sent anywhere (design/ics-w9.md).
-import { parseDue, parseDay, isEvent } from "./calendar.js";
+import { END_OF_DAY, parseDue, parseDay, isEvent } from "./calendar.js";
 
 export const TIMED_MINUTES = 30; // a timed item is a 30 minute block, since items store only a due time
 const PRODID = "-//Focus Steps//Study steps web app//EN";
@@ -107,9 +107,14 @@ export function buildIcs(item, now = new Date()) {
     if (!due) {
       return { ok: false, reason };
     }
-    const end = new Date(due.getTime() + TIMED_MINUTES * 60 * 1000);
-    startLine = `DTSTART:${localDateTimeValue(due)}`;
-    endLine = `DTEND:${localDateTimeValue(end)}`;
+    if (item.due.slice(11, 16) === END_OF_DAY) {
+      startLine = `DTSTART;VALUE=DATE:${dateValue(due)}`;
+      endLine = `DTEND;VALUE=DATE:${dateValue(new Date(due.getFullYear(), due.getMonth(), due.getDate() + 1))}`;
+    } else {
+      const end = new Date(due.getTime() + TIMED_MINUTES * 60 * 1000);
+      startLine = `DTSTART:${localDateTimeValue(due)}`;
+      endLine = `DTEND:${localDateTimeValue(end)}`;
+    }
   }
   const descriptionParts = [];
   if (typeof item.notes === "string" && item.notes.trim() !== "") {

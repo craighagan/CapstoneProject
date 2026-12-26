@@ -194,6 +194,16 @@ public final class AppModel {
 
   public var allDone: Bool { saved?.work.allDone ?? false }
 
+  /// "Essay, step 2 of 5": where the student is, for the pick-up screen. Nil when there is no open
+  /// step. Never says how long they were away.
+  public var pickupWhere: String? {
+    guard let saved, !saved.work.allDone,
+      let index = saved.work.steps.firstIndex(where: { !$0.done })
+    else { return nil }
+    let kind = content.kinds.first { $0.id == saved.kindId && $0.id != "other" }?.label
+    return Words.pickupWhere(kind: kind, step: index + 1, of: saved.work.steps.count)
+  }
+
   /// Which screen Today shows.
   public var showsPlanner: Bool { planning || !hasSteps }
 

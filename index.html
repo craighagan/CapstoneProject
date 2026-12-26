@@ -7,6 +7,7 @@
           content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self' https: http:; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
     <title>Focus app</title>
     <meta name="theme-color" content="#4f6b3a">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,6 +30,7 @@
         <div id="pickup" class="pickup" hidden>
           <p class="hint" id="pickup-line"></p>
           <p class="hint" id="pickup-class" hidden></p>
+          <p class="hint" id="pickup-where" hidden></p>
           <p class="pickup-step" id="pickup-step"></p>
           <button type="button" id="pickup-start" class="primary">Start this step</button>
           <div class="pickup-more">
@@ -170,7 +172,9 @@
         <div id="requirements" class="requirements" hidden>
           <h3 id="requirements-heading">What your assignment says</h3>
           <p class="hint">Copied from what you pasted. Does each one have a step?</p>
+          <p id="requirements-main" hidden></p>
           <ul id="requirements-list"></ul>
+          <div id="requirements-dates" hidden></div>
         </div>
         <div id="steps-view">
           <ol id="steps" class="steps" tabindex="-1"></ol>
@@ -179,7 +183,7 @@
           <button type="button" id="two-minute">Give me a two-minute start</button>
           <button type="button" id="change-steps">Change my steps</button>
           <button type="button" id="check-steps" hidden>Check my steps against the assignment</button>
-          <div id="steps-check" class="steps-check" role="status" aria-live="polite"></div>
+          <div id="steps-check" class="steps-check" tabindex="-1" role="status" aria-live="polite"></div>
           <button type="button" id="start" class="primary">Start</button>
         </div>
         <div id="steps-editor" hidden></div>
