@@ -1,4 +1,19 @@
-# TestFlight from GitHub: setup and use
+# TestFlight: how a build gets out
+
+**Use Xcode Cloud (parent, 2026-12-25).** It uses the parent's own Apple sign-in, so there are no keys to store. The GitHub way below is a fallback that has never uploaded a build: its 6 runs all failed before a job started.
+
+## With Xcode Cloud
+
+1. Check `main` on a real phone (`checks/device-checks.md`).
+2. Merge `main` into `testflight` with a pull request. Never commit straight to `testflight`.
+3. In App Store Connect, or Xcode's Report navigator, start a build on `testflight`.
+4. Install it from TestFlight. **Me, About** must show the same version tag as `main`.
+
+The workflow there should: watch `testflight` only (or be started by hand), use Xcode 27, archive for iOS, and send to the **internal** group "Ben Testers". Not "Bens Testers", which is external and had a public join link on 2026-12-18. Build numbers must go above 31. These settings live in the parent's Apple account; an agent cannot see them, so ask.
+
+When a build made this way has worked, remove `.github/workflows/testflight.yml` and the GitHub sections below, with the parent's yes. Keep `ios-check.yml`: it only runs tests.
+
+# The fallback: TestFlight from GitHub
 
 Written 2026-12-17 at the parent's request. The workflow is `.github/workflows/testflight.yml` (repository root, because GitHub only reads workflows there). The parent authorised that one file outside `ios/`. Nothing in the app changed.
 
@@ -51,7 +66,7 @@ Agents never handle these values (`AGENTS.md` section 9, rule 9).
 
 Files are in `release/pages/`: `index.html`, `support.html`, `privacy.html`, `style.css`. They hold the words from `PRIVACY-POLICY-DRAFT.md` and `SUBMISSION-TEXT-DRAFT.md`. Four placeholders must be filled before publishing: `{{PUBLISHER}}`, `{{CONTACT_EMAIL}}`, `{{UPDATED}}`, `{{MIN_AGE}}`. Fill them with `sed` and confirm `grep -r '{{' release/pages` prints nothing.
 
-**Where to host.** GitHub Pages on a free account needs a public repository, and this repository holds Ben's research, family planning notes and the web app. Do not make it public. Recommended: a new public repository containing only the contents of `release/pages/`, with Pages set to deploy from `main`, folder `/`. The page address will be `https://<user>.github.io/<repo>/privacy.html`. A custom domain is optional.
+**Where to host.** The parent's own site already hosts the website and its `about/` page, so these pages could go there too; he decides. (An older version of this note said to keep this repository private. It has been public since at least 2026-12-24.) Another choice is a new public repository with only the contents of `release/pages/`, with Pages set to deploy from `main`, folder `/`. The page address will be `https://<user>.github.io/<repo>/privacy.html`. A custom domain is optional.
 
 Read the privacy page as the publisher before it goes live. It is not legal advice, and the audience includes minors.
 
