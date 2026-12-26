@@ -23,7 +23,7 @@ Two things matter as much as working code:
 Do these before anything else:
 
 1. Read `DECISIONS.md`. Follow it without re-asking.
-2. Read `PROGRESS.md` if it exists. It says what was built, what is half-done, and what is broken.
+2. Read `PROGRESS.md`. It says what was built, what is half-done, and what is broken. On your first session, read "Taking over" below too.
 3. Read `00-knowledge-summary.md` if the task involves design or a feature.
 4. If code exists, run `npm run check` and note the result before changing anything. If it already fails, tell Ben and fix that first.
 
@@ -33,6 +33,7 @@ Do these before anything else:
 |---|---|
 | `00-knowledge-summary.md` | Before any design or feature work |
 | `DECISIONS.md` | Every session |
+| `PARITY.md` | Before changing anything a student can do or gets |
 | `01-evidence.md` | You need the source or the strength of evidence for a claim |
 | `02-platform-and-privacy.md` | The task touches storage, AI services, hosting, or other students' data |
 | `04-design-and-gamification-ideas.md` | Designing a screen or a reward |
@@ -42,9 +43,36 @@ Do these before anything else:
 
 Do not state a research finding from memory. If a claim is not in these files, say it is unverified.
 
-**The `ios/` folder is a separate, self-contained project** (the iPhone app, "Ben's Steps", built as of 2026-11-21) with its own `AGENTS.md`, `DECISIONS.md`, `PROGRESS.md` and task list. When working on the web app, do not read rules from it. When working on the iPhone app, open `ios/` as the project and follow its files instead of these; start with `ios/PROGRESS.md`.
+**The `ios/` folder is a separate, self-contained project** (the iPhone app, "Ben's Steps") with its own `AGENTS.md`, `DECISIONS.md`, `PROGRESS.md` and task list. When working on the web app, do not take rules from it, but a change to what a student can do or gets goes into both apps (`PARITY.md`). When working on the iPhone app, open `ios/` as the project and follow its files instead of these; start with `ios/PROGRESS.md`.
 
 **The two apps must stay equal for the student (parent, 2026-12-25).** They may be built differently. Read `PARITY.md` before changing anything a student can do or gets. Such a change goes to both apps, each under its own rules and checks, or gets a row in `PARITY.md` saying why not. If a request does not say which app, it means both; a request that names one app is built there, and the other gets its row. The only files made here for `ios/` are the ones `scripts/build-ios-steps.mjs` and `scripts/set-version.mjs` write. After any change to either app, run `node scripts/set-version.mjs` last: it gives both apps the same new version tag, and a logic test fails without it.
+
+## Taking over
+
+What a new agent needs that the code does not show. As of 2026-12-26; `PROGRESS.md` has the current state.
+
+**People.** The parent (Craig) gives most of the instructions, runs Terminal, Xcode, GitHub settings, the server and Apple's sites, and answers briefly. Give him exact commands, one folder, and what he should see. Ben decides what the student sees and never runs a command.
+
+**The repository.** `craighagan/CapstoneProject` is the parent's fork of `GreenDemond/CapstoneProject`, and it is **public**. Everything pushed can be read by anyone: no keys, real names of students, private chats or notes. `chat.txt`, `ben-asks.txt` and untracked `.agents/` files stay on his Mac. On his Mac the remote is named `craighagan`, and the only folder to use is `CapstoneProject`, on `main`. The folders named `CapstoneProject-...` beside it are old worktrees that share its history: never delete them in Finder.
+
+**Branches.** Work on a branch, open a pull request to `main`, and merge when the parent says so. `testflight` holds only what testers get: merge `main` into it by pull request, never commit to it. Old branches with nothing `main` lacks: `about-page`, `assignment-lines`, `remove-unused`, `on-device-ai`, `parity-latest`, `web-parity`, `web-gemma-and-blurb`, `suggestions-now`, `web2-iphone`. The parent deletes branches.
+
+**Releases.** Website: the parent runs `npm run build:site`, then `scripts/deploy-site.sh` (`design/deploy.md`); `version.txt` on the site shows what is live. iPhone: `ios/release/TESTFLIGHT-SETUP.md`.
+
+**Shared code, in this order after a change:**
+1. Step maker (`js/logic/step-maker.js` and the files it loads): `node scripts/build-ios-steps.mjs`, which rewrites the iPhone's copy and its cases.
+2. Its score: `node scripts/score-steps.mjs open`, then `locked`. On 2026-12-26: open 61% clean and 83% of jobs found, locked 36% and 71%. **Never read `locked.json` or `vague-locked.json`**, or fix a case in them; only the totals count.
+3. Anything both apps work out the same way: change `ios/Shared/cases/*.json` and both apps' code together. The website's tests run those cases too, which is the only check on the iPhone's behaviour without a Mac.
+4. Last, always: `node scripts/set-version.mjs`. A logic test fails without it.
+
+**Testing in a Linux workspace.** `npm ci`, then `npm run lint` and `npm run test:logic`. For the browser tests, if Playwright's own browser cannot be downloaded, make a `pw.local.config.mjs` that copies `playwright.config.js` and points `launchOptions.executablePath` at an installed Chrome with `--no-sandbox`, and never commit it. Then `npx playwright test -c pw.local.config.mjs --project=desktop --workers=2 --timeout 15000`, about 6 minutes; `TEST_PORT` picks the port. Many phone-width tests fail in some Chrome builds because of touch emulation, not the app (`design/step-maker.md`, "Browser test results"). Swift cannot be compiled there.
+
+**Lessons that cost time.**
+- "Does it work?" needs the app run, not read. A list labelled Made without AI while AI is on means the reply was refused, not that no request went out.
+- A half-typed box, an open editor and a second tab are where work was lost. Test all three when touching the home screen, the editor or saving.
+- One sentence and three sentences take different paths in the step maker. Try both.
+- A rule about "answers" has to be tried with answers. Keep the refused examples in the shared cases.
+- Old notes said "not run" long after things were run, and the other way round. Update `PROGRESS.md` in the same pull request as the change.
 
 ## Rules that always apply
 
@@ -78,10 +106,10 @@ Stop and say that an adult needs to act when the task involves:
 
 - creating any account, or anything that costs money;
 - an AI key (`DECISIONS.md` T6). Never create, ask for, or paste a key yourself;
-- hosting or putting the app online. A parent handles this outside the project (`DECISIONS.md` T7); do not choose a host or deploy;
+- hosting or putting the app online. The parent runs the server and the deploy (`design/deploy.md`); do not choose a host or deploy;
 - other students using the app, or publishing it beyond the beta group.
 
-Until then, keep building with what works locally. Version 1 makes no AI calls (`DECISIONS.md` T5), so nothing is blocked.
+Until then, keep building with what works locally. The app works with no AI, so nothing is blocked.
 
 ## The work loop
 

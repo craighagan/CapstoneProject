@@ -53,8 +53,9 @@ test("a note saved before the record existed gets its line at the next launch; D
   expect((await learner(page)).entries[0].text).toBe("Noise at home");
   await page.getByRole("tab", { name: "Me", exact: true }).click();
   await page.getByRole("button", { name: "Delete everything", exact: true }).click();
+  const reloaded = page.waitForEvent("load"); // the app starts again after deleting: look only once it has
   await page.getByRole("button", { name: "Yes, delete everything" }).click();
-  await page.waitForLoadState("load");
+  await reloaded;
   await expect.poll(() => page.evaluate(() => Object.keys(globalThis.localStorage).filter((k) => k.startsWith("focusapp")).length)).toBe(0);
   expect(await learner(page)).toBeNull();
 });

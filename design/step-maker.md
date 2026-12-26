@@ -54,6 +54,8 @@ Another agent, who didn't know which list was which, compared both lists for the
 
 All of these assignments and judgments are AI-made. No student has used it yet.
 
+To see the scores: `node scripts/score-steps.mjs open --show 5` prints the first five open lists with problems; `locked` prints totals only.
+
 ## How Ben decides
 A private page shows both lists in random order for an assignment he pastes. He picks one, then sees which was which. The pass mark was set before he started: the new list has to win at least 7 of his first 10 assignments. If it doesn't, this doesn't go in.
 
