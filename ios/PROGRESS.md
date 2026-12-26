@@ -8,9 +8,10 @@ Read this first in any session. It is the memory between sessions. Rewrite it ea
 
 | | State |
 |---|---|
-| `main` and `testflight` | Tag `2026-12-25.10` |
+| `main` | Tag `2026-12-25.11` |
+| `testflight` | Tag `2026-12-25.10` |
 | On the parent's iPhone | He ran `.6`, then said the next one worked as expected, calendar included (2026-12-25) |
-| Pull request 9, branch `ai-steps-used` | **Open**, tag `.11`. **Not compiled anywhere yet.** The parent is building it |
+| Newest change, `.11` (pull request 9) | Merged 2026-12-26. The parent compiled it and all 851 logic tests passed on his Mac. **Not tried with a real AI; UI tests not run** |
 | TestFlight | App Store Connect listed builds 23 to 31 on 2026-12-18. **No build has the December work, as far as these notes know.** The parent turned Xcode Cloud back on on 2026-12-25; ask him whether a build was made. Nobody recorded which code builds 30 and 31 came from; they are above the project's 29 |
 
 ## Built in December 2026
@@ -20,23 +21,23 @@ Read this first in any session. It is the memory between sessions. Rewrite it ea
 - **Review fixes** (`KeepsWorkTests`): late AI replies are dropped, Talk asks before replacing steps, the microphone belongs to one box, failed saves are not called saved, the timer ring keeps its scale.
 - **WEB2** (`design/slices/WEB2-handoff-items.md`): Add as a step, the main thing, "Essay, step 2 of 5", stricter checks on AI steps, look-back wording.
 - **CAL1** (`design/slices/CAL1-calendar-and-reminders.md`): Apple's event sheet, filled in with a due date or a time to work. No calendar permission.
-- **In pull request 9:** `StepCoach.replyLines` tidies an AI's reply as the website does, more words may start a step, and `ProcessStep.tellVerbs` stops those words from introducing a fact.
+- **Reading an AI's reply (tag `.11`):** `StepCoach.replyLines` tidies an AI's reply as the website does, more words may start a step, and `ProcessStep.tellVerbs` stops those words from introducing a fact.
 
 Everything older is built: Today, the editor, Work, Stuck, Drifted, Talk, own AI services, voice, Me, Plan, iPad, and the coaching and memory moves. See `design/history/PROGRESS-to-2026-12-25.md`.
 
 ## Tests
 
 - **GitHub's Mac, 2026-12-25, tag `.6`:** the app and its UI tests compiled, and all 850 logic tests passed. One line failed the format check and was fixed after.
-- **Since then:** on `main`, only the shared step maker, its cases and that one line changed. Pull request 9 changes Swift and has not been compiled.
+- **The parent's Mac, 2026-12-26, tag `.11`:** compiled, and all 851 logic tests passed. One harmless warning in app code: `entry` is never used, `AppModel.swift` line 638.
 - **UI tests:** last full pass on 2026-11-26. **Not run on any December work.** Run `checks/check.sh` on a Mac.
-- **Device checks 105 to 115** in `checks/device-checks.md` cover December (115 is in pull request 9). The parent has tried some by hand; none are recorded as done.
+- **Device checks 105 to 115** in `checks/device-checks.md` cover December. The parent has tried some by hand; none are recorded as done.
 - GitHub's Mac check often fails with "The job was not acquired by Runner". That means no Mac was free. It says nothing about the code.
 
 ## Not cleared, not built, or worrying
 
 - **T14, the answer-giving checks, has not been run for any AI.** The AI parts are "built, not cleared". D8 is still a draft.
 - **Gates were skipped in December.** STEPS1, the review fixes, CAL1 and pull request 9 were built from a Linux workspace, with no fresh Checker and no UI run. Gates 2 and 3 are still owed.
-- **An AI's steps are all or nothing.** One bad line and none are used. Pull request 9 makes that rarer.
+- **An AI's steps are all or nothing.** One bad line and none are used. Tag `.11` should make that rarer.
 - **Distress:** the trusted-adult line depends on the AI. With no AI, nothing checks what a student types. If Apple's AI refuses distressed text in the weekly look-back, the student sees the ordinary "Noted" line. On the backlog; the parent decides when.
 - **An external TestFlight group, "Bens Testers", has a public join link** (seen 2026-12-18). The rules hold outside testers until T14, D8 and permission are settled. Builds go to the internal group "Ben Testers" only.
 - **Look it up** needs a real contact in `WikipediaLookUp.userAgent` before anyone but Ben uses the app.
@@ -47,7 +48,7 @@ Everything older is built: Today, the editor, Work, Stuck, Drifted, Talk, own AI
 ## Waiting on
 
 **The parent**
-1. Build pull request 9, paste any errors, and count how many lists say "Made by AI" for five real assignments.
+1. With a real AI on, count how many lists say "Made by AI" for five real assignments, and report any step that gives away an answer (device check 115).
 2. A TestFlight build with Xcode Cloud (`release/TESTFLIGHT-SETUP.md`).
 3. Confirm D8, including the calendar row, and the wording of CAL1. Run or arrange T14.
 4. Whether a student's words may go to Google's free tier (its terms, read 2026-11-27, allow training use and ask for users aged 18 or older).
@@ -56,7 +57,7 @@ Everything older is built: Today, the editor, Work, Stuck, Drifted, Talk, own AI
 
 ## Next (in order)
 
-1. Get pull request 9 to compile and pass `swift test`, then run `checks/check.sh` with the UI tests on everything from December. Fix what fails.
+1. Run `checks/check.sh` with the UI tests on everything from December. Fix what fails.
 2. Gates 2 and 3 on the December work, by a fresh reviewer.
 3. The first TestFlight build from `testflight`.
 4. T14 for Apple's model and for each service that will be used, recorded word for word.

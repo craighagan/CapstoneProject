@@ -23,6 +23,7 @@ Made on 2026-12-25 from both apps' notes, not from a side-by-side check. **It is
 | What the student gets | Website | iPhone | Reason |
 |---|---|---|---|
 | Add as a step, the main thing, the pick-up place, the look-back wording, stricter checks on AI steps | Built and tested | Built, not run | Waiting: the iPhone tests on a Mac, then Ben |
+| Reading an AI's reply (tidying, the words a step may start with, the answer checks) | Built and tested | Built, not run | Waiting: the iPhone tests on a Mac |
 | Steps made from the assignment, with no AI | Built and tested | Built; logic tests pass on a Mac at GitHub; screens tried only by hand | Waiting: the iPhone UI tests (`ios/checks/check.sh`), then Ben's go-ahead |
 | The steps past the number picked | Show more steps, all at once | Give me an idea, one at a time | Waiting: Ben to say if this is fine or should match |
 | Apple's on-device AI | Chrome's own AI, or a model to download, where the device can run it; otherwise no AI | Apple's model on iPhone 15 Pro and later with iOS 26 | Can't |

@@ -73,7 +73,7 @@ test("a looping reply is rejected, even with different marks and case", () => {
 });
 
 test("a reply that breaks the step check is still rejected", () => {
-  assert.deepEqual(readDeviceReply("Understand the topic completely.\nTake notes.", 3), { fallback: "notProcess" });
+  assert.deepEqual(readDeviceReply("The topic is complicated.\nTake notes.", 3), { fallback: "notProcess" });
   assert.deepEqual(readDeviceReply("", 3), { fallback: "nothing" });
   assert.deepEqual(readDeviceReply(undefined, 3), { fallback: "nothing" });
 });

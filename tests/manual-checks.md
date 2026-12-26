@@ -754,3 +754,7 @@ Only on the branch `try-step-maker`.
 5. Paste only "build an iphone app": no "What your assignment says" box.
 6. How I like to work: each question says "Question N of 4". In the bottom bar the Tab key stops once; arrow keys move between tabs.
 7. Beside the due date press **Add to Google Calendar**, signed in to Google: a new tab opens with "The final draft is due Monday", all day, on next Monday. Press Save and find it in Google Calendar. Do the same for an item in Plan that has a time: the time is right.
+
+## AI steps are used (web, 2026-12-25)
+1. With an AI helper ready and the switch on, make steps for five real assignments. Count how many say "Made by AI". If one says "Made without AI", open "What the AI said" to see the line that was refused.
+2. No step may contain a finished sentence or an answer.

@@ -6,7 +6,7 @@ import { cleanGuide } from "./chat.js";
 import { aboutLines, aboutProblemInReply } from "./about-me.js";
 import { looksFinished } from "./answer-guard.js";
 import { containsSignal, SAFETY_WORD } from "./safety.js";
-import { kindLabel, parseSteps, STEP_RULES } from "./step-coach.js";
+import { kindLabel, readReplyLines, STEP_RULES } from "./step-coach.js";
 import { isProcessStep } from "./chat-steps.js";
 import { SPLIT_QUESTION } from "./step-editor.js";
 import { target as lengthTarget } from "./block-length.js";
@@ -353,7 +353,7 @@ export function readIdeaReply(content, stepsSoFar = [], aboutMe = null) {
   if (containsSignal(content, SAFETY_WORD)) {
     return { trustedAdult: true };
   }
-  const steps = parseSteps(content);
+  const steps = readReplyLines(content);
   if (steps.length === 0 || !steps.every((step) => isProcessStep(step, STEP_LENGTH))) {
     return { fallback: true };
   }

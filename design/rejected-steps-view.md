@@ -24,3 +24,10 @@ No real Gemma call. Whether Gemma's actual replies now pass depends on its real 
 
 ## Self-review (AGENTS.md Stage 1)
 No rule broken; not a listed trap; small enough for one session.
+
+## 2026-12-25: more ordinary words, and the same reader on the iPhone
+- "First,", "Then", "Next", "Finally" and the like are taken off when a doing word follows.
+- About 40 doing words were added to the list in both apps. Thirteen of them can introduce a fact (Explain, Describe, Understand, Include, Remember...), so a line starting with one is refused when it says "that" straight after, "the idea/fact/claim that", "because", or "is/are/means" with no what, why, how, whether, which, who or where before it.
+- Known gap, as before: the check is partial. "Describe courage as acting despite fear" and "Explain how heat makes magma rise" pass. The rules sent to the AI are the main control.
+- Still refused on purpose: any line with quoted words, such as Search for "volcano types".
+- The iPhone (`StepCoach.replyLines`) now reads a reply the same way. Give me an idea uses the same reader in both.
