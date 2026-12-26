@@ -43,7 +43,7 @@ Do these before anything else:
 
 Do not state a research finding from memory. If a claim is not in these files, say it is unverified.
 
-**The `ios/` folder is a separate, self-contained project** (the iPhone app, "Ben's Steps") with its own `AGENTS.md`, `DECISIONS.md`, `PROGRESS.md` and task list. When working on the web app, do not read rules from it. When working on the iPhone app, open `ios/` as the project and follow its files instead of these; start with `ios/PROGRESS.md`.
+**The `ios/` folder is a separate, self-contained project** (the iPhone app, "Ben's Steps") with its own `AGENTS.md`, `DECISIONS.md`, `PROGRESS.md` and task list. When working on the web app, do not take rules from it, but a change to what a student can do or gets goes into both apps (`PARITY.md`). When working on the iPhone app, open `ios/` as the project and follow its files instead of these; start with `ios/PROGRESS.md`.
 
 **The two apps must stay equal for the student (parent, 2026-12-25).** They may be built differently. Read `PARITY.md` before changing anything a student can do or gets. Such a change goes to both apps, each under its own rules and checks, or gets a row in `PARITY.md` saying why not. If a request does not say which app, it means both; a request that names one app is built there, and the other gets its row. The only files made here for `ios/` are the ones `scripts/build-ios-steps.mjs` and `scripts/set-version.mjs` write. After any change to either app, run `node scripts/set-version.mjs` last: it gives both apps the same new version tag, and a logic test fails without it.
 

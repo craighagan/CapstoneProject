@@ -11,7 +11,7 @@ Read this first in any session. It is the memory between sessions. Rewrite it ea
 | `main` and `testflight` | Tag `2026-12-25.10` |
 | On the parent's iPhone | He ran `.6`, then said the next one worked as expected, calendar included (2026-12-25) |
 | Pull request 9, branch `ai-steps-used` | **Open**, tag `.11`. **Not compiled anywhere yet.** The parent is building it |
-| TestFlight | App Store Connect listed builds 23 to 31 on 2026-12-18. **No build has the December work, as far as these notes know.** The parent turned Xcode Cloud back on on 2026-12-25; ask him whether a build was made |
+| TestFlight | App Store Connect listed builds 23 to 31 on 2026-12-18. **No build has the December work, as far as these notes know.** The parent turned Xcode Cloud back on on 2026-12-25; ask him whether a build was made. Nobody recorded which code builds 30 and 31 came from; they are above the project's 29 |
 
 ## Built in December 2026
 
