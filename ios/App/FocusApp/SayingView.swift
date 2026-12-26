@@ -71,7 +71,9 @@ struct SayingView: View {
           .accessibilityIdentifier("give-idea")
         }
         if let note = planner.aiNote {
-          Text(verbatim: note).font(Theme.Typography.small).foregroundStyle(Theme.Palette.quiet)
+          Text(verbatim: note)
+            .font(planner.noteIsForAdult ? Theme.Typography.body.bold() : Theme.Typography.small)
+            .foregroundStyle(planner.noteIsForAdult ? Theme.Palette.ink : Theme.Palette.quiet)
         }
 
         Button(Words.thatsAll) {

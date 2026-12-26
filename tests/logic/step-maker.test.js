@@ -111,14 +111,14 @@ test("a line gets one of the three labels, and the shares add up to one", () => 
 // locked.json is there to show whether a change really helps, so nobody may read it or fix cases in it.
 test("the open cases keep their score", () => {
   const { jobs, clean, wrong } = scoreAll(load("open"));
-  assert.ok(jobs >= 0.82, `jobs covered fell to ${jobs}`);
-  assert.ok(clean >= 0.58, `clean lists fell to ${clean}`);
-  assert.ok(wrong <= 0.03, `lists with a wrong step rose to ${wrong}`);
+  assert.ok(jobs >= 0.85, `jobs covered fell to ${jobs}`);
+  assert.ok(clean >= 0.67, `clean lists fell to ${clean}`);
+  assert.ok(wrong <= 0.02, `lists with a wrong step rose to ${wrong}`);
 });
 
 test("the locked cases keep their score (only the totals are shown)", () => {
   const { jobs, clean, wrong } = scoreAll(load("locked"));
-  assert.ok(jobs >= 0.7, `jobs covered fell to ${jobs}`);
+  assert.ok(jobs >= 0.71, `jobs covered fell to ${jobs}`);
   assert.ok(clean >= 0.38, `clean lists fell to ${clean}`);
   assert.ok(wrong <= 0.06, `lists with a wrong step rose to ${wrong}`);
 });

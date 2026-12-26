@@ -29,7 +29,8 @@ function score(c) {
   for (const p of c.never) if (all.includes(flat(p))) bad.push("wrong: " + p);
   for (const s of steps) {
     if (s.split(/\s+/).length > 22) bad.push("too long: " + s.slice(0, 50));
-    if (FINISHED.test(s) && !src.includes(flat(s))) bad.push("answer-like: " + s);
+    const done = FINISHED.exec(s); // the teacher's own formula ("derive T = 2\u03c0...") is not an answer
+    if (done && !src.includes(flat(done[0]))) bad.push("answer-like: " + s);
     if (how === "made") for (const n of s.match(/\d+(?:\.\d+)?/g) ?? []) if (!src.includes(n) && !inRange(n, src) && !/lines you might quote/.test(s)) bad.push(`number not in text: ${n} in "${s}"`);
   }
   if (shown !== null && shown > c.count + 3) bad.push(`too many steps at first (${shown} for ${c.count})`);

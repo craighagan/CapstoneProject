@@ -8,6 +8,7 @@ const PROBLEM_STEPS = [
   "Do problems 7 and 8",
   "Do problems 9 and 10",
   "Mark any you are stuck on to ask about",
+  "Check it for: your work shown",
 ];
 const WORKSHEET = "Math worksheet: do problems 1-10. Show your work for each one.";
 

@@ -17,16 +17,19 @@ const SUBJECT = "math|maths|algebra|geometry|calc(?:ulus)?|science|bio(?:logy)?|
 const SLIPS = [
   [/\babt\b/gi, "about"], [/\b(?:tmrw|tmr|tomorow|tommorow|tommorrow)\b/gi, "tomorrow"], [/\b(?:smth|sth|somthing)\b/gi, "something"], [/\bur\b/gi, "your"],
   [/\b(?:reserch|resarch|reasearch)\b/gi, "research"], [/\b(?:essey|esay|eassy)\b/gi, "essay"], [/\b(?:presentaion|presintation|presentashun)\b/gi, "presentation"],
-  [/\bwrit\b/gi, "write"], [/\b(?:paragragh|pargraph|paragrph)\b/gi, "paragraph"], [/\b(?:hmwk|hmwrk|homewrok)\b/gi, "homework"], [/\bw\/(?=\s|\w)/gi, "with "], [/\bgotta\b/gi, "have to"],
+  [/\bwrit\b/gi, "write"], [/\breadng\b/gi, "reading"], [/\banotate\b/gi, "annotate"], [/\b(?:paragragh|pargraph|paragrph)\b/gi, "paragraph"], [/\b(?:hmwk|hmwrk|homewrok)\b/gi, "homework"], [/\bw\/(?=\s|\w)/gi, "with "], [/\bgotta\b/gi, "have to"],
   [/^(?:(?:so|ok|okay|ugh|um+|uh|idk|i guess|like|please|pls|hw|homework)\b[\s:,-]*(?=\w))+/i, ""], [/^(?:i|we) (?:have to|need to|got to|must|should|am supposed to)\s+/i, ""],
   [/^(.{0,30}\b(?:essay|report|paper|project|poster|presentation|paragraph|poem|story)) ?[.:,\n-]+ ?(?!(?:pick|choose|due)\b)(.+)$/i, "$1 about $2"],
 ];
 
 // Words that mean the text is a remark, not the name of a thing, so it must not be put inside a step.
 const REMARK = /\b(?:i|i'm|im|ive|i've|me|we|he|she|they|it|its|it's|this|that|there|but|because|cuz|so|and then|then|like|whatever|idk|idc|kinda|sorta|stuff|something|anything|thing|things|or|need|needs|have|has|had|gotta|want|wants|said|says|do|does|did|didn't|didnt|don't|dont|doesn't|doesnt|can't|cant|is|are|was|were|will|write|make|find|read|turn|finish|start|use|due|please|lol|ugh)\b|[?!:"]/i;
-const isThing = (words) => words !== null && words !== "" && words.split(" ").length <= 6 && !REMARK.test(words);
+export const isThing = (words) => words !== null && words !== "" && words.split(" ").length <= 6 && !REMARK.test(words);
 
-const fill = (words, values) => words.map((line) => line.replace(/\{(\w+)\}/g, (_, name) => values[name]));
+// Quick typing put right, for reading the ask only.
+export const fixSlips = (text) => SLIPS.reduce((so, [slip, word]) => so.replace(slip, word), text);
+
+const fill = (words, values) => words.map((line) => line.replace(/\{(\w+)\}/g, (_, name) => values[name].replace(/\bmy\b/gi, "your")));
 
 function after(pattern, text) {
   const match = pattern.exec(text);
@@ -52,7 +55,7 @@ export function vagueSteps(rawText) {
     return null; // page code, or a line about the class that asks for nothing
   }
   let text = tidy(String(rawText).replace(/\s+/g, " ").trim());
-  text = tidy(SLIPS.reduce((so, [slip, word]) => so.replace(slip, word), text));
+  text = tidy(fixSlips(text));
   // "the SAT" is a test, not Saturday.
   text = /\b(?:the|my) p?sat$/i.test(text) ? text : tidy(text.replace(DUE, ""));
   // "i have a history paper" is about the history paper. "i have a lot of homework" is about having a lot.
@@ -119,7 +122,7 @@ export function vagueSteps(rawText) {
   if (is(/\bself[- ]portrait\b/i)) {
     return fill(V.selfPortrait, {});
   }
-  if (is(/\b(?:about|on) (?:me|myself|yourself|my life|your life|who (?:i am|you are)|(?:my|your) (?:[\w-]+ )?(?:summer|weekend|vacation|break|family|day|hero|pet|dog|cat|friend|hobby|hobbies|goals?|name|culture|memory|holiday|birthday|trip))\b/i) && !is(/\b(?:slides?|poster|front of|speech)\b/i)) {
+  if (is(/\b(?:about|on) (?:me|myself|yourself|my life|your life|who (?:i am|you are)|(?:my|your) (?:[\w-]+ )?(?:summer|weekend|vacation|break|family|day|hero|pet|dog|cat|friend|hobby|hobbies|goals?|name|culture|memory|holiday|birthday|trip))\b/i) && !is(/\b(?:slides?|slide ?show|presentation|video|poster|front of|speech)\b/i)) {
     return fill(V.personal, {});
   }
   if (is(/\bcurrent events?\b|\bnews article\b/i)) {

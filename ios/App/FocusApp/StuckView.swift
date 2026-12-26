@@ -155,6 +155,12 @@ struct LadderBody: View {
       field(Words.askOn, text: $ladder.onStep, id: "ask-on")
       field(Words.askTried, text: $ladder.tried, id: "ask-tried")
       field(Words.askDontGet, text: $ladder.dontGet, id: "ask-dont-get")
+      if let adult = ladder.adultLine {
+        Text(verbatim: adult)
+          .font(Theme.Typography.body)
+          .foregroundStyle(Theme.Palette.ink)
+          .accessibilityIdentifier("ask-adult")
+      }
       if ladder.canTidy || ladder.isTidying {
         Button(ladder.isTidying ? Words.tidying : Words.tidyIt) { Task { await ladder.tidy() } }
           .buttonStyle(QuietButtonStyle())

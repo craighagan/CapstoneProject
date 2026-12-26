@@ -45,10 +45,10 @@ Other AI agents wrote 148 made-up assignments with the jobs each one asks for, w
 
 | | Before | Now |
 |---|---|---|
-| Open: jobs found | 19% | 83% |
-| Open: lists with nothing missed and nothing wrong | 10% | 61% |
-| Locked: jobs found | 16% | 71% |
-| Locked: lists with nothing missed and nothing wrong | 10% | 38% |
+| Open: jobs found | 19% | 86% |
+| Open: lists with nothing missed and nothing wrong | 10% | 69% |
+| Locked: jobs found | 16% | 72% |
+| Locked: lists with nothing missed and nothing wrong | 10% | 40% |
 
 Another agent, who didn't know which list was which, compared both lists for the 50 locked assignments. Close to the final version: new list better 30 times, old better 11, same 9. Average score 2.7 out of 5 against 2.1. It called 12 of the 50 new lists ready to use or nearly ready, and none of the old ones. **So it beats the starter steps, but most lists still need the student's edits.** The usual faults: a help step for the wrong kind of work, a title or fragment shown as a step, a requirement near the end left out.
 
@@ -93,3 +93,6 @@ The 860 MB model is no longer offered on an iPhone or iPad, or when the browser 
 Typing 105 everyday prompts showed the vague-ask rules had good starts, but common jobs ("read the great gatsby", "memorize the periodic table", "fix my code", "email my teacher about an extension") all fell into one general plan or the wrong one. `js/logic/common-jobs.js` now names about 55 kinds of job, each with its own plan in `JOB_WORDS` (`js/logic/step-words.js`). It runs before the vague-ask rules and only on short, single jobs: a text with two jobs, a sentence break, or something in the way ("I can't find...") goes to the other rules. The scores on full assignments did not change (open 98: 83% of jobs, 61% clean; locked 50: 71%, 36%).
 
 Memorizing, studying and flash cards use looking away and trying to recall (recall practice, `00-knowledge-summary.md`). The rest are design judgment, to be tested by Ben. Not judged by anyone but their author yet.
+
+## Short prompts, second version (2026-12-26)
+`js/logic/short-ask.js` now reads a few words first, before `vague-asks.js` and `common-jobs.js`. It takes off "due friday" and "with jamie", keeps both halves of "do this and do that", and uses the kind of work instead of "Find the directions". What was built, the numbers and what was left out: `design/no-ai-steps-v2.md`, "As built". The blind comparison above was made before this.

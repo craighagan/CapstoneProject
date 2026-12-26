@@ -18,8 +18,9 @@ import {
   startsDoing, HAS_SOURCES, NO_SOURCES, clausesOf, problemLists, readingIn, workIn, choiceIn, lengthIn, countOf, partsIn, topicIn,
 } from "./assignment-parts.js";
 import { sortLine } from "./line-sorter.js";
-import { WORDS, DOING_WORDS, VAGUE_WORDS } from "./step-words.js";
-import { vagueSteps, smallStart, isBroad } from "./vague-asks.js";
+import { WORDS, DOING_WORDS, VAGUE_WORDS, MADE_LINE, SHORT_LINE, VAGUE_LINE } from "./step-words.js";
+import { vagueSteps, isBroad } from "./vague-asks.js";
+import { isOwnWords, isShortAsk, lastStart, shortPlan, switchChoices } from "./short-ask.js";
 import { normalizeStepCount } from "./step-count.js";
 
 export const MAX_MADE_STEPS = 16;
@@ -100,7 +101,7 @@ const LEAD_INS = [
   /^(?:please|you (?:may|can)|u (?:need to|have to|gotta|must)|your (?:first|next|last) (?:step|job|task) is to|i (?:will|'ll) (?:be looking|look) for|be sure to|make sure (?:to|you|that you)|remember to|don'?t forget to|you may want to|your (?:task|job|assignment|goal) is to|i (?:want|need|would like|'?d like) you to|you(?:'ll| will|'re going to| are going to| must| should| need to| have to)(?: also| then)?|students (?:will|must|should)|we(?:'ll| will)|come (?:(?:to class )?with|(?:ready|prepared) (?:to|with))|be ready to|be prepared to|as you go,?|before you draft,?|at home,?)\s+/i,
 ];
 const WHEN_TAIL =
-  /\s*[-–—,(]*\s*\b(?:due|by|before|on|for|this|next|every)\s+(?:(?:next|this|the end of|following|class|start of)\s+)*(?:mon|tue|wed|thu|fri|sat|sun|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|class|week|\d{1,2}\/\d{1,2})[a-z]*\b[^,;]*$|\s*\((?:due|\d+\s*(?:pts?|points?|min(?:utes)?))[^)]*\)|\s*[-–—,]\s*\d+\s*(?:pts?|points?)\b.*$|\s+[-–—]\s+due\b.*$|\s+due\b.*$/i;
+  /\s*[-–—,(]*\s*\b(?:due|by|before|on|for|this|next|every)\s+(?:(?:next|this|the end of|following|class|start of)\s+)*(?:mon|tue|wed|thu|fri|sat|sun|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|class|week|\d{1,2}\/\d{1,2})[a-z]*\b[^,;]*$|\s*\((?:due|\d+\s*(?:pts?|points?|min(?:utes)?))[^)]*\)|\s*[-–—,]\s*\d+\s*(?:pts?|points?)\b.*$|\s+[-–—]\s+due\b.*$|\s+due\b.*$|\s+(?:performances?|presentations?|speeches) (?:start|begin|are)\b.*$/i;
 
 function plainJob(text) {
   let line = tidy(text);
@@ -158,7 +159,7 @@ function asStep(text) {
   if (!found) {
     return say("asWritten", { what: line }).text;
   }
-  const calm = line.replace(/\b[A-Z]{4,}\b/g, (word) => (/^(?:IXL|MLA|APA|FRQS?|NASA|STEM)$/.test(word) ? word : word.toLowerCase()));
+  const calm = line.replace(/\b[A-Z]{4,}\b/g, (word) => (/^(?:IXL|MLA|APA|FRQS?|NASA|STEM|SMART)$/.test(word) ? word : word.toLowerCase()));
   const rest = /^[A-Z][a-z]/.test(calm) && !/^[A-Z][\w']*\s+[A-Z]/.test(calm) ? calm.charAt(0).toLowerCase() + calm.slice(1) : calm;
   const article = found[1].endsWith("the") ? "" : /^(?:peer|final|rough|first|short|detailed|narrowed|decision|dimensioned|lab|study|chapter)\b/i.test(rest) && !/s\b/.test(rest.split(" ").slice(0, 3).pop()) ? "the " : "";
   return `${found[1]} ${article}${found[1].endsWith("the") ? rest.replace(/^(?:an?|the)\s+/i, "") : rest}`;
@@ -316,6 +317,9 @@ function sorted(pieces) {
     if (GRADING.test(piece.text) || (/:\W*$/.test(piece.text) && !isTest(piece.text))) {
       return { ...piece, label: "info" };
     }
+    if (/^(?:it'?s |this is |both |all )?due\b/i.test(piece.text)) {
+      return { ...piece, label: "info" }; // "due end of class tmrw" says when, not what
+    }
     if ((NOT_ASKED.test(piece.text) && !isTest(piece.text)) || /^complete sentences\b/i.test(piece.text)) {
       return { ...piece, label: "detail" };
     }
@@ -336,13 +340,16 @@ function sorted(pieces) {
     }
     return { ...piece, share: share.job, label: share.job >= JOB_SHARE ? "job" : label === "job" ? (share.detail > share.info ? "detail" : "info") : label };
   });
+  // "DISCUSSION: To Kill a Mockingbird ch 12-15" is a title and names the reading too, unless another line does.
+  const readsAlready = pieces.some((piece) => /\b(?:re-?)?read\b/i.test(piece.text) && readingIn(piece.text).length > 0);
+  const reading = (piece) => (!readsAlready && /\b(?:reading|discussion|read|pages?|pgs?|pp)\b/i.test(piece.text) && !/\b(?:notes|outline|problems?|worksheet|review|test|quiz)\b/i.test(piece.text) ? readingIn(piece.text) : []);
   // A title at the top ("Physics - Kinematics Problem Set") is not a job when the jobs are spelled out under it.
   return labelled.map((piece, i) => {
     const title = i < 2 && piece.label === "job" && !piece.bullet && !/\bdue\b/i.test(piece.text) && (!startsDoing(plainJob(piece.text)) || /^[^a-z]+$/.test(plainJob(piece.text))) && piece.text.split(" ").length <= 9 && !/[.!?]$/.test(piece.text) && !isTest(piece.text) && problemLists(piece.text).lists.length === 0;
     if (title && (asStep(plainJob(piece.text)) ?? "").startsWith("Do this part") && !/\d/.test(piece.text) && labelled.some((other, k) => k > i && other.label === "job")) {
-      return { ...piece, title: true }; // no words that say what to do, and other jobs follow: "Intro to Business"
+      return { ...piece, title: true, reading: reading(piece) }; // no words that say what to do, and other jobs follow: "Intro to Business"
     }
-    return title && labelled.some((other, k) => k > i && other.label === "job" && !HAND_IN.test(plainJob(other.text)) && (startsDoing(plainJob(other.text)) || other.bullet)) ? { ...piece, title: true } : piece;
+    return title && labelled.some((other, k) => k > i && other.label === "job" && !HAND_IN.test(plainJob(other.text)) && (startsDoing(plainJob(other.text)) || other.bullet)) ? { ...piece, title: true, reading: reading(piece) } : piece;
   });
 }
 
@@ -412,21 +419,37 @@ function withoutRepeats(steps) {
 
 // Up to three short requirements that can be ticked off by looking: "at least 3 sources; MLA format; graphite only".
 // Anything else is left to the box that shows what the assignment says.
-const CAN_CHECK = /^(?:at least|at most|no more than|exactly|min(?:imum)?|max(?:imum)?|\d|one\b|two\b|three\b|four\b|five\b|six\b|double[- ]spaced|typed|handwritten|no outside|no online)|\bonly$/i;
+const CAN_CHECK = /^(?:show (?:all |your )*work|box(?:ed)? (?:your |all |the )*answers?|(?:all |your )*work shown|two-column|paragraph proofs?|(?:a |one )?counter-?argument|complete sentences|in ink|in pencil|no (?:wikipedia|calculators?)|at least|at most|no more than|exactly|min(?:imum)?|max(?:imum)?|\d|one\b|two\b|three\b|four\b|five\b|six\b|double[- ]spaced|typed|handwritten|no outside|no online)|\bonly$/i;
 
-function checkList(pieces, a) {
+// Requirements that often sit in the middle of a line. Said the same short way each time.
+const ALSO_CHECK = [
+  [/\b(?:show|include) (?:all |your |ur |of )*(?:work|wrk|steps)\b|\b(?:all |your )?work (?:must be |should be |is )?shown\b/i, "your work shown"],
+  [/\bbox(?:ed)? (?:your |all |the |ur |final )*answers?\b/i, "answers boxed"],
+  [/\bcounter-?arguments?\b/i, "a counterargument"],
+  [/\btwo-column proofs?\b/i, "two-column proofs"],
+  [/\bparagraph proofs?\b/i, "a paragraph proof"],
+];
+
+function checkList(pieces, a, steps) {
   const chosen = [];
   const style = /\b(MLA|APA|Chicago)\b/.exec(pieces.filter((piece) => piece.label !== "info").map((piece) => piece.text).join(" "));
   if (style) {
     chosen.push(`${style[1]} format`);
   }
-  for (const piece of pieces.filter((p) => p.label === "detail" && !NOT_ASKED.test(p.text.replace(/^no (?:outside|online)/i, "")))) {
+  for (const piece of pieces.filter((p) => p.label === "detail" && !NOT_ASKED.test(p.text.replace(/^no (?:outside|online|wikipedia|calculators?)\b/i, "")))) {
     for (const clause of clausesOf(piece.text)) {
       const text = tidy(plainJob(clause).replace(/^(?:(?:please )?(?:include|use|cite|have|add|address|show|support it with)|(?:it |they )?(?:must|should) (?:be|have|include|use))\s+/i, "").replace(/\s*\([^)]*\)/g, ""));
       const size = text.split(" ").length;
       if (CAN_CHECK.test(text) && size <= 8 && chosen.length < 3 && !/\b(?:MLA|APA|pts?|points?|credit|late)\b/i.test(text) && !(a.length !== null && lengthIn(text) === a.length)) {
         chosen.push(/^[A-Z][a-z]/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text);
       }
+    }
+  }
+  const all = pieces.map((piece) => piece.text).join(". ");
+  const said = [...chosen, ...steps].join(". ");
+  for (const [pattern, words] of ALSO_CHECK) {
+    if (chosen.length < 4 && pattern.test(all) && !pattern.test(said) && !/\b(?:no need to|do not|don'?t) show\b/i.test(all)) {
+      chosen.push(words);
     }
   }
   return chosen.join("; ");
@@ -456,8 +479,13 @@ function onlyPicked(text, [first, second], picked) {
     : text.slice(0, from).replace(/\b(?:(?:either|an?|one|the|your)\s+)+$/i, "") + text.slice(to);
 }
 
-function vagueList(steps, wanted, kind) {
-  return steps === null ? null : { steps, show: Math.min(steps.length, wanted), kind, vague: true };
+// now and choices: the kind of work the app took it for, and the ones to offer instead ("Not quite? Switch to:").
+function vagueList(steps, wanted, kind, rawText, { show = null, as = null } = {}) {
+  if (steps === null) {
+    return null;
+  }
+  const list = { steps, show: Math.min(steps.length, show ?? wanted), kind, vague: true };
+  return isShortAsk(rawText) ? { ...list, ...switchChoices(rawText, as) } : list;
 }
 
 const THE_END = [WORDS.checkFor.split("{")[0], WORDS.checkWork, WORDS.turnIn];
@@ -488,11 +516,17 @@ function withPlan(made) {
   return null;
 }
 
+// The line shown with the steps: where they came from, or what would make them better.
+export function lineFor(made) {
+  return !made.vague ? MADE_LINE : (made.now ?? "unclear") === "unclear" ? VAGUE_LINE : SHORT_LINE;
+}
+
 // Steps for the pasted assignment.
 //   kind: the kind button the student tapped, or null. count: 3, 5 or 8. pick: the label of the choice they made.
+//   as: the kind of work they switched to for a short ask (short-ask.js), or null.
 // Returns { steps, show } (show: how many to put on screen first), or { choice: [label, label] } when the
 // assignment offers different kinds of work, or null when it finds no job.
-export function makeSteps(rawText, { kind = null, count, pick = null } = {}) {
+export function makeSteps(rawText, { kind = null, count, pick = null, as = null } = {}) {
   const wanted = normalizeStepCount(count);
   let pieces = piecesOf(rawText);
   const choice = choiceIn(pieces);
@@ -506,14 +540,21 @@ export function makeSteps(rawText, { kind = null, count, pick = null } = {}) {
       ? pieces.map((piece, i) => (i === choice.cue ? { ...piece, text: onlyPicked(piece.text, choice.options, picked).replace(/\beither\s+/i, ""), chosen: true } : piece))
       : pieces.filter((_, i) => i !== choice.cue && !others.some((option) => option.pieces.includes(i)));
   }
-  const vague = choice === null ? vagueSteps(rawText) : null;
+  const short = choice === null ? shortPlan(rawText, wanted, as) : null;
+  if (short !== null) {
+    return vagueList(short.steps, wanted, kind, rawText, { show: short.show ?? null, as });
+  }
+  let vague = choice === null && !isOwnWords(rawText) ? vagueSteps(rawText) : null; // short asks were read above
+  if (vague !== null && vague[0] === VAGUE_WORDS.unknown[0]) {
+    vague = lastStart(rawText) ?? vague; // the kind of work, when a word names it, before "Find the directions"
+  }
   if (vague !== null) {
-    return vagueList(vague, wanted, kind);
+    return vagueList(vague, wanted, kind, rawText);
   }
   pieces = sorted(pieces);
   const jobs = pieces.filter((piece) => piece.label === "job");
   if (jobs.length === 0) {
-    return vagueList(smallStart(rawText), wanted, kind);
+    return vagueList(lastStart(rawText), wanted, kind, rawText);
   }
 
   const a = detailsOf(pieces);
@@ -574,7 +615,7 @@ export function makeSteps(rawText, { kind = null, count, pick = null } = {}) {
         continue;
       }
     }
-    if (/^(?:re-?|finish )?read/i.test(text) || (!startsDoing(text) && !/\b(?:workbook|wb|ws|activit|exercise|worksheet|outline|notes?|questions?|review|summary|vocab|project|packet)/i.test(text) && readingIn(text).length > 0 && text.split(" ").length <= 6)) {
+    if (/^(?:(?:re-?|finish )?read|(?:sit with|skim|look over|go through|go over)\b)/i.test(text) && readingIn(text).length > 0 || /^(?:re-?|finish )?read/i.test(text) || (!startsDoing(text) && !/\b(?:workbook|wb|ws|activit|exercise|worksheet|outline|notes?|questions?|review|summary|vocab|project|packet)/i.test(text) && readingIn(text).length > 0 && text.split(" ").length <= 6)) {
       const parts = readingIn(text);
       if (parts.length > 0) {
         const reading = parts.map((what) => say("readPart", { what }, true));
@@ -647,6 +688,10 @@ export function makeSteps(rawText, { kind = null, count, pick = null } = {}) {
   // Problem lists get the room that is left, shared out. Each gets at least one step.
   const room = Math.max(0, wanted - steps.filter((step) => step.need).length);
   let seen = 0;
+  const inTitle = jobs.find((job) => job.title && job.reading.length > 0);
+  if (inTitle && !steps.some((step) => /^(?:Re-?read|Read)\b/.test(step.text ?? ""))) {
+    steps.unshift(...inTitle.reading.map((what) => say("readPart", { what }, true)));
+  }
   const readFirst = pieces.map((piece) => /\bafter (?:you(?:'ve| have)? )?(?:read|reading|watch|watching|watched)\s+((?:the|this|an?|your)\s+.{3,70}?)(?:,|\.|$)/i.exec(piece.text)).find((match) => match !== null);
   if (readFirst) {
     steps.unshift({ need: true, text: `${/watch/i.test(readFirst[0]) ? "Watch" : "Read"} ${shorten(readFirst[1])}` });
@@ -670,7 +715,7 @@ export function makeSteps(rawText, { kind = null, count, pick = null } = {}) {
   flat.push(...last);
 
   // What the finished work must have, in the assignment's own words, as one last check.
-  const details = checkList(pieces, a);
+  const details = checkList(pieces, a, flat.map((step) => step.text ?? ""));
   if (details !== "") {
     flat.push(say("checkFor", { details }, true));
   } else if (work !== null) {
@@ -690,9 +735,9 @@ export function makeSteps(rawText, { kind = null, count, pick = null } = {}) {
   if (planned !== null) {
     return { steps: planned, show: Math.min(planned.length, wanted + EXTRA), kind };
   }
-  const small = choice !== null || made.length > 1 ? null : smallStart(rawText, made[0] ?? null);
+  const small = choice !== null || made.length > 1 ? null : lastStart(rawText, made[0] ?? null);
   if (small !== null) {
-    return vagueList(small, wanted, kind);
+    return vagueList(small, wanted, kind, rawText);
   }
   return made.length === 0 ? null : { steps: made, show: Math.min(made.length, wanted + EXTRA), kind };
 }

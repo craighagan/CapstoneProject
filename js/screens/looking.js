@@ -12,6 +12,7 @@ import {
 } from "../logic/reflection.js";
 import { reflectionFacts } from "../logic/coach-move.js";
 import { TRUSTED_ADULT_LINE } from "../logic/chat.js";
+import { heardDistress } from "../logic/distress.js";
 import { coachHelper, runCoachMove } from "../coach-ai.js";
 import {
   loadMoments, saveMoments, loadHelps, saveHelps, loadParked, saveParked, loadRecall, saveRecall, loadCourses, saveCourses, loadBlockAnswers, saveBlockAnswers, loadReflections, saveReflections, deleteRemembered, loadIntake, saveIntake, loadShowGoal, saveShowGoal, loadSendGoal, saveSendGoal, loadProfileState,
@@ -176,9 +177,11 @@ async function finishReflection(ask) {
   reflectHelped = "";
   reflectTry = "";
   reflectToward = "";
-  reflectReply = REFLECT_FIXED_REPLY;
+  // What they wrote sounds serious: the line, and nothing goes to an AI (design/distress-check.md).
+  const heard = heardDistress(Object.values(answers).join(". ")) !== null;
+  reflectReply = heard ? TRUSTED_ADULT_LINE : REFLECT_FIXED_REPLY;
   dataChanged?.();
-  if (request === null || !coachHelper()) {
+  if (heard || request === null || !coachHelper()) {
     render();
     document.getElementById("reflect-reply")?.focus();
     return;

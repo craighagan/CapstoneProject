@@ -1305,3 +1305,10 @@ body.has-tabs input, body.has-tabs textarea, body.has-tabs select, body.has-tabs
   font-weight: 700;
   margin: 0 0 0.75rem;
 }
+
+/* "Not quite? Switch to:" under steps made from a few words */
+#switch-kind { margin: var(--space-2) 0 var(--space-4); }
+#switch-kind-line { margin: 0 0 var(--space-1); }
+
+/* The trusted-adult line: calm, and easy to see */
+.adult-line { color: var(--text); font-weight: 600; }

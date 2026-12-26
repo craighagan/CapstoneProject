@@ -1,9 +1,36 @@
 # Design & Implementation Blueprint: No-AI Step Maker v2
 
-**Status:** Proposal only — **not built**. Written 2026-12-26 for Ben and the parent to review before any code changes.
+**Status:** Partly built, see the box below. Written 2026-12-26 for Ben and the parent to review before any code changes.
 **Scope:** Both apps (website + iPhone app via the shared step maker, `PARITY.md`), plus the surrounding no-AI help paths (Stuck hints, coaching fallbacks, and feedback loop).
 **Research basis:** `00-knowledge-summary.md` sections 1, 2, 3, 4, 5, 6, 8; `04-design-and-gamification-ideas.md` ideas D2, D3, D4; `AGENTS.md` rules 1–11; `DECISIONS.md` T1, T2, T3, T4, T5, T8, T11, T12, T13, P1–P6.
 Parts without a direct study are marked **"design judgment, to be tested"**.
+
+
+> ## As built, 2026-12-26
+>
+> **Built: the distress check, Phases 0, 1, 2 and 4, in both apps.** The website is tested; the iPhone is written, not compiled. **Not built:** the trained sorter (Phase 3), retraining the line sorter (Phase 5), and the other no-AI hints (Phase 6). What follows is the original proposal. Where the two differ, this box is right.
+>
+> | | Before | Now |
+> |---|---|---|
+> | Open assignments: nothing missed, nothing wrong | 61% | 69% |
+> | Open assignments: jobs found | 83% | 86% |
+> | Locked assignments: nothing missed, nothing wrong | 36% | 40% |
+> | Locked assignments: jobs found | 71% | 72% |
+> | 90 short prompts written while building: end in "Find the directions" | 16 | 5 |
+> | The same 90: a general plan, or only one or two steps | 18 | 5 |
+>
+> The first four rows come from `scripts/score-steps.mjs`. The locked cases were never read. **The 90 prompts are not a fair test:** the agent that wrote the rules wrote them and fixed what they showed. The locked short prompts were not judged again. The 65 to 75% targets for locked assignments in section 10 were not reached.
+>
+> **How it differs from the proposal**
+> - **Rules, not a trained sorter.** `js/logic/short-ask.js` adds up points for telling words. The proposal's own open question was whether that is enough. Build the sorter only if real prompts from Ben still go wrong. It would also cost about 70 KB, not 40 to 65.
+> - **The older recipes still go first** when they fit (`vague-asks.js`, `common-jobs.js`). The new rules clean up what they are given and take over where they found nothing.
+> - **F4 was dropped.** The formula in `sci-08` is the teacher's own. The scoring script was wrong to call it an answer, so the script was fixed.
+> - **F8 waits** with the line sorter. F1, F2, F3, F5, F6 and F7 are in, except "sit with Act 3" (`ela-22`).
+> - **The switch goes away once the student changes a step**, instead of asking before it replaces their words.
+> - **A teacher's words are told apart from the student's:** "you" with no "I" or "my" means the step maker reads it, so no job is dropped.
+> - **A name is never put in a step.** "with jamie" becomes "Decide together who does which part".
+>
+> **For Ben:** the switch line and its twelve words (`KIND_CHIPS`, `SWITCH_LINE`), the new steps (`KIND_WORDS`) and "Starting steps from what you typed" (`SHORT_LINE`), all in `js/logic/step-words.js`. He has not seen any of it.
 
 ---
 

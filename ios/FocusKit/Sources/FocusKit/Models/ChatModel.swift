@@ -248,6 +248,17 @@ public final class ChatModel {
     refreshAvailability()
     let cut = Text.cut(Text.trimmed(draft), to: content.limits.message)
     guard isAvailable, !isReplying, !cut.isEmpty else { return }
+    // Checked here first, so words that sound serious go to no AI and are not saved. The line shows,
+    // and the chat goes on (../../design/distress-check.md).
+    if Distress.heard(in: cut) == .serious {
+      draft = ""
+      cutNote = nil
+      turns.append(
+        ChatTurn(role: .assistant, text: content.safety.line, kind: .trustedAdult))
+      speaker.stop()
+      speaker.speak(content.safety.line, kind: .trustedAdult)
+      return
+    }
     // Earlier messages stay with the AI they were written to. If the AI changed, keep the old
     // chat saved and start a new one, so nothing typed for this iPhone is sent to a service.
     let switched = turns.contains { $0.role == .user } && currentAIId() != chatAIId

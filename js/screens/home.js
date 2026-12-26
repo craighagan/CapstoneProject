@@ -5,9 +5,11 @@
 import { cleanPastedText, limitPaste } from "../logic/clean-text.js";
 import { KINDS, DEFAULT_STEP_COUNT, starterStepsFor, withTwoMinuteStart, showingLine } from "../logic/starter-steps.js";
 import { suggestKind, findRequirements, coreTask, findDueDates } from "../logic/heuristics.js";
-import { makeSteps } from "../logic/step-maker.js";
-import { BY_AI, CHOICE_LINE, MADE_LINE, SOME_AI, VAGUE_LINE, WITHOUT_AI } from "../logic/step-words.js";
+import { lineFor, makeSteps } from "../logic/step-maker.js";
+import { BY_AI, CHOICE_LINE, KIND_CHIPS, SOME_AI, SWITCH_LINE, WITHOUT_AI } from "../logic/step-words.js";
 import { normalizeStepCount, DEFAULT_PICKED_COUNT } from "../logic/step-count.js";
+import { heardDistress, isBrief } from "../logic/distress.js";
+import { TRUSTED_ADULT_LINE } from "../logic/chat.js";
 import { loadWork, loadParked, loadCourses, loadLookbackCardDate, saveLookbackCardDate, takeSkipLookbackClock, loadAbout, loadDeviceAi, loadDevicePicked, saveDevicePicked, loadUseAiForSteps, saveUseAiForSteps, loadDraft, saveDraft } from "../storage.js";
 import { courseFor, offerLine, offerButton } from "../logic/courses.js";
 import { aboutIsSent } from "../logic/about-me.js";
@@ -57,6 +59,7 @@ let effortLineShown = false; // the thinking-setting line is shown once per visi
 let suggestAbort = null; // cancels the AI request started from the home screen
 let suggestRun = 0; // changes when the student moves on, so a late reply is not used
 let mine = false; // the student wrote or changed the steps on screen
+let adultShownFor = null; // the words the trusted-adult line was already shown for
 let replaceAsked = false; // "this replaces your steps" was shown; the next press goes ahead
 
 // ---------- half-finished work (design/keep-data-safe.md) ----------
@@ -67,6 +70,8 @@ let draftDirty = false;
 let draftHeld = false; // after the trusted-adult line: those words are not kept (as on the iPhone)
 let draftSteps = null; // steps from the last visit, waiting to be put back
 let sourceLine = "";
+let switchedTo = null; // the kind of work picked under "Not quite? Switch to:", or null
+let switchChoices = []; // the kinds offered there for the steps on screen; none once the steps are the student's own
 
 function touchDraft() {
   draftDirty = true;
@@ -85,6 +90,7 @@ function writeDraft() {
     writing: open?.writing === true,
     mine: mine || open !== null,
     source: sourceAfter(sourceLine, open?.withIdea === true),
+    as: switchedTo,
   };
   saveDraft({ text: textBox.value, className: classInput.value, kind: chosenKind, count: pickedCount(), ...steps });
 }
@@ -112,7 +118,7 @@ function restoreDraft() {
   if (saved.kind !== null) chooseKind(saved.kind);
   else refreshKindSuggestion();
   refreshCourseOffer();
-  if (saved.steps) draftSteps = { steps: saved.steps, shown: saved.shown, writing: saved.writing, mine: saved.mine, source: saved.source };
+  if (saved.steps) draftSteps = { steps: saved.steps, shown: saved.shown, writing: saved.writing, mine: saved.mine, source: saved.source, as: saved.as ?? null };
   clearTimeout(draftTimer);
   draftDirty = false; // nothing changed: it is already saved
 }
@@ -129,6 +135,8 @@ function restoreDraftSteps() {
     mine = back.mine;
     madeFromText = !back.mine;
     showSource(back.source);
+    const made = back.source === WITHOUT_AI && !back.mine ? makeSteps(cleanPastedText(textBox.value), { kind: chosenKind, count: pickedCount(), as: back.as }) : null;
+    offerSwitch(made, back.as);
     stepsHeading.textContent = back.source === "" ? OWN_STEPS_HEADING : STARTER_STEPS_HEADING;
     renderSteps(back.shown);
     showRequirements(textBox.value);
@@ -323,6 +331,7 @@ function renderSteps(count) {
   }
   showMore.hidden = count >= allSteps.length;
   showingNote.textContent = showingLine(Math.min(count, allSteps.length), allSteps.length);
+  refreshSwitch();
   refreshLines();
   touchDraft();
 }
@@ -339,6 +348,17 @@ showButton.addEventListener("click", async () => {
   }
 
   if (suggesting) {
+    return;
+  }
+  // The student's own few words sound serious: the line comes first, with no steps, nothing kept and nothing sent. A
+  // second press goes on, because the words may belong to the assignment (design/distress-check.md).
+  if (heardDistress(text) === "serious" && isBrief(text) && adultShownFor !== text) {
+    adultShownFor = text;
+    placeStepsPreview(false);
+    hideWorkChoice();
+    clearDraft();
+    draftHeld = true;
+    showLines(TRUSTED_ADULT_LINE, ADULT_GO_ON);
     return;
   }
   if (hasOwnSteps() && !replaceAsked) {
@@ -369,6 +389,25 @@ showButton.addEventListener("click", async () => {
   message.textContent = "";
   showOwnSuggestions(text, truncated ? "That's a long one. The first 6,000 characters are kept." : "");
 });
+
+const ADULT_GO_ON = "If these words are from your assignment, press Suggest some to start again.";
+
+// The line under the buttons. The trusted-adult line, when there is one, comes first and stands out.
+function showLines(adult, ...rest) {
+  message.textContent = rest.filter((line) => line !== "").join(" ");
+  if (adult !== "") {
+    const strong = document.createElement("strong");
+    strong.className = "adult-line";
+    strong.textContent = adult;
+    message.prepend(strong, " ");
+  }
+}
+
+// The trusted-adult line for what is typed, or "". A long paste is mostly the teacher's words, so only the serious ones count.
+function adultLine(text) {
+  const heard = heardDistress(text);
+  return heard === "serious" || (heard === "strained" && isBrief(text)) ? TRUSTED_ADULT_LINE : "";
+}
 
 // Steps made from the assignment with no AI (design/step-maker.md). When the assignment offers two kinds of work the
 // app asks which one first; when it finds nothing it is sure of, the starter steps show as before.
@@ -416,6 +455,29 @@ function sourceAfter(line, withIdea) {
   return withIdea && line !== BY_AI ? SOME_AI : line;
 }
 
+// "Not quite? Switch to:" under steps made from a few words. A tap makes the steps again for that kind of work. The row
+// goes away as soon as the student changes a step, so it can never replace something they wrote.
+const switchRow = document.getElementById("switch-kind");
+document.getElementById("switch-kind-line").textContent = SWITCH_LINE;
+
+function offerSwitch(made, as = null) {
+  switchedTo = as;
+  switchChoices = made?.choices ?? [];
+}
+
+function refreshSwitch() {
+  switchRow.hidden = mine || switchChoices.length === 0;
+  document.getElementById("switch-kind-buttons").replaceChildren(
+    ...(switchRow.hidden ? [] : switchChoices).map(({ id, label }) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.addEventListener("click", () => showOwnSuggestions(textBox.value, "", null, id));
+      return button;
+    }),
+  );
+}
+
 // A short assignment gives fewer steps than the student picked. The starter steps for the kind then wait under
 // "Show more steps", so the student can have them without being given filler.
 function withStarterSteps(made, text) {
@@ -425,8 +487,9 @@ function withStarterSteps(made, text) {
   return made.steps.length >= pickedCount() ? made.steps : [...made.steps, ...starterStepsFor(chosenKind).filter((step) => !made.steps.includes(step))];
 }
 
-function showOwnSuggestions(text, note, pick = null) {
-  const made = makeSteps(cleanPastedText(text), { kind: chosenKind, count: pickedCount(), pick });
+function showOwnSuggestions(pasted, note, pick = null, as = null) {
+  const { text } = limitPaste(pasted);
+  const made = makeSteps(cleanPastedText(text), { kind: chosenKind, count: pickedCount(), pick, as });
   hideWorkChoice();
   if (made !== null && made.choice) {
     askWhichWork(text, note, made.choice);
@@ -434,13 +497,14 @@ function showOwnSuggestions(text, note, pick = null) {
   }
   madeFromText = made !== null;
   mine = false;
+  offerSwitch(made, as);
   showSource(WITHOUT_AI);
   allSteps = withStarterSteps(made, text);
   stepsHeading.textContent = STARTER_STEPS_HEADING;
   ready.textContent = "";
   renderSteps(made === null ? pickedCount() : made.show); // the rest are under Show more steps
   showRequirements(text);
-  message.textContent = [note, made === null ? "" : made.vague ? VAGUE_LINE : MADE_LINE].filter((line) => line !== "").join(" ");
+  showLines(adultLine(text), note, as === null ? "" : `Switched to ${KIND_CHIPS[as]}.`, made === null ? "" : lineFor(made));
   openStepsPreview();
 }
 textBox.addEventListener("input", hideWorkChoice); // a question about old text goes away
@@ -464,13 +528,14 @@ function openOwnEditor(startDraft, source = "", quiet = false) {
   replaceAsked = false;
   mine = false;
   showSource(source);
+  offerSwitch(null);
   allSteps = [];
   shownCount = 0;
   ready.textContent = "";
   stepsHeading.textContent = OWN_STEPS_HEADING;
   renderSteps(0);
   showRequirements(start.text);
-  message.textContent = start.truncated ? "That's a long one. The first 6,000 characters are kept." : "";
+  showLines(adultLine(start.text), start.truncated ? "That's a long one. The first 6,000 characters are kept." : "");
   if (quiet) placeStepsPreview(true);
   else openStepsPreview();
   openFreshEditor(
@@ -767,7 +832,7 @@ async function suggestWithChosenService(text) {
 // Shows what an AI suggested, or the starter steps with the reason when it gave none.
 function showSuggestResult(result, text, fromLine) {
   if (result.trustedAdult) {
-    message.textContent = "If something serious is going on, please talk to an adult you trust.";
+    showLines(TRUSTED_ADULT_LINE);
     clearDraft(); // these words are not kept
     draftHeld = true;
     return;
@@ -776,15 +841,17 @@ function showSuggestResult(result, text, fromLine) {
   showSource(fromAi ? BY_AI : WITHOUT_AI);
   madeFromText = false;
   mine = false;
+  offerSwitch(null);
   let showFirst = pickedCount();
   if (fromAi) {
     allSteps = result.steps;
     showFirst = allSteps.length; // every AI step shows: it may be a few more than the pick
-    message.textContent = fromLine;
+    showLines(adultLine(text), fromLine);
   } else {
     const made = makeSteps(cleanPastedText(text), { kind: chosenKind, count: pickedCount() });
     showFirst = made?.show ?? showFirst; // a choice between two kinds of work is not asked here: the starter steps show
     madeFromText = Boolean(made?.steps);
+    offerSwitch(made);
     allSteps = withStarterSteps(madeFromText ? made : null, text);
     setTextWithSaid(message, `${result.error} Here are the starter steps instead.`, result);
     if (result.rejected) {

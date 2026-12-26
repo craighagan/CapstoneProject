@@ -9,7 +9,7 @@ import vm from "node:vm";
 const ROOT = new URL("../", import.meta.url);
 const LOGIC = new URL("js/logic/", ROOT);
 // Each file comes after the files it imports.
-const FILES = ["step-count", "step-words", "line-sorter-weights", "assignment-lines", "assignment-parts", "line-sorter", "common-jobs", "vague-asks", "step-maker"];
+const FILES = ["step-count", "step-words", "line-sorter-weights", "assignment-lines", "assignment-parts", "line-sorter", "common-jobs", "vague-asks", "short-ask", "step-maker"];
 
 function packed(name) {
   const source = readFileSync(new URL(`${name}.js`, LOGIC), "utf8");
@@ -57,12 +57,13 @@ ${FILES.map(packed).join("")}
 // Text in and out, so the Swift side needs no JavaScript objects.
 return {
   make: (request) => {
-    const { text, kind, count, pick } = JSON.parse(request);
-    const made = files["step-maker"].makeSteps(text, { kind, count, pick });
-    const { CHOICE_LINE, MADE_LINE, VAGUE_LINE } = files["step-words"];
+    const { text, kind, count, pick, as } = JSON.parse(request);
+    const { makeSteps, lineFor } = files["step-maker"];
+    const made = makeSteps(text, { kind, count, pick, as });
+    const { CHOICE_LINE } = files["step-words"];
     if (made === null) return "{}";
     if (made.choice) return JSON.stringify({ choice: made.choice, line: CHOICE_LINE });
-    return JSON.stringify({ steps: made.steps, show: made.show, line: made.vague ? VAGUE_LINE : MADE_LINE });
+    return JSON.stringify({ steps: made.steps, show: made.show, line: lineFor(made), choices: made.choices });
   },
 };
 })();
@@ -73,8 +74,8 @@ return {
 export function runner(source = bundle()) {
   const context = vm.createContext(Object.create(null));
   vm.runInContext(source, context);
-  return (text, { kind = "other", count = 5, pick = null } = {}) =>
-    JSON.parse(vm.runInContext(`stepMaker.make(${JSON.stringify(JSON.stringify({ text, kind, count, pick }))})`, context));
+  return (text, { kind = "other", count = 5, pick = null, as = null } = {}) =>
+    JSON.parse(vm.runInContext(`stepMaker.make(${JSON.stringify(JSON.stringify({ text, kind, count, pick, as }))})`, context));
 }
 
 export function cases() {
@@ -84,6 +85,8 @@ export function cases() {
     ...load("open").map(({ text, kind, count }) => ({ text, kind: kind ?? "other", count })),
     ...load("vague-open").map(({ text }) => ({ text, kind: "other", count: 5 })),
     ...["read the great gatsby", "memorize my lines", "outline chapter 6", "fix my code for class", "get ready for the SAT", "i have a history paper due friday", "email my teacher about an extension", "prepare for a debate on school uniforms", "practice piano"].map((text) => ({ text, kind: "other", count: 5 })),
+    ...["clean up my python game so it doesnt crash when u press q", "help me figure out what to write my college essay about", "i have a dbq tomorrow and i barely know the era", "catch up on bio labs and ask about extra credit", "plan out my history podcast with jamie", "compare mitosis and meiosis in a venn diagram", "make sure i understand quadratics for the test", "write something creative using our vocab words"].map((text) => ({ text, kind: "other", count: 5 })),
+    { text: "something about my bridge", kind: "other", count: 5, as: "fix" },
     { text: "Our class is about volcanoes this week.", kind: "reading", count: 5 },
     { text: "Make a poster or a 2-minute video about the water cycle. Use at least 3 sources.", kind: "project", count: 5, pick: "2-minute video" },
   ];

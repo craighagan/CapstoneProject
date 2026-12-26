@@ -22,6 +22,7 @@ import { openLookup } from "./lookup.js";
 import { coachHelper, runCoachMove } from "../coach-ai.js";
 import { canAskQuestion, stuckFacts, fallbackLine, followUpFor, FOLLOW_UP_THINKING, FOLLOW_UP_DONE, canTidy, tidyFacts, tidyUnchangedLine, TIDY_BUTTON, TIDY_THINKING, TIDY_USE, TIDY_USING, TIDY_OFFER } from "../logic/coach-move.js";
 import { TRUSTED_ADULT_LINE } from "../logic/chat.js";
+import { heardDistress } from "../logic/distress.js";
 import { rate, stuckFixedFirst } from "../learner.js";
 import { onOtherTabSaved } from "../other-tabs.js";
 import { feedbackRow } from "../ui/feedback-row.js";
@@ -330,9 +331,17 @@ function fillTidy(holder) {
   }
 }
 
+// What the student wrote about being stuck sounds serious (design/distress-check.md).
+function askSoundsSerious() {
+  return heardDistress([askTried, askDontGet].join(". ")) !== null;
+}
+
 async function runTidy(holder) {
   if (!canTidy({ helperReady: coachHelper() !== null, dontGet: askDontGet, tidies, busy: tidyBusy })) {
     return;
+  }
+  if (askSoundsSerious()) {
+    return; // the line is already under the boxes, and nothing is sent
   }
   tidies += 1;
   tidyBusy = true;
@@ -380,6 +389,13 @@ function resetCoach() {
 async function askCoachQuestion(step, force = false) {
   const hint = hintsShown;
   if (!canAskQuestion({ hintsShown: Math.min(hint + 1, STUCK_HINTS.length), asks: coachAsks, busy: coachBusy, fallbackShown: coachFixed })) {
+    return;
+  }
+  if (askSoundsSerious()) {
+    coachLine = TRUSTED_ADULT_LINE;
+    coachAi = false;
+    renderWork();
+    workBody.querySelector("#coach-status")?.focus();
     return;
   }
   // Mostly "Meh" or "Not this" lately: the fixed question first, and no AI call until "See the AI's question".
@@ -726,9 +742,11 @@ function parkSection() {
       parkNote = "Write a few words first.";
     } else {
       parked = next;
+      const heard = heardDistress(parkText) !== null;
       parkText = "";
       saveFailed = !saveParked(parked);
       parkNote = !saveFailed ? "Saved for later." : "That could not be saved here, so it will be lost if you close this page.";
+      if (heard) parkNote += ` ${TRUSTED_ADULT_LINE}`;
     }
     renderWork(false);
     workBody.querySelector("#park-text")?.focus();
@@ -774,6 +792,11 @@ function askSection(step) {
   const wrap = el("div", undefined, { class: "ask" });
   wrap.append(el("p", "Ask a person", { class: "ask-title" }));
   wrap.append(el("p", "A person can help most. Fill this in, then copy it or show it.", { class: "hint" }));
+  const adult = el("p", undefined, { class: "gentle", role: "status", id: "ask-adult" });
+  const showAdult = () => {
+    const line = askSoundsSerious() ? TRUSTED_ADULT_LINE : "";
+    if (adult.textContent !== line) adult.textContent = line;
+  };
   const boxes = [
     ["ask-on", "I'm on:", () => askOn, (v) => { askOn = v; }],
     ["ask-tried", "I tried:", () => askTried, (v) => { askTried = v; }],
@@ -786,13 +809,15 @@ function askSection(step) {
       set(box.value);
       dropTidy();
       fillTidy(tidyHolder);
+      showAdult();
     });
     wrap.append(box);
     if (id !== "ask-on") addMic(box);
   }
   const tidyHolder = el("div", undefined, { class: "tidy" });
   fillTidy(tidyHolder);
-  wrap.append(tidyHolder);
+  showAdult();
+  wrap.append(adult, tidyHolder);
   const status = el("p", undefined, { class: "gentle", role: "status", id: "ask-status" });
   const copy = button("Copy my question", () => {
     const fields = { on: askOn, tried: askTried, dontGet: askDontGet };

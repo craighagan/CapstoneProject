@@ -99,6 +99,8 @@ public final class PlannerModel {
     thinking = false
     showEmptyNote = false
     workChoice = nil
+    adultShownFor = nil
+    shortCache = nil
     aiRun += 1  // a reply still on its way is dropped
   }
 
@@ -293,12 +295,88 @@ public final class PlannerModel {
     draft.fromAI = false
     draft.mixedAI = false
     draft.madeLine = made
+    draft.switchedTo = nil
     draft.aiClass = nil
     draft.reusedFromClass = nil
     draft.suggested = true
     for text in chosen { append(text) }
     draft.stage = .editor
     persist()
+    return true
+  }
+
+  // MARK: "Not quite? Switch to:" (../../design/no-ai-steps-v2.md)
+
+  @ObservationIgnored private var shortCache: (key: [String], made: ShortSteps?)?
+
+  private func shortSteps() -> ShortSteps? {
+    let text = PastedText.clean(draft.text)
+    let key = [text, draft.kindId, String(draft.stepCount), draft.switchedTo ?? ""]
+    if let shortCache, shortCache.key == key { return shortCache.made }
+    let made = stepMaker.short(
+      from: text, kindId: draft.kindId, count: draft.stepCount, switchedTo: draft.switchedTo)
+    shortCache = (key, made)
+    return made
+  }
+
+  private func shown(_ made: ShortSteps) -> [String] {
+    made.steps.prefix(made.show).map { Text.cut($0, to: content.limits.stepLength) }
+  }
+
+  /// The kinds of work to offer instead, for steps made from a few words with no AI. Empty as soon
+  /// as the student changes a step, so a tap can never replace something they wrote.
+  public var switchChoices: [SwitchChoice] {
+    guard draft.stage == .editor, draft.madeLine != nil, !draft.fromAI, let made = shortSteps(),
+      draft.steps.map(\.text) == shown(made), draft.steps.allSatisfy({ $0.doneLine.isEmpty })
+    else { return [] }
+    return made.choices
+  }
+
+  /// Makes the steps again for another kind of work.
+  public func switchKind(to id: String) {
+    guard switchChoices.contains(where: { $0.id == id }) else { return }
+    let before = draft.switchedTo
+    draft.switchedTo = id
+    guard let made = shortSteps() else {
+      draft.switchedTo = before
+      return
+    }
+    draft.steps = []
+    draft.nudgeDismissed = []
+    forgetNudges()
+    draft.madeLine = made.line
+    for text in shown(made) { append(text) }
+    persist()
+  }
+
+  // MARK: The trusted-adult line with no AI (../../design/distress-check.md)
+
+  /// The note on screen is, or starts with, the trusted-adult line, so it is shown clearly.
+  public var noteIsForAdult: Bool { aiNote?.hasPrefix(content.safety.line) == true }
+
+  /// The words the line was already shown for. Memory only.
+  @ObservationIgnored private var adultShownFor: String?
+
+  /// The trusted-adult line for what is typed, or nil. A long paste is mostly the teacher's words,
+  /// so only the serious ones count there.
+  private var adultLine: String? {
+    let text = draft.text
+    let heard = Distress.heard(in: text)
+    return heard == .serious || (heard == .strained && Distress.isBrief(text))
+      ? content.safety.line : nil
+  }
+
+  /// The student's own few words sound serious: the line comes first, with no steps, nothing sent
+  /// and nothing kept on the phone. A second tap goes on, because the words may belong to the
+  /// assignment.
+  private func stopsForAdultLine() -> Bool {
+    guard Distress.heard(in: draft.text) == .serious, Distress.isBrief(draft.text),
+      adultShownFor != draft.text
+    else { return false }
+    adultShownFor = draft.text
+    workChoice = nil
+    aiNote = "\(content.safety.line) \(Words.adultGoOn)"
+    try? store.save(Draft.empty)
     return true
   }
 
@@ -317,8 +395,11 @@ public final class PlannerModel {
     }
     guard !thinking else { return }
     aiNote = nil
+    if stopsForAdultLine() { return }
+    let adult = adultLine
     guard useAI(), let coach, coach.isAvailable else {
       makeSuggested()
+      aiNote = adult
       return
     }
     thinking = true
@@ -350,6 +431,7 @@ public final class PlannerModel {
       if importSteps(steps, kindId: draft.kindId) {
         draft.aiClass = lines.contains { $0.kind == .course } ? course : nil
         persist()
+        aiNote = adult
       }
     case .trustedAdult:
       // The words are not kept, and no steps are made. The fixed line is shown.
@@ -357,7 +439,9 @@ public final class PlannerModel {
       aiNote = content.safety.line
     case .fallback(let reason):
       makeSuggested()
-      if reason != .unavailable { aiNote = Words.coachFallback }
+      let fallback = reason == .unavailable ? nil : Words.coachFallback
+      let notes = [adult, fallback].compactMap { $0 }
+      aiNote = notes.isEmpty ? nil : notes.joined(separator: " ")
     }
   }
 
@@ -471,6 +555,7 @@ public final class PlannerModel {
     draft.madeLine = nil
     idea = nil
     workChoice = nil
+    if let adultLine { aiNote = adultLine }
     draft.stage = .saying
     showEmptyNote = false
     persist()

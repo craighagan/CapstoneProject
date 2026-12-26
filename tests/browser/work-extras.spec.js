@@ -190,3 +190,19 @@ test("Recall: a refresh while the question is open loses nothing but the questio
   await expect(page.getByText("One thing you just learned?")).toHaveCount(0);
   expect(await storedSection(page, "recall")).toBeNull();
 });
+
+// The adult line with no AI (design/distress-check.md).
+test("Stuck and Park a thought show the adult line when the words sound serious, and take it away when they change", async ({ page }) => {
+  const LINE = "If something serious is going on, please talk to an adult you trust.";
+  await startKind(page, "Essay");
+  await page.getByRole("button", { name: "Park a thought" }).click();
+  await page.getByLabel("A thought for later").fill("i dont want to be here anymore");
+  await page.getByRole("button", { name: "Save thought" }).click();
+  await expect(page.getByText(`Saved for later. ${LINE}`)).toBeVisible();
+  await page.getByRole("button", { name: "Stuck", exact: true }).click();
+  await page.getByRole("button", { name: "Another hint" }).click();
+  await page.getByLabel("I don't get:").fill("anything. i want to die");
+  await expect(page.locator("#ask-adult")).toHaveText(LINE);
+  await page.getByLabel("I don't get:").fill("the second question");
+  await expect(page.locator("#ask-adult")).toHaveText("");
+});

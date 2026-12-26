@@ -27,6 +27,27 @@ struct EditorView: View {
     return planner.madeLine ?? Words.suggestedBy
   }
 
+  /// Other kinds of work for steps made from a few words. Gone once the student changes a step.
+  private var switchRow: some View {
+    VStack(alignment: .leading, spacing: Theme.Space.small) {
+      Text(Words.switchKind)
+        .font(Theme.Typography.small)
+        .foregroundStyle(Theme.Palette.quiet)
+      LazyVGrid(
+        columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Theme.Space.small
+      ) {
+        ForEach(planner.switchChoices) { choice in
+          Button(choice.label) { planner.switchKind(to: choice.id) }
+            .buttonStyle(QuietButtonStyle())
+            .accessibilityIdentifier("switch-\(choice.id)")
+        }
+      }
+    }
+    .padding(.top, Theme.Space.small)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("switch-kind")
+  }
+
   /// "Add as a step" for one line the student chose; "Added" once it is a step.
   @ViewBuilder
   private func addAsStepButton(_ line: String, id: String) -> some View {
@@ -60,8 +81,11 @@ struct EditorView: View {
                 ? "ai-label"
                 : (planner.draft.reusedFromClass != nil ? "last-time-label" : "starter-label"))
           if let note = planner.aiNote {
-            Text(verbatim: note).font(Theme.Typography.small).foregroundStyle(Theme.Palette.quiet)
+            Text(verbatim: note)
+              .font(planner.noteIsForAdult ? Theme.Typography.body.bold() : Theme.Typography.small)
+              .foregroundStyle(planner.noteIsForAdult ? Theme.Palette.ink : Theme.Palette.quiet)
           }
+          if !planner.switchChoices.isEmpty { switchRow }
         }
         .listRowBackground(Color.clear)
       }

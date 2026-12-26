@@ -14,6 +14,7 @@ import { setTextWithSaid } from "../ui/service-said.js";
 import { hasOtherReady } from "../logic/service-failure.js";
 import { TALK_REPEAT_LINE } from "../logic/about-me.js";
 import { MAX_MESSAGE, OPENING_QUESTION, TRUSTED_ADULT_LINE } from "../logic/chat.js";
+import { heardDistress } from "../logic/distress.js";
 import { HINTS_ONLY_LINE } from "../logic/answer-guard.js";
 import { TALKING_ABOUT_ASSIGNMENT, ASSIGNMENT_CLEAR_LABEL, ASSIGNMENT_SENT_LINE, normalizeAssignment } from "../logic/assignment.js";
 import { MAX_CHATS, titleFor, isPlaceholderTitle, upsertChat, deleteChat, trimItems, sentMessages, savableItems, hasContent, dateLabel, isToday } from "../logic/chat-store.js";
@@ -692,6 +693,14 @@ async function sendChat() {
     chat = { ...blankChat(chat.kind), step: chat.step, useAssignment: chat.useAssignment };
     buildChat();
     chatParts.input.value = text;
+  }
+  // Checked here first, so a message that sounds serious is not sent to any AI (design/distress-check.md). The chat goes on.
+  if (heardDistress(text) === "serious") {
+    chatParts.input.value = "";
+    addChatBubble("you", text);
+    showChatResult({ trustedAdult: true }, null);
+    chatParts.input.focus();
+    return;
   }
   const ai = chatAi();
   if (ai?.device) {
