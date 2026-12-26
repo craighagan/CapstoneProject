@@ -1,6 +1,6 @@
 # Putting the app on the web server (slice D1)
 
-Only the parent runs this (DECISIONS T7). It copies just `index.html`, `css/` and `js/` to the server, and removes everything else there.
+Only the parent runs this (DECISIONS T7). It copies just `index.html`, `css/`, `js/`, `icons/` and `about/` to the server, and removes everything else there.
 
 ## What it does
 

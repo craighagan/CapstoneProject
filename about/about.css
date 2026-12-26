@@ -1,0 +1,66 @@
+/* The page about the app. The colours are the app's own (css/styles.css). */
+:root {
+  --bg: #fbf6ec;
+  --surface: #fffdf8;
+  --line: #ddd3bd;
+  --text: #2e2a24;
+  --muted: #6b6257;
+  --accent: #4f6b3a;
+  --on-accent: #fbf6ec;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #26231e;
+    --surface: #2f2b25;
+    --line: #4a443a;
+    --text: #f1ebe0;
+    --muted: #c2b8a6;
+    --accent: #a9c08f;
+    --on-accent: #26231e;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 1.05rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+main { max-width: 40rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+header { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1.25rem; }
+header img { border-radius: 1.25rem; flex: none; }
+h1 { margin: 0; font-size: 2.1rem; line-height: 1.15; color: var(--accent); }
+h2 { margin: 2.25rem 0 0.5rem; font-size: 1.3rem; color: var(--accent); }
+.tagline { margin: 0.3rem 0 0; font-size: 1.15rem; }
+.small, .label { font-size: 0.95rem; color: var(--muted); }
+
+.open {
+  display: inline-block;
+  padding: 0.8rem 1.5rem;
+  border-radius: 0.6rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.open:hover { text-decoration: underline; }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.example {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: var(--surface);
+}
+
+.example p { margin: 0; }
+.example blockquote { margin: 0.25rem 0 1rem; }
+.example ol { margin: 0.25rem 0 0.5rem; }
+ul, ol { padding-left: 1.4rem; }
+li { margin: 0.4rem 0; }
