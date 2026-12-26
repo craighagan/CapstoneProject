@@ -9,7 +9,7 @@ import { VERSION } from "../js/version.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FILES = ["index.html", "manifest.webmanifest"]; // copied when present
-const DIRS = ["css", "js", "icons"]; // copied when present
+const DIRS = ["css", "js", "icons", "about"]; // copied when present
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {

@@ -20,7 +20,7 @@ const TYPES = {
   ".txt": "text/plain; charset=utf-8",
 };
 
-const SERVED_FOLDERS = ["css", "js", "icons"];
+const SERVED_FOLDERS = ["css", "js", "icons", "about"];
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url || "/", "http://localhost");
@@ -33,7 +33,7 @@ const server = createServer(async (req, res) => {
     res.end("Bad request");
     return;
   }
-  const relative = pathname === "/" ? "index.html" : pathname.slice(1);
+  const relative = pathname === "/" ? "index.html" : pathname === "/about/" ? "about/index.html" : pathname.slice(1);
 
   const fullPath = resolve(join(ROOT, normalize(relative)));
   // Check the final resolved path, so "..%2f" tricks cannot slip past the folder check.
