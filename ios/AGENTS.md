@@ -258,10 +258,12 @@ Report failures and gaps as plainly as successes. A wrong "it works" is the most
 - `DECISIONS.md`: any new or changed decision goes in its change log with the date, the reason, and who decided.
 - `research/`: a new finding is added to `research/01-evidence.md` with its source and how much of the source was read.
 
-## 14. Practical notes for the next agent (added 2026-11-21)
+## 14. Practical notes for the next agent (updated 2026-12-26)
 
+- **Who you are working with, branches, releases, and working without a Mac:** `../AGENTS.md`, "Taking over". Read it once; it holds for both apps.
+- **Shared behaviour is decided in one place.** `Shared/step-maker.js` comes from the website's code. Reading an AI's reply, the step check, the assignment's lines and due dates are written twice, and `Shared/cases/` keeps them the same. Change the cases and both apps together.
 - **Ask a stronger model when confused (gate 5).** The usual Builder failure here is not a wrong answer but a confident guess. If you are about to pick an API, a file, a shape or a wording without being sure, stop and brief the independent reviewer with `GATE: 5 doubt` first. `TASKS-coaching.md` lists the triggers.
-- **Two task lists.** `TASKS.md` is the original build (done). `TASKS-coaching.md` is the coaching and memory layer (not started). Take the first `ready` task from `TASKS-coaching.md` unless `PROGRESS.md` says otherwise.
+- **Three task lists, nearly all done.** `TASKS.md` is the original build, `TASKS-steps-me.md` and `TASKS-coaching.md` came after. What is next is in `PROGRESS.md`, not the first `ready` row. December's work is recorded in slice notes (STEPS1, WEB2, CAL1) and `DECISIONS.md`, not as task rows.
 - **The app is built.** Do not start from T01. `PROGRESS.md` says what exists, which build is current, what is open, and what is next. `TASKS.md` has the task history; new work since T16 is recorded as named rows (NAV, AI-multiple-services, UX).
 - **How to run builds, tests, the phone install and the archive** in an agent shell that times out after about two minutes: see "Running things" in `PROGRESS.md`. Do not run a long `xcodebuild` in the foreground; it is killed and reports BUILD INTERRUPTED.
 - **Roles in practice.** In past sessions the Advisor and Checker were often the same model as the Builder. The read-only `semantic_reviewer` agent was the one independent reviewer that worked, and it found a real privacy bug the Builder's own tests missed. For any change to `AI/`, `Network/`, `Storage/`, the Keychain, or what leaves the phone, get an independent read-only review and record its verdict in the slice note. Say plainly in the report when the reviewer was the same model.
